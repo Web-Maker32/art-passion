@@ -1,13 +1,15 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
-import Error from "next/error";
 import { useEffect } from "react";
 
-export default function GlobalError(
-  { retry }: { error: unknown; retry: () => void },
-  { error }: { error: Error },
-) {
+export default function GlobalError({
+  error,
+  retry,
+}: {
+  error: unknown;
+  retry: () => void;
+}) {
   useEffect(() => {
     Sentry.captureException(error);
   }, [error]);

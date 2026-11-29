@@ -3,22 +3,16 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs";
+import { sentryPrivacyOptions } from "@/lib/sentry-privacy";
 
 const dsn = process.env.SENTRY_DSN?.trim();
 
 if (dsn) {
   Sentry.init({
+    ...sentryPrivacyOptions,
     dsn,
     environment: process.env.VERCEL_ENV || process.env.NODE_ENV,
-
-    // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
-    tracesSampleRate: 1,
-
-    dataCollection: {
-      // To disable sending user data and HTTP bodies, uncomment the lines below. For more info visit:
-      // https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/#dataCollection
-      // userInfo: false,
-      // httpBodies: [],
-    },
+    // Never add Sentry trace headers to requests to other companies' services.
+    tracePropagationTargets: [],
   });
 }
