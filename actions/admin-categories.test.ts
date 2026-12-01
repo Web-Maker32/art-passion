@@ -31,6 +31,9 @@ vi.mock("@/lib/admin-categories", () => ({
   }),
 }));
 
+import { updateTag } from "next/cache";
+import { createCategory, renameCategory } from "@/lib/admin-categories";
+import { CATALOG_CACHE_TAG } from "@/lib/catalog-cache";
 import {
   createAdminCategory,
   renameAdminCategory,
@@ -42,6 +45,7 @@ const unauthorized = {
 };
 
 beforeEach(() => {
+  vi.clearAllMocks();
   mocks.authorized = false;
   mocks.createCalled = 0;
   mocks.renameCalled = 0;
@@ -67,5 +71,31 @@ describe("admin category actions allow an authenticated admin", () => {
     const result = await createAdminCategory({ name: "Wall art" });
     expect(result.success).toBe(true);
     expect(mocks.createCalled).toBe(1);
+  });
+});
+
+describe("admin category actions refresh the storefront", () => {
+  beforeEach(() => {
+    mocks.authorized = true;
+  });
+
+  it("expires the catalog tag after adding a category", async () => {
+    await createAdminCategory({ name: "Wall art" });
+    expect(updateTag).toHaveBeenCalledWith(CATALOG_CACHE_TAG);
+  });
+
+  it("expires the catalog tag after renaming a category", async () => {
+    await renameAdminCategory({ id: "c1", name: "Wall art" });
+    expect(updateTag).toHaveBeenCalledWith(CATALOG_CACHE_TAG);
+  });
+
+  it("leaves the cache alone when nothing changed", async () => {
+    vi.mocked(createCategory).mockResolvedValueOnce({ status: "name_taken" });
+    vi.mocked(renameCategory).mockResolvedValueOnce({ status: "not_found" });
+
+    await createAdminCategory({ name: "Wall art" });
+    await renameAdminCategory({ id: "c1", name: "Wall art" });
+
+    expect(updateTag).not.toHaveBeenCalled();
   });
 });

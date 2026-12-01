@@ -7,12 +7,14 @@ import { Container } from "@/components/storefront/container";
 import { ProductFiltersPanel } from "@/components/storefront/product-filters";
 import { ProductGrid } from "@/components/storefront/product-grid";
 import { SectionHeading } from "@/components/storefront/section-heading";
-import { categoryMetaDescriptions } from "@/lib/catalog";
+import {
+  getCategoryDescription,
+  getCategoryMetaDescription,
+} from "@/lib/catalog";
 import {
   getCategoryBySlug,
   getPublishedCategories,
   getPublishedCategorySlugs,
-  categoryDescriptions,
 } from "@/lib/queries/categories";
 import { getPublishedProducts } from "@/lib/queries/products";
 import { buildBreadcrumbJsonLd } from "@/lib/seo/json-ld";
@@ -46,9 +48,7 @@ export async function generateMetadata({
 
   const products = await getPublishedProducts({ categorySlug: slug });
   const image = products[0]?.images[0]?.url;
-  const description =
-    categoryMetaDescriptions[slug] ??
-    `Explore handmade pieces in ${category.name} at Art Passion, made by hand in Pakistan and posted anywhere in the country.`;
+  const description = getCategoryMetaDescription(category);
   const path = `/categories/${category.slug}`;
 
   return {
@@ -65,7 +65,18 @@ export async function generateMetadata({
       description,
       url: path,
       type: "website",
-      ...(image ? { images: [{ url: image, alt: category.name }] } : {}),
+      // This replaces the layout's openGraph, so a category without product
+      // photos needs the store image stated here.
+      images: [
+        image
+          ? { url: image, alt: category.name }
+          : {
+              url: "/og-image.png",
+              width: 1200,
+              height: 630,
+              alt: "Art Passion - the passion of art",
+            },
+      ],
     },
   };
 }
@@ -89,9 +100,7 @@ export default async function CategoryPage({
   const [products] = await Promise.all([
     getPublishedProducts({ categorySlug: slug, filters }),
   ]);
-  const description =
-    categoryDescriptions[slug] ??
-    `Explore handmade pieces in ${category.name} at Art Passion.`;
+  const description = getCategoryDescription(category);
   const breadcrumbItems = [
     { name: "Home", path: "/" },
     { name: "Shop", path: "/products" },

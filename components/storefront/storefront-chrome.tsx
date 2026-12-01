@@ -2,7 +2,16 @@ import type { ReactNode } from "react";
 import { SiteFooter } from "@/components/storefront/site-footer";
 import { SiteHeader } from "@/components/storefront/site-header";
 import { WhatsAppFloat } from "@/components/storefront/whatsapp-float";
+import { getAllCategories } from "@/lib/queries/categories";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
+
+/**
+ * Loads the footer categories here, so pages that import icons from
+ * site-footer.tsx do not pull in the database client.
+ */
+async function StorefrontFooter() {
+  return <SiteFooter categories={await getAllCategories()} />;
+}
 
 /**
  * Storefront-only chrome: skip link, site header (which includes the mini-cart),
@@ -35,7 +44,7 @@ export function StorefrontChrome({ children }: { children: ReactNode }) {
       >
         {children}
       </main>
-      <SiteFooter />
+      <StorefrontFooter />
       <WhatsAppFloat href={whatsappHref} />
     </>
   );

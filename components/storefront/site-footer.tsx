@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Heart, Mail, MessageCircle, Truck, Wallet } from "lucide-react";
+import { cn } from "cn";
 import { Container } from "@/components/storefront/container";
 import { Logo } from "@/components/logo";
-import { storeCategories } from "@/lib/catalog";
+import type { StoreCategory } from "@/lib/queries/categories";
 import { deliveryInfoLine, isOwnerTodo, siteConfig } from "@/lib/site-config";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 
@@ -21,9 +22,12 @@ const companyLinks = [
   { href: "/terms", label: "Terms" },
 ];
 
+/** Longer link lists use two columns so the footer stays short on phones. */
+const MAX_SINGLE_COLUMN_LINKS = 8;
+
 const copyrightYear = new Date().getFullYear();
 
-export function SiteFooter() {
+export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
   const whatsapp = buildWhatsAppLink({
     number: siteConfig.whatsappNumber,
     message:
@@ -31,7 +35,7 @@ export function SiteFooter() {
   });
   const shopLinks = [
     { href: "/products", label: "Shop all" },
-    ...storeCategories.map(({ name, slug }) => ({
+    ...categories.map(({ name, slug }) => ({
       href: `/categories/${slug}`,
       label: name,
     })),
@@ -204,15 +208,20 @@ function FooterLinkList({
   links: Array<{ href: string; label: string }>;
 }) {
   return (
-    <nav aria-label={heading}>
+    <nav aria-label={heading} className="min-w-0">
       <h2 className="font-heading text-brand-foreground text-base font-semibold">
         {heading}
       </h2>
-      <ul className="mt-3 space-y-1">
+      <ul
+        className={cn(
+          "mt-3 grid gap-x-4 gap-y-1",
+          links.length > MAX_SINGLE_COLUMN_LINKS && "grid-cols-2",
+        )}
+      >
         {links.map(({ href, label }) => (
-          <li key={`${heading}-${href}`}>
+          <li className="min-w-0" key={`${heading}-${href}`}>
             <Link
-              className="text-brand-foreground/80 hover:text-brand-gold focus-visible:outline-gold-light duration-interaction hover:decoration-brand-gold inline-flex min-h-11 min-w-11 items-center rounded-sm text-sm underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="text-brand-foreground/80 hover:text-brand-gold focus-visible:outline-gold-light duration-interaction hover:decoration-brand-gold inline-flex min-h-11 min-w-11 items-center rounded-sm text-sm wrap-anywhere underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
               href={href}
             >
               {label}

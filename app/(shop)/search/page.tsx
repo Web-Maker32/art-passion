@@ -2,17 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { CtaLink } from "@/components/content/cta";
+import {
+  CategorySuggestions,
+  suggestionChip,
+} from "@/components/storefront/category-suggestions";
 import { Container } from "@/components/storefront/container";
 import { ProductGrid } from "@/components/storefront/product-grid";
 import { SectionHeading } from "@/components/storefront/section-heading";
 import { Button } from "@/components/ui/button";
-import { storeCategories } from "@/lib/catalog";
+import { getAllCategories } from "@/lib/queries/categories";
 import { searchPublishedProducts } from "@/lib/queries/products";
 
 const suggestedTerms = ["felt", "coloring kit", "painting kit", "gift set"];
-
-const suggestionChip =
-  "focus-visible:outline-ring inline-flex min-h-11 items-center rounded-full border border-silver bg-card px-4 text-sm font-medium transition-colors duration-interaction hover-fine:hover:border-brand-gold hover-fine:hover:text-brand dark:hover-fine:hover:text-gold-light focus-visible:outline-2 focus-visible:outline-offset-2";
 
 export const metadata: Metadata = {
   title: "Search handmade products",
@@ -32,6 +33,9 @@ export default async function SearchPage({
     .trim()
     .slice(0, 100);
   const products = query ? await searchPublishedProducts(query) : [];
+  // Only the "no results" panel suggests categories.
+  const categories =
+    query && products.length === 0 ? await getAllCategories() : [];
 
   return (
     <Container className="py-10 lg:py-14">
@@ -99,21 +103,10 @@ export default async function SearchPage({
                   </li>
                 ))}
               </ul>
-              <p className="text-muted-foreground mt-6 text-center text-sm">
-                Or browse a collection:
-              </p>
-              <ul className="mt-2 flex flex-wrap justify-center gap-2">
-                {storeCategories.map((category) => (
-                  <li key={category.slug}>
-                    <Link
-                      className={suggestionChip}
-                      href={`/categories/${category.slug}`}
-                    >
-                      {category.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <CategorySuggestions
+                categories={categories}
+                label="Or browse a collection:"
+              />
               <div className="mt-7 flex flex-wrap justify-center gap-3">
                 <CtaLink href="/products">Browse all products</CtaLink>
                 <CtaLink href="/contact" variant="outline">

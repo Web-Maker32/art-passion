@@ -2,27 +2,24 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
-  Brush,
   Gift,
   HandHeart,
   MessageCircle,
-  Palette,
-  Shapes,
   Sparkles,
   Star,
   Truck,
   Wallet,
 } from "lucide-react";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { CategoryGrid } from "@/components/storefront/category-grid";
 import { Container } from "@/components/storefront/container";
 import { Section } from "@/components/storefront/section";
 import { Logo } from "@/components/logo";
 import { ProductGrid } from "@/components/storefront/product-grid";
 import { ScrollReveal } from "@/components/storefront/scroll-reveal";
 import { SectionHeading } from "@/components/storefront/section-heading";
-import { getPublishedCategories } from "@/lib/queries/categories";
+import { getAllCategories } from "@/lib/queries/categories";
 import { getPublishedProducts } from "@/lib/queries/products";
-import { storeCategories } from "@/lib/catalog";
 import { buildStoreJsonLd } from "@/lib/seo/json-ld";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { deliveryInfoLine, siteConfig } from "@/lib/site-config";
@@ -33,42 +30,6 @@ import { StorefrontChrome } from "@/components/storefront/storefront-chrome";
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
-
-const categoryIcons = {
-  "felt-sets": Shapes,
-  "coloring-kits": Palette,
-  "painting-kits": Brush,
-  "gift-sets": Gift,
-} as const;
-
-// Each collection gets its own brand treatment: solid teal, solid gold, a clean
-// card and a soft teal tint. Pink/orchid stay tiny accents elsewhere.
-const categoryTones = [
-  {
-    card: "bg-brand text-brand-foreground border-transparent",
-    icon: "bg-brand-foreground/15 text-gold-light",
-    desc: "text-brand-foreground/85",
-    meta: "text-gold-light",
-  },
-  {
-    card: "bg-gold-light text-brand-deep border-transparent",
-    icon: "bg-brand/10 text-brand",
-    desc: "text-brand-deep/80",
-    meta: "text-brand",
-  },
-  {
-    card: "bg-card text-card-foreground border-silver",
-    icon: "bg-gold/20 text-gold-text dark:text-gold-light",
-    desc: "text-muted-foreground",
-    meta: "text-brand dark:text-gold-light",
-  },
-  {
-    card: "bg-teal-50 text-teal-950 border-teal-200 dark:bg-teal-900/40 dark:text-teal-50 dark:border-teal-700",
-    icon: "bg-teal-600/15 text-teal-700 dark:bg-teal-400/20 dark:text-teal-200",
-    desc: "text-teal-800/80 dark:text-teal-100/80",
-    meta: "text-teal-700 dark:text-teal-200",
-  },
-] as const;
 
 const trustPoints = [
   {
@@ -101,12 +62,10 @@ const creamButton =
 
 export default async function Home() {
   const [categories, allProducts] = await Promise.all([
-    getPublishedCategories(),
+    getAllCategories(),
     getPublishedProducts(),
   ]);
-  const countBySlug = new Map(
-    categories.map((category) => [category.slug, category._count.products]),
-  );
+  const giftSets = categories.find(({ slug }) => slug === "gift-sets");
   const featuredProducts = allProducts.slice(0, 4);
   const newArrivals = allProducts.slice(4, 8);
   const whatsapp = buildWhatsAppLink({
@@ -157,10 +116,15 @@ export default async function Home() {
                     className="duration-interaction ease-interaction size-4 transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-focus-visible:translate-x-1"
                   />
                 </Link>
-                <Link className={creamButton} href="/categories/gift-sets">
-                  <Gift aria-hidden="true" className="size-4" />
-                  Explore gift sets
-                </Link>
+                {giftSets && (
+                  <Link
+                    className={creamButton}
+                    href={`/categories/${giftSets.slug}`}
+                  >
+                    <Gift aria-hidden="true" className="size-4" />
+                    Explore {giftSets.name}
+                  </Link>
+                )}
               </div>
             </div>
 
@@ -204,50 +168,7 @@ export default async function Home() {
               linkLabel="Shop all"
               title="Find your kind of handmade"
             />
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {storeCategories.map((category, index) => {
-                const Icon =
-                  categoryIcons[category.slug as keyof typeof categoryIcons] ??
-                  Shapes;
-                const tone = categoryTones[index % categoryTones.length];
-                const count = countBySlug.get(category.slug);
-                return (
-                  <li key={category.slug}>
-                    <ScrollReveal className="h-full">
-                      <Link
-                        className={`group shadow-card motion-safe:lift hover-fine:hover:border-brand-gold focus-visible:border-brand-gold relative z-30 flex h-full min-h-52 flex-col rounded-3xl border p-6 ${tone.card}`}
-                        href={`/categories/${category.slug}`}
-                      >
-                        <span
-                          className={`inline-flex size-12 items-center justify-center rounded-2xl ${tone.icon}`}
-                        >
-                          <Icon aria-hidden="true" className="size-6" />
-                        </span>
-                        <h3 className="font-heading mt-5 text-2xl font-bold">
-                          {category.name}
-                        </h3>
-                        <span
-                          className={`mt-2 block text-sm leading-relaxed ${tone.desc}`}
-                        >
-                          {category.description}
-                        </span>
-                        <span
-                          className={`mt-auto flex items-center justify-between gap-2 pt-5 text-sm font-semibold ${tone.meta}`}
-                        >
-                          {count && count > 0
-                            ? `${count} lovely ${count === 1 ? "find" : "finds"}`
-                            : "Explore the collection"}
-                          <ArrowRight
-                            aria-hidden="true"
-                            className="duration-interaction ease-interaction size-4 shrink-0 transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-focus-visible:translate-x-1"
-                          />
-                        </span>
-                      </Link>
-                    </ScrollReveal>
-                  </li>
-                );
-              })}
-            </ul>
+            <CategoryGrid categories={categories} />
           </Container>
         </Section>
 

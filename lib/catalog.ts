@@ -1,8 +1,7 @@
 /**
- * Canonical catalogue categories. Imported by the seed script, the footer and
- * the search empty state so names and slugs stay consistent. The database
- * remains the source of truth for products; this list only describes the
- * intended top-level collections.
+ * The four original categories: seed data, plus their hand-written copy and
+ * display order. This is NOT the list of store categories. The database is, so
+ * anything that lists categories must use lib/queries/categories.ts.
  */
 
 export type StoreCategoryDefinition = {
@@ -44,10 +43,38 @@ export const storeCategories: StoreCategoryDefinition[] = [
   },
 ];
 
-export const categoryDescriptions = Object.fromEntries(
-  storeCategories.map(({ slug, description }) => [slug, description]),
-) as Record<string, string>;
+type CategoryLabel = { name: string; slug: string };
 
-export const categoryMetaDescriptions = Object.fromEntries(
-  storeCategories.map(({ slug, metaDescription }) => [slug, metaDescription]),
-) as Record<string, string>;
+function findDefinition(slug: string): StoreCategoryDefinition | undefined {
+  return storeCategories.find((category) => category.slug === slug);
+}
+
+/** Short visible description, with a fallback for categories added in admin. */
+export function getCategoryDescription({ name, slug }: CategoryLabel): string {
+  return (
+    findDefinition(slug)?.description ??
+    `Explore handmade pieces in ${name} at Art Passion.`
+  );
+}
+
+/** Search description, with a fallback for categories added in admin. */
+export function getCategoryMetaDescription({
+  name,
+  slug,
+}: CategoryLabel): string {
+  return (
+    findDefinition(slug)?.metaDescription ??
+    `Explore handmade pieces in ${name} at Art Passion, made by hand in Pakistan and posted anywhere in the country.`
+  );
+}
+
+/** The original categories first, in their usual order, then the rest as given. */
+export function sortCategoriesForDisplay<T extends { slug: string }>(
+  categories: T[],
+): T[] {
+  const rank = ({ slug }: T) => {
+    const index = storeCategories.findIndex((item) => item.slug === slug);
+    return index === -1 ? storeCategories.length : index;
+  };
+  return [...categories].sort((left, right) => rank(left) - rank(right));
+}

@@ -3,9 +3,8 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { sortCategoriesForDisplay } from "@/lib/catalog";
 import { CATALOG_CACHE_TAG } from "@/lib/catalog-cache";
-
-export { categoryDescriptions } from "@/lib/catalog";
 
 const categorySelect = {
   id: true,
@@ -22,6 +21,23 @@ export type StoreCategory = Prisma.CategoryGetPayload<{
   select: typeof categorySelect;
 }>;
 
+/**
+ * Every category, including empty ones, for the home page, footer and
+ * suggestions. Adding or renaming one in the admin expires the tag.
+ */
+export async function getAllCategories(): Promise<StoreCategory[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CATALOG_CACHE_TAG);
+
+  const categories = await prisma.category.findMany({
+    orderBy: { name: "asc" },
+    select: categorySelect,
+  });
+  return sortCategoriesForDisplay(categories);
+}
+
+/** Only categories with published products, for the shop filters. */
 export async function getPublishedCategories(): Promise<StoreCategory[]> {
   "use cache";
   cacheLife("hours");

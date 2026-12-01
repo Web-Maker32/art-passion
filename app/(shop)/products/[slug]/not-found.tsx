@@ -1,9 +1,11 @@
-import Link from "next/link";
 import { PackageOpen } from "lucide-react";
 import { CtaLink } from "@/components/content/cta";
-import { storeCategories } from "@/lib/catalog";
+import { CategorySuggestions } from "@/components/storefront/category-suggestions";
+import { getAllCategories } from "@/lib/queries/categories";
 
-export default function ProductNotFound() {
+export default async function ProductNotFound() {
+  const categories = await getAllCategories();
+
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-16 text-center sm:px-6 lg:py-24">
       <span className="bg-gold/20 text-gold-text dark:text-gold-light mx-auto inline-flex size-14 items-center justify-center rounded-2xl">
@@ -25,20 +27,10 @@ export default function ProductNotFound() {
           Ask about a piece
         </CtaLink>
       </div>
-      <p className="text-muted-foreground mt-8 text-sm">
-        Looking for a collection?{" "}
-        {storeCategories.map((category, index) => (
-          <span key={category.slug}>
-            {index > 0 ? " · " : null}
-            <Link
-              className="text-brand dark:text-gold-light font-medium underline underline-offset-4"
-              href={`/categories/${category.slug}`}
-            >
-              {category.name}
-            </Link>
-          </span>
-        ))}
-      </p>
+      <CategorySuggestions
+        categories={categories}
+        label="Looking for a collection?"
+      />
     </div>
   );
 }
