@@ -18,7 +18,11 @@ import {
 import { contactDetails } from "@/lib/content/faq";
 import { contentMetadata } from "@/lib/content/metadata";
 import { isOwnerTodo, siteConfig } from "@/lib/site-config";
-import { buildWhatsAppLink, formatWhatsAppDisplay } from "@/lib/whatsapp";
+import {
+  buildWhatsAppLink,
+  formatWhatsAppDisplay,
+  formatWhatsAppLocal,
+} from "@/lib/whatsapp";
 
 export const metadata = contentMetadata({
   title: "Contact us",
@@ -81,6 +85,7 @@ export default function ContactPage() {
       icon: MessageCircle,
       label: "WhatsApp",
       value:
+        formatWhatsAppLocal(siteConfig.whatsappNumber) ??
         formatWhatsAppDisplay(siteConfig.whatsappNumber) ??
         siteConfig.whatsappNumber,
       note: "Fastest way to reach us",

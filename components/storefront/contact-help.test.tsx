@@ -53,4 +53,31 @@ describe("ContactHelp", () => {
     expect(emailLink).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.queryByRole("link", { name: /whatsapp/i })).toBeNull();
   });
+
+  it("keeps only the email link when showWhatsApp is false", () => {
+    render(
+      <ContactHelp
+        contactEmail="hello@example.test"
+        message="Hi"
+        showWhatsApp={false}
+        whatsappNumber="0300-0000000"
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: /email/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /whatsapp/i })).toBeNull();
+  });
+
+  it("renders nothing when showWhatsApp is false and there is no email", () => {
+    const { container } = render(
+      <ContactHelp
+        contactEmail=""
+        message="Hi"
+        showWhatsApp={false}
+        whatsappNumber="0300-0000000"
+      />,
+    );
+
+    expect(container.firstChild).toBeNull();
+  });
 });

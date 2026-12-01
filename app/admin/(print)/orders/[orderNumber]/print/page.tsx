@@ -5,6 +5,7 @@ import { PrintButton } from "@/components/admin/print-button";
 import { requireAdmin } from "@/lib/admin-auth";
 import { formatKarachiDate } from "@/lib/admin-datetime";
 import { formatPrice } from "@/lib/format";
+import { formatPakistaniMobile } from "@/lib/phone";
 import { getAdminOrder } from "@/lib/queries/admin-orders";
 import { siteConfig } from "@/lib/site-config";
 
@@ -74,7 +75,9 @@ export default async function AdminOrderPrintPage({
               Ship to
             </h2>
             <p className="mt-2 font-semibold">{order.customerName}</p>
-            <p className="text-sm">{order.customerPhone}</p>
+            <p className="text-sm">
+              {formatPakistaniMobile(order.customerPhone)}
+            </p>
             <p className="mt-1 text-sm leading-6">{address}</p>
           </div>
           <div>

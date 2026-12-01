@@ -9,6 +9,8 @@ type ContactHelpProps = {
   contactEmail?: string;
   heading?: string;
   className?: string;
+  /** Set false where a more specific WhatsApp button is already shown. */
+  showWhatsApp?: boolean;
 };
 
 export function ContactHelp({
@@ -17,10 +19,11 @@ export function ContactHelp({
   contactEmail = siteConfig.contactEmail,
   heading = "Need help?",
   className,
+  showWhatsApp = true,
 }: ContactHelpProps) {
   const cleanWhatsApp = whatsappNumber.trim();
   const whatsappHref =
-    cleanWhatsApp && !isOwnerTodo(cleanWhatsApp)
+    showWhatsApp && cleanWhatsApp && !isOwnerTodo(cleanWhatsApp)
       ? buildWhatsAppLink({ number: cleanWhatsApp, message })
       : null;
 

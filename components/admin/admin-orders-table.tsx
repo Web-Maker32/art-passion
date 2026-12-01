@@ -24,6 +24,7 @@ import {
   orderProgressStep,
 } from "@/lib/admin-display";
 import { formatPrice } from "@/lib/format";
+import { formatPakistaniMobile } from "@/lib/phone";
 import { OrderStatusBadge } from "@/components/admin/order-status-badge";
 import { Chip } from "@/components/admin/chip";
 import { TableCard } from "@/components/admin/admin-cards";
@@ -265,7 +266,7 @@ export function AdminOrdersTable({ orders }: { orders: AdminOrderListRow[] }) {
                           {order.customerName}
                         </span>
                         <span className="text-muted-foreground block text-xs">
-                          {order.customerPhone}
+                          {formatPakistaniMobile(order.customerPhone)}
                         </span>
                       </span>
                     </span>
@@ -354,7 +355,7 @@ export function AdminOrdersTable({ orders }: { orders: AdminOrderListRow[] }) {
                     {order.customerName}
                   </span>
                   <span className="text-muted-foreground block text-xs">
-                    {order.customerPhone}
+                    {formatPakistaniMobile(order.customerPhone)}
                   </span>
                 </span>
                 <span className="ml-auto text-right">

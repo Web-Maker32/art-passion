@@ -25,6 +25,7 @@ import {
   getOrderAccessCookieValue,
   selectOrderAccessToken,
 } from "@/lib/order-access";
+import { formatPakistaniMobile } from "@/lib/phone";
 import { isOwnerTodo, siteConfig } from "@/lib/site-config";
 import {
   buildOrderPaymentWhatsAppMessage,
@@ -331,7 +332,9 @@ export default async function OrderConfirmationPage({
                   Easypaisa number
                 </dt>
                 <dd className="text-foreground mt-0.5 flex flex-wrap items-center justify-between gap-2 font-semibold break-words">
-                  <span>{siteConfig.easypaisaNumber}</span>
+                  <span>
+                    {formatPakistaniMobile(siteConfig.easypaisaNumber)}
+                  </span>
                   {!isOwnerTodo(siteConfig.easypaisaNumber) && (
                     <CopyNumberButton value={siteConfig.easypaisaNumber} />
                   )}

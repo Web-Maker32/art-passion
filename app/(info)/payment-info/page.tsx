@@ -4,6 +4,7 @@ import { CtaLink } from "@/components/content/cta";
 import { PageSection, PageShell } from "@/components/content/PageShell";
 import { CopyNumberButton } from "@/components/storefront/copy-number-button";
 import { contentMetadata } from "@/lib/content/metadata";
+import { formatPakistaniMobile } from "@/lib/phone";
 import { isOwnerTodo, siteConfig } from "@/lib/site-config";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 
@@ -81,7 +82,11 @@ export default function PaymentInfoPage() {
                 {label}
               </dt>
               <dd className="text-foreground mt-1.5 flex flex-wrap items-center justify-between gap-2 font-semibold break-words">
-                <span>{value}</span>
+                <span>
+                  {label === "Easypaisa number"
+                    ? formatPakistaniMobile(value)
+                    : value}
+                </span>
                 {label === "Easypaisa number" && !isOwnerTodo(value) && (
                   <CopyNumberButton value={value} />
                 )}

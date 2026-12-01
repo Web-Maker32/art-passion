@@ -53,7 +53,7 @@ export function ProductPurchasePanel({
   const message = [
     `Hello Art Passion! I have a question about ${productTitle}.`,
     selected ? `Variant: ${selected.label}.` : "",
-    `Quantity: ${quantity}.`,
+    selected ? `Quantity: ${quantity}.` : "",
     `Product: ${productUrl}`,
   ]
     .filter(Boolean)
@@ -204,21 +204,23 @@ export function ProductPurchasePanel({
             <ShoppingBag aria-hidden="true" className="size-4" />
             {isPending ? "Adding..." : "Add to cart"}
           </Button>
-          {whatsappHref && (
-            <a
-              className="border-brand text-foreground lift-sm press hover-fine:hover:bg-brand/5 focus-visible:outline-ring flex min-h-12 items-center justify-center gap-2 rounded-lg border px-4 text-center font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
-              href={whatsappHref}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              <MessageCircle
-                aria-hidden="true"
-                className="text-brand dark:text-gold-light size-5 shrink-0"
-              />
-              Ask about this product on WhatsApp
-            </a>
-          )}
         </>
+      )}
+
+      {/* Outside the variant check: this is the page's only WhatsApp button. */}
+      {whatsappHref && (
+        <a
+          className="border-brand text-foreground lift-sm press hover-fine:hover:bg-brand/5 focus-visible:outline-ring flex min-h-12 items-center justify-center gap-2 rounded-lg border px-4 text-center font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+          href={whatsappHref}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          <MessageCircle
+            aria-hidden="true"
+            className="text-brand dark:text-gold-light size-5 shrink-0"
+          />
+          Ask about this product on WhatsApp
+        </a>
       )}
     </div>
   );

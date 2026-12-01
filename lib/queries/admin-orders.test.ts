@@ -82,6 +82,17 @@ describe("listAdminOrders", () => {
     expect(countsCall.where.OR).toEqual(listCall.where.OR);
   });
 
+  it.each(["0300 1234567", "03001234567", "923001234567"])(
+    "also matches the stored phone format when searching %s",
+    async (search) => {
+      await listAdminOrders({ search }, NOW);
+
+      const where = db.order.findMany.mock.calls[0]?.[0].where;
+      expect(where.OR).toContainEqual({ customerPhone: "+923001234567" });
+      expect(db.order.groupBy.mock.calls[0]?.[0].where.OR).toEqual(where.OR);
+    },
+  );
+
   it("applies Karachi day boundaries for the 7-day and 30-day filters", async () => {
     await listAdminOrders({ dateRange: "7d" }, NOW);
     expect(db.order.findMany.mock.calls[0]?.[0].where.createdAt).toEqual({

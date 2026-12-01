@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { getAdminOrder } from "@/lib/queries/admin-orders";
 import { formatKarachiDateTime } from "@/lib/admin-datetime";
 import { formatPrice } from "@/lib/format";
+import { formatPakistaniMobile } from "@/lib/phone";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { buttonVariants } from "@/components/ui/button";
 import { OrderStatusBadge } from "@/components/admin/order-status-badge";
@@ -151,7 +152,10 @@ export default async function AdminOrderDetailPage({
           <SectionCard title="Customer and delivery">
             <dl className="divide-y text-sm">
               <DetailRow label="Name" value={order.customerName} />
-              <DetailRow label="Phone" value={order.customerPhone} />
+              <DetailRow
+                label="Phone"
+                value={formatPakistaniMobile(order.customerPhone)}
+              />
               <DetailRow label="Email" value={order.customerEmail ?? "—"} />
             </dl>
             <div className="mt-3">

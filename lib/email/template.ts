@@ -1,4 +1,5 @@
 import { formatPrice } from "@/lib/format";
+import { formatPakistaniMobile } from "@/lib/phone";
 
 export type OwnerEmailOrderItem = {
   productTitle: string;
@@ -158,7 +159,7 @@ export function buildOwnerNewOrderEmail(
       <table role="presentation" style="width: 100%; border-collapse: collapse;">
         <tbody>
           ${detail("Name", order.customerName)}
-          ${detail("Phone", order.customerPhone)}
+          ${detail("Phone", formatPakistaniMobile(order.customerPhone))}
           ${detail("Email", order.customerEmail || "Not provided")}
           ${detail("Address", addressLines.join(", "))}
         </tbody>
@@ -205,7 +206,7 @@ ${notesHtml}
     "",
     "Customer",
     `  Name: ${order.customerName}`,
-    `  Phone: ${order.customerPhone}`,
+    `  Phone: ${formatPakistaniMobile(order.customerPhone)}`,
     `  Email: ${order.customerEmail || "Not provided"}`,
     `  Address: ${addressLines.join(", ")}`,
     "",

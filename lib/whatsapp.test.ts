@@ -4,6 +4,7 @@ import {
   buildOrderPaymentWhatsAppMessage,
   buildWhatsAppLink,
   formatWhatsAppDisplay,
+  formatWhatsAppLocal,
   normalizeWhatsAppNumber,
 } from "@/lib/whatsapp";
 import type { CartView } from "@/lib/cart-types";
@@ -99,7 +100,7 @@ describe("normalizeWhatsAppNumber", () => {
     expect(normalizeWhatsAppNumber("0300-1234567")).toBe("923001234567");
     expect(normalizeWhatsAppNumber("9203001234567")).toBe("923001234567");
     // 12-digit 920… form (trunk zero + 9 subscriber digits) loses the zero too.
-    expect(normalizeWhatsAppNumber("920332905225")).toBe("92332905225");
+    expect(normalizeWhatsAppNumber("920300123456")).toBe("92300123456");
     expect(normalizeWhatsAppNumber("923001234567")).toBe("923001234567");
   });
 
@@ -119,5 +120,45 @@ describe("formatWhatsAppDisplay", () => {
 
   it("returns null when no number is configured", () => {
     expect(formatWhatsAppDisplay(undefined)).toBeNull();
+  });
+});
+
+describe("formatWhatsAppLocal", () => {
+  it("formats a 12-digit international number as local 0XXX XXXXXXX", () => {
+    // 923001234567 → "0300 1234567"
+    expect(formatWhatsAppLocal("923001234567")).toBe("0300 1234567");
+  });
+
+  it("formats numbers supplied in other accepted forms to local format", () => {
+    // Local 03xx input normalises first, then formats
+    expect(formatWhatsAppLocal("03001234567")).toBe("0300 1234567");
+    expect(formatWhatsAppLocal("+923001234567")).toBe("0300 1234567");
+  });
+
+  it("wa.me links built from the same number still use the 12-digit international form", () => {
+    const link = buildWhatsAppLink({
+      number: "923001234567",
+      message: "Hello",
+    });
+    expect(link).not.toBeNull();
+    const url = new URL(link!);
+    // Pathname must stay international, never local format
+    expect(url.pathname).toBe("/923001234567");
+  });
+
+  it("returns null for invalid or empty input", () => {
+    expect(formatWhatsAppLocal(undefined)).toBeNull();
+    expect(formatWhatsAppLocal("")).toBeNull();
+    expect(formatWhatsAppLocal("not-a-number")).toBeNull();
+  });
+
+  it("drops a stray trunk zero after the country code", () => {
+    expect(formatWhatsAppLocal("9203001234567")).toBe("0300 1234567");
+  });
+
+  it("returns null for numbers that are not Pakistani mobiles", () => {
+    expect(formatWhatsAppLocal("924200000000")).toBeNull();
+    expect(formatWhatsAppLocal("92300123456")).toBeNull();
+    expect(formatWhatsAppLocal("+15555550100")).toBeNull();
   });
 });

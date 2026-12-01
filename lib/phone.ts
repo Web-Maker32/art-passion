@@ -15,3 +15,15 @@ export function normalizePakistaniPhone(value: string): string | null {
   }
   return null;
 }
+
+/**
+ * Display form for Pakistani mobiles, e.g. "0300 1234567". Any other value is
+ * returned unchanged. For visible text only: storage and links keep +92/92.
+ */
+export function formatPakistaniMobile(value: string): string {
+  const normalized = normalizePakistaniPhone(value);
+  if (!normalized) return value;
+
+  const local = `0${normalized.slice(3)}`;
+  return `${local.slice(0, 4)} ${local.slice(4)}`;
+}

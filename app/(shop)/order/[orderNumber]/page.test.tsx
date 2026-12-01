@@ -120,6 +120,8 @@ describe("order confirmation page", () => {
     expect(html).toContain("Thank you, Ayesha Khan");
     expect(html).toContain("AP-2026-0007");
     expect(html).toContain("Felt Rose Kit");
+    expect(html).toContain("0300 0000000");
+    expect(html).toContain("https://wa.me/923001234567?text=");
   });
 
   it("still works on refresh with only the access cookie", async () => {

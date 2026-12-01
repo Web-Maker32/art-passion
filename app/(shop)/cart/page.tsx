@@ -65,6 +65,10 @@ export default async function CartPage() {
           >
             Continue shopping
           </Button>
+          <ContactHelp
+            className="mt-8 [&>div]:justify-center"
+            message="Hi, I need help finding a product"
+          />
         </section>
       ) : (
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -227,6 +231,7 @@ export default async function CartPage() {
             <ContactHelp
               className="border-silver mt-4 border-t pt-4"
               message="Hi, I have a question about my cart"
+              showWhatsApp={false}
             />
           </aside>
         </div>

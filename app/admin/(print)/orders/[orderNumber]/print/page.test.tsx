@@ -40,7 +40,7 @@ const order = {
   total: 3950,
   customerName: "Ayesha Khan",
   customerEmail: "ayesha@example.com",
-  customerPhone: "03001234567",
+  customerPhone: "+923001234567",
   addressLine1: "House 12, Street 4",
   addressLine2: null,
   city: "Islamabad",
@@ -99,7 +99,8 @@ describe("packing slip page", () => {
     expect(html).toContain("AP-2026-0007");
     expect(html).toContain("Packing slip");
     expect(html).toContain("Ayesha Khan");
-    expect(html).toContain("03001234567");
+    expect(html).toContain("0300 1234567");
+    expect(html).not.toContain("+923001234567");
     expect(html).toContain("House 12, Street 4");
     expect(html).toContain("Felt Rose Kit");
     expect(html).toContain("Large");

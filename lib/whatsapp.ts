@@ -1,5 +1,6 @@
 import { formatPrice } from "@/lib/format";
 import type { CartView } from "@/lib/cart-types";
+import { formatPakistaniMobile } from "@/lib/phone";
 
 type WhatsAppLinkOptions = {
   number: string | undefined;
@@ -89,4 +90,17 @@ export function formatWhatsAppDisplay(
     return `+92 ${local.slice(0, 3)} ${local.slice(3)}`;
   }
   return `+${normalized}`;
+}
+
+/**
+ * Pakistani local display form, e.g. "0300 1234567". Returns null for
+ * anything that is not a Pakistani mobile (923 followed by 9 digits).
+ */
+export function formatWhatsAppLocal(
+  number: string | undefined,
+): string | null {
+  const normalized = normalizeWhatsAppNumber(number);
+  if (!normalized || !/^923\d{9}$/.test(normalized)) return null;
+
+  return formatPakistaniMobile(normalized);
 }

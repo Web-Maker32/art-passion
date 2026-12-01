@@ -3,6 +3,7 @@ import "server-only";
 import { OrderStatus, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { getKarachiDayStart, getKarachiMonthStart } from "@/lib/admin-datetime";
+import { normalizePakistaniPhone } from "@/lib/phone";
 import { REVENUE_STATUSES } from "@/lib/queries/admin-dashboard";
 
 const PAID_LIKE_STATUSES: OrderStatus[] = ["PAID", "SHIPPED", "DELIVERED"];
@@ -86,10 +87,16 @@ function buildListWhere(
   // injection; trimming and the length cap keep the query bounded.
   const search = filters.search?.trim().slice(0, ADMIN_ORDER_SEARCH_MAX_LENGTH);
   if (search) {
+    // Phones are shown as 03XX XXXXXXX but stored as +923XXXXXXXXX, so a full
+    // number typed or pasted in any accepted format also matches that form.
+    const storedPhone = normalizePakistaniPhone(search);
     where.OR = [
       { orderNumber: { contains: search, mode: "insensitive" } },
       { customerName: { contains: search, mode: "insensitive" } },
       { customerPhone: { contains: search, mode: "insensitive" } },
+      ...(storedPhone && storedPhone !== search
+        ? [{ customerPhone: storedPhone }]
+        : []),
     ];
   }
 

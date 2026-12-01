@@ -160,6 +160,7 @@ export default async function ProductPage({
             <ContactHelp
               className="border-silver mt-6 border-t pt-5"
               message={`Hi, I have a question about ${product.title} (/products/${product.slug})`}
+              showWhatsApp={false}
             />
           </div>
         </div>
