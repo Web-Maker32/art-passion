@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
@@ -62,6 +63,8 @@ export function AdminLoginForm() {
         setError("root", { message: result.message });
         if (result.retryAfterSeconds) setRetryAfter(result.retryAfterSeconds);
       } catch (error) {
+        // A successful sign-in rejects with a redirect that Next.js must handle.
+        unstable_rethrow(error);
         console.error("Admin sign-in failed.", error);
         setError("root", { message: "Invalid email or password." });
       }
