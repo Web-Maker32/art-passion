@@ -72,6 +72,38 @@ describe("variantInputSchema (whole-PKR money rules)", () => {
   });
 });
 
+describe("variantInputSchema (hidden ids and stock baselines)", () => {
+  const base = { label: "Small", price: 1800, stock: 3 };
+
+  it.each([{}, { variantId: undefined }, { variantId: "" }])(
+    "treats %j as a new variant",
+    (input) => {
+      const parsed = variantInputSchema.parse({ ...base, ...input });
+      expect(parsed.variantId).toBeUndefined();
+    },
+  );
+
+  it("keeps an existing variant id and still rejects invalid ones", () => {
+    expect(
+      variantInputSchema.parse({ ...base, variantId: "variant-1" }).variantId,
+    ).toBe("variant-1");
+    for (const variantId of ["x".repeat(129), 5, null]) {
+      expect(
+        variantInputSchema.safeParse({ ...base, variantId }).success,
+      ).toBe(false);
+    }
+  });
+
+  it("keeps a zero stock baseline but leaves an empty one undefined", () => {
+    expect(
+      variantInputSchema.parse({ ...base, loadedStock: 0 }).loadedStock,
+    ).toBe(0);
+    expect(
+      variantInputSchema.parse({ ...base, loadedStock: "" }).loadedStock,
+    ).toBeUndefined();
+  });
+});
+
 describe("productFormSchema", () => {
   const valid = {
     title: "Felt Rose Kit",

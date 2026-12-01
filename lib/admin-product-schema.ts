@@ -32,7 +32,12 @@ export function slugifyTitle(title: string): string {
 export const variantInputSchema = z.object({
   // Existing variants carry their database id; new ones omit it. Named
   // variantId because react-hook-form's useFieldArray reserves "id" as its key.
-  variantId: z.string().min(1).max(128).optional(),
+  // The form's hidden input sends "" for new variants, so "" means omitted.
+  variantId: z
+    .string()
+    .max(128, "This variant is not valid. Reload the page and try again.")
+    .transform((value) => value || undefined)
+    .optional(),
   label: z.string().trim().min(1, "Variant label is required.").max(80),
   price: z.coerce
     .number({ message: "Price must be a number." })

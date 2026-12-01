@@ -105,6 +105,29 @@ function FieldError({ message }: { message?: string }) {
   return <p className="text-destructive mt-1 text-xs">{message}</p>;
 }
 
+/**
+ * Every validation message, including those for hidden inputs and list fields
+ * that have no FieldError of their own. List items are prefixed ("Variant 2: …").
+ */
+function collectErrorMessages(errors: object, prefix = ""): string[] {
+  return Object.entries(errors).flatMap(([key, error]) => {
+    // Skip empty array slots, and DOM refs because they are circular.
+    if (!error || typeof error !== "object" || key === "ref") return [];
+    if (typeof error.message === "string" && error.message) {
+      return [prefix ? `${prefix}: ${error.message}` : error.message];
+    }
+    if (Array.isArray(error)) {
+      const name = key === "variants" ? "Variant" : key;
+      return error.flatMap((item, index) =>
+        item ? collectErrorMessages({ item }, `${name} ${index + 1}`) : [],
+      );
+    }
+    return collectErrorMessages(error, prefix);
+  });
+}
+
+const MAX_SUMMARY_ERRORS = 3;
+
 export function AdminProductForm({
   product,
   categories,
@@ -151,7 +174,7 @@ export function AdminProductForm({
     reset,
     setValue,
     setError,
-    formState: { errors, isDirty, isSubmitting },
+    formState: { errors, isDirty, isSubmitted, isSubmitting },
   } = form;
 
   const variants = useFieldArray({ control, name: "variants" });
@@ -280,6 +303,9 @@ export function AdminProductForm({
   }
 
   const isArchived = product?.status === "HIDDEN";
+  const submitErrors = isSubmitted
+    ? [...new Set(collectErrorMessages(errors))]
+    : [];
 
   return (
     <form className="space-y-6" noValidate onSubmit={handleSubmit(onSubmit)}>
@@ -704,6 +730,21 @@ export function AdminProductForm({
           the last element in flow, so on mobile it never permanently covers a
           field — the last section always scrolls fully above it. */}
       <div className="bg-card sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-2 border-t p-3 shadow-card sm:bottom-4 sm:mx-0 sm:rounded-[12px] sm:border">
+        {submitErrors.length > 0 && (
+          <div className="text-destructive w-full text-sm" role="alert">
+            <p className="font-medium">
+              Not saved. Fix the following and try again:
+            </p>
+            <ul className="list-disc pl-5">
+              {submitErrors.slice(0, MAX_SUMMARY_ERRORS).map((message) => (
+                <li key={message}>{message}</li>
+              ))}
+              {submitErrors.length > MAX_SUMMARY_ERRORS && (
+                <li>and {submitErrors.length - MAX_SUMMARY_ERRORS} more</li>
+              )}
+            </ul>
+          </div>
+        )}
         {isDirty && (
           <span className="text-muted-foreground mr-auto text-xs">
             Unsaved changes
