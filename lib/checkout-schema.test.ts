@@ -72,4 +72,42 @@ describe("checkoutSchema", () => {
 
     expect(result.success).toBe(false);
   });
+
+  it("treats gift wrapping as an optional yes or no, off by default", () => {
+    const omitted = checkoutSchema.safeParse(validInput);
+    expect(omitted.success && omitted.data.giftWrap).toBe(false);
+
+    const chosen = checkoutSchema.safeParse({ ...validInput, giftWrap: true });
+    expect(chosen.success && chosen.data.giftWrap).toBe(true);
+
+    expect(checkoutSchema.safeParse({ ...validInput, giftWrap: "yes" }).success).toBe(false);
+  });
+
+  it("rejects a gift wrap fee sent by the browser", () => {
+    const result = checkoutSchema.safeParse({
+      ...validInput,
+      giftWrap: true,
+      giftWrapFee: 0,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts a 200-character gift message and refuses a longer one", () => {
+    expect(checkoutSchema.safeParse({ ...validInput, giftNote: "a".repeat(200) }).success).toBe(true);
+    expect(checkoutSchema.safeParse({ ...validInput, giftNote: "a".repeat(201) }).success).toBe(false);
+  });
+
+  it("keeps the gift message as plain text, with line breaks and symbols", () => {
+    const text = "Happy birthday <3\nLove, Ammi & Abbu";
+    const result = checkoutSchema.safeParse({ ...validInput, giftNote: text });
+    expect(result.success && result.data.giftNote).toBe(text);
+  });
+
+  it("refuses control characters in the gift message", () => {
+    const result = checkoutSchema.safeParse({ ...validInput, giftNote: "Hi\u0000there" });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toBe("Use plain text in the gift message.");
+    }
+  });
 });

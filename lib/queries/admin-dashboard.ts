@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { getKarachiDayStart, karachiCalendarDate } from "@/lib/admin-datetime";
 import { siteConfig, isOwnerTodo } from "@/lib/site-config";
 import { faqItems, contactDetails } from "@/lib/content/faq";
-import { legalReviewNote } from "@/lib/content/legal";
+import { ownerApprovedPolicyText, policyText } from "@/lib/content/legal";
 import {
   ADMIN_LOW_STOCK_THRESHOLD,
   getAdminProductStats,
@@ -48,6 +48,9 @@ export type DayRangeEntry = {
 
 export type DashboardDayBucket = DayRangeEntry & { count: number };
 
+/** A chart day: orders placed (not cancelled/refunded) and sales in rupees. */
+export type DashboardSalesBucket = DashboardDayBucket & { revenue: number };
+
 /** The last `days` Karachi calendar days, oldest first, including today. */
 export function buildKarachiDayRange(now: Date, days: number): DayRangeEntry[] {
   const todayStart = getKarachiDayStart(now);
@@ -77,6 +80,27 @@ export function countOrdersPerDay(
     ...entry,
     count: counts.get(entry.date) ?? 0,
   }));
+}
+
+/**
+ * Orders and sales per Karachi day. Sales are whole rupees from orders in a
+ * revenue status (paid onwards), the same rule as the revenue cards.
+ */
+export function salesPerDay(
+  orders: Array<{ createdAt: Date; total: number; status: OrderStatus }>,
+  range: DayRangeEntry[],
+): DashboardSalesBucket[] {
+  const revenue = new Map<string, number>(range.map((entry) => [entry.date, 0]));
+  for (const order of orders) {
+    if (!REVENUE_STATUSES.includes(order.status)) continue;
+    const key = karachiCalendarDate(order.createdAt);
+    const current = revenue.get(key);
+    if (current !== undefined) revenue.set(key, current + order.total);
+  }
+  return countOrdersPerDay(
+    orders.map((order) => order.createdAt),
+    range,
+  ).map((bucket) => ({ ...bucket, revenue: revenue.get(bucket.date) ?? 0 }));
 }
 
 export type RevenueWindows = {
@@ -160,7 +184,9 @@ export function buildLaunchChecklist(
   const contentHasTodos =
     faqItems.some((item) => item.answer.includes("TODO(owner)")) ||
     contactDetails.responseTime.includes("TODO(owner)") ||
-    legalReviewNote.includes("TODO(owner)");
+    Object.values(policyText).some(
+      (text) => typeof text === "string" && text.includes("TODO(owner)"),
+    );
 
   return [
     {
@@ -197,8 +223,15 @@ export function buildLaunchChecklist(
     },
     {
       id: "content",
-      label: "FAQ and legal copy finalised (no TODO(owner) markers)",
+      label:
+        "FAQ, policy pages and About page finalised (no TODO(owner) markers)",
       done: !contentHasTodos,
+    },
+    {
+      id: "legal-review",
+      label:
+        "Owner has read and approved the policy text. This is not legal advice.",
+      done: ownerApprovedPolicyText,
     },
     {
       id: "samples",
@@ -219,7 +252,7 @@ export type AdminDashboard = {
   ordersToday: number;
   orders7d: number;
   revenue: RevenueWindows;
-  chart: DashboardDayBucket[];
+  chart: DashboardSalesBucket[];
   latestOrders: Array<{
     orderNumber: string;
     customerName: string;
@@ -301,7 +334,7 @@ export async function getAdminDashboard(
         createdAt: { gte: chartStart },
         status: { notIn: EXCLUDED_ORDER_STATUSES },
       },
-      select: { createdAt: true },
+      select: { createdAt: true, total: true, status: true },
     }),
     prisma.order.findMany({
       where: options.includeCancelled
@@ -341,10 +374,7 @@ export async function getAdminDashboard(
     ordersToday,
     orders7d,
     revenue: summarizeRevenueWindows(revenueOrders, now),
-    chart: countOrdersPerDay(
-      chartOrders.map((order) => order.createdAt),
-      chartRange,
-    ),
+    chart: salesPerDay(chartOrders, chartRange),
     latestOrders,
     lowStockVariants: productStats.lowStockVariants,
     draftCount: productStats.draftCount,

@@ -15,6 +15,8 @@ export const rateLimitPolicies = {
   cart: { limit: 60, windowMs: 60_000 },
   health: { limit: 30, windowMs: 60_000 },
   paymentProof: { limit: 5, windowMs: 600_000 },
+  customRequest: { limit: 5, windowMs: 900_000 },
+  customRequestImage: { limit: 10, windowMs: 900_000 },
   trackOrder: { limit: 10, orderLimit: 5, windowMs: 900_000 },
 } as const;
 export type RateLimitPolicy = keyof typeof rateLimitPolicies;

@@ -106,7 +106,7 @@ export function PaymentProofForm({
   }
 
   return (
-    <form className="mt-4 space-y-4" noValidate onSubmit={submit}>
+    <form className="mt-4 space-y-4" method="post" noValidate onSubmit={submit}>
       {reported && (
         <p className="text-muted-foreground text-sm" role="status">
           {paymentProofSavedMessage}

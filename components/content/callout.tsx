@@ -4,8 +4,7 @@ import { cn } from "cn";
 
 /**
  * Shared callout for important notes on info pages. "note" is the gold brand
- * tint; "warning" uses the destructive tint. Dashed borders mark draft notes
- * that still carry a TODO(owner) marker.
+ * tint; "warning" uses the destructive tint. Dashed borders mark draft notes.
  */
 export function Callout({
   children,

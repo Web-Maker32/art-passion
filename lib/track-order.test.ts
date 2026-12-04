@@ -12,6 +12,9 @@ const record = {
   customerPhone: "+923001234567",
   status: "PAID",
   total: 1800,
+  giftWrap: false,
+  giftWrapFee: 0,
+  giftNote: "Private gift message",
   courierName: null,
   trackingNumber: null,
   createdAt: new Date("2026-11-10T20:00:00Z"),
@@ -76,6 +79,26 @@ describe("tracking validation and lookup", () => {
       await findTrackedOrder({ ...input, orderNumber: "AP-2026-9999" }),
     ).toBeNull();
   });
+  it("shows the gift wrap fee but never the gift message", async () => {
+    vi.mocked(prisma.order.findUnique).mockResolvedValue({
+      ...record,
+      total: 1900,
+      giftWrap: true,
+      giftWrapFee: 100,
+    } as never);
+    const order = await findTrackedOrder(input);
+    expect(order?.giftWrapFee).toBe(100);
+    expect(order?.total).toBe(1900);
+    expect(JSON.stringify(order)).not.toContain("Private gift message");
+    const query = vi.mocked(prisma.order.findUnique).mock.calls.at(-1)?.[0] as {
+      select: Record<string, unknown>;
+    };
+    expect(query.select).not.toHaveProperty("giftNote");
+  });
+  it("reports no gift wrap fee for older orders", async () => {
+    vi.mocked(prisma.order.findUnique).mockResolvedValue(record as never);
+    expect((await findTrackedOrder(input))?.giftWrapFee).toBe(0);
+  });
   it("returns only public fields, including only available timestamps", async () => {
     vi.mocked(prisma.order.findUnique).mockResolvedValue(record as never);
     const order = await findTrackedOrder(input);
@@ -84,6 +107,7 @@ describe("tracking validation and lookup", () => {
         "orderNumber",
         "status",
         "total",
+        "giftWrapFee",
         "courierName",
         "trackingNumber",
         "timestamps",

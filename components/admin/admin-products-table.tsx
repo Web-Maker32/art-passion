@@ -1,16 +1,15 @@
 "use client";
 
-import Image from "next/image";
-import { isUnoptimizedImageSrc } from "@/lib/image-src";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ExternalLink, Image as ImageIcon } from "lucide-react";
+import { ChevronDown, ExternalLink } from "lucide-react";
 import { cn } from "cn";
 import type { AdminProductListRow } from "@/lib/queries/admin-products";
 import { formatPrice } from "@/lib/format";
 import { getStockDisplay, type StockDisplay } from "@/lib/admin-display";
 import { ProductStatusBadge } from "@/components/admin/product-status-badge";
 import { VariantQuickStock } from "@/components/admin/variant-quick-stock";
+import { ItemThumbnail } from "@/components/admin/item-thumbnail";
 import { DuplicateProductButton } from "@/components/admin/duplicate-product-button";
 import { Chip } from "@/components/admin/chip";
 import { TableCard } from "@/components/admin/admin-cards";
@@ -50,25 +49,10 @@ function formatPriceRange(
 }
 
 function Thumbnail({ product }: { product: AdminProductListRow }) {
-  const url = product.thumbnail?.url;
-  if (!url || url.startsWith("https://placehold.co/")) {
-    return (
-      <span
-        aria-hidden="true"
-        className="bg-muted text-muted-foreground flex size-12 shrink-0 items-center justify-center rounded-[8px]"
-      >
-        <ImageIcon className="size-5" />
-      </span>
-    );
-  }
   return (
-    <Image
+    <ItemThumbnail
       alt={product.thumbnail?.alt || product.title}
-      className="size-12 shrink-0 rounded-[8px] object-cover"
-      height={48}
-      width={48}
-      src={url}
-      unoptimized={isUnoptimizedImageSrc(url)}
+      url={product.thumbnail?.url}
     />
   );
 }
@@ -118,6 +102,7 @@ function VariantStockList({ product }: { product: AdminProductListRow }) {
             </span>
           </span>
           <VariantQuickStock
+            productTitle={product.title}
             stock={variant.stock}
             variantId={variant.id}
             variantLabel={variant.label}
@@ -132,6 +117,10 @@ function VariantStockList({ product }: { product: AdminProductListRow }) {
 function VariantExpansion({ product }: { product: AdminProductListRow }) {
   if (product.variants.length === 0) {
     return <span className="text-muted-foreground text-xs">No variants</span>;
+  }
+  // One variant: edit its stock straight away (type the number, press Save).
+  if (product.variants.length === 1) {
+    return <VariantStockList product={product} />;
   }
   return (
     <details className="group/variants">

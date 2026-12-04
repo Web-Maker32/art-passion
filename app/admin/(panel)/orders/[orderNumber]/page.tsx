@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Printer } from "lucide-react";
 import { requireAdmin } from "@/lib/admin-auth";
 import { getAdminOrder } from "@/lib/queries/admin-orders";
-import { formatKarachiDateTime } from "@/lib/admin-datetime";
+import { formatAdminDateTime } from "@/lib/admin-format";
 import { formatPrice } from "@/lib/format";
 import { formatPakistaniMobile } from "@/lib/phone";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
@@ -13,10 +13,13 @@ import { OrderStatusPanel } from "@/components/admin/order-status-panel";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { SectionCard } from "@/components/admin/admin-cards";
 import { Chip } from "@/components/admin/chip";
+import { GiftWrapBlock } from "@/components/admin/gift-wrap-block";
+import { OrderStatusTimeline } from "@/components/admin/order-status-timeline";
+import { ItemThumbnail } from "@/components/admin/item-thumbnail";
 import { CopyButton } from "@/components/ui/copy-button";
 
 export const metadata: Metadata = {
-  title: "Order detail",
+  title: "Order details",
   robots: { index: false, follow: false },
 };
 
@@ -94,7 +97,7 @@ export default async function AdminOrderDetailPage({
     <div className="space-y-6">
       <AdminPageHeader
         title={order.orderNumber}
-        description={`Placed ${formatKarachiDateTime(order.createdAt)} (Asia/Karachi)`}
+        description={`Placed ${formatAdminDateTime(order.createdAt)} (Asia/Karachi)`}
         actions={
           <>
             <OrderStatusBadge status={order.status} />
@@ -116,8 +119,12 @@ export default async function AdminOrderDetailPage({
           <SectionCard title="Items">
             <ul className="divide-y">
               {order.items.map((item) => (
-                <li className="flex justify-between gap-4 py-3" key={item.id}>
-                  <span className="min-w-0">
+                <li className="flex items-start gap-3 py-3" key={item.id}>
+                  <ItemThumbnail
+                    alt={item.thumbnail?.alt || item.productTitle}
+                    url={item.thumbnail?.url}
+                  />
+                  <span className="min-w-0 flex-1">
                     <span className="block font-medium">
                       {item.productTitle}
                     </span>
@@ -142,12 +149,24 @@ export default async function AdminOrderDetailPage({
                 label="Delivery"
                 value={order.shipping ? formatPrice(order.shipping) : "Free"}
               />
+              {order.giftWrap && (
+                <DetailRow
+                  label="Gift wrapping"
+                  value={formatPrice(order.giftWrapFee)}
+                />
+              )}
               <div className="mt-2 flex justify-between gap-4 border-t pt-3 text-base font-bold">
                 <dt>Total</dt>
                 <dd className="tabular-nums">{formatPrice(order.total)}</dd>
               </div>
             </dl>
           </SectionCard>
+
+          <GiftWrapBlock
+            giftNote={order.giftNote}
+            giftWrap={order.giftWrap}
+            giftWrapFee={order.giftWrapFee}
+          />
 
           <SectionCard title="Customer and delivery">
             <dl className="divide-y text-sm">
@@ -214,28 +233,17 @@ export default async function AdminOrderDetailPage({
                   </p>
                 )}
                 <p className="text-muted-foreground mt-1 text-xs">
-                  Reported {formatKarachiDateTime(order.paymentReportedAt)}
+                  Reported {formatAdminDateTime(order.paymentReportedAt)}
                 </p>
               </div>
             )}
           </SectionCard>
 
-          {(order.giftNote || order.orderNotes) && (
-            <SectionCard title="Notes">
-              {order.giftNote && (
-                <div>
-                  <p className="text-muted-foreground text-[13px]">Gift note</p>
-                  <p className="mt-1 text-sm leading-6">{order.giftNote}</p>
-                </div>
-              )}
-              {order.orderNotes && (
-                <div className={order.giftNote ? "mt-3" : undefined}>
-                  <p className="text-muted-foreground text-[13px]">
-                    Order notes
-                  </p>
-                  <p className="mt-1 text-sm leading-6">{order.orderNotes}</p>
-                </div>
-              )}
+          {order.orderNotes && (
+            <SectionCard title="Order notes">
+              <p className="text-sm leading-6 break-words whitespace-pre-line">
+                {order.orderNotes}
+              </p>
             </SectionCard>
           )}
         </div>
@@ -249,37 +257,10 @@ export default async function AdminOrderDetailPage({
           </SectionCard>
 
           <SectionCard title="Timeline">
-            {(order.paidAt ||
-              order.shippedAt ||
-              order.deliveredAt ||
-              order.cancelledAt) && (
-              <dl className="divide-y text-sm">
-                {order.paidAt && (
-                  <DetailRow
-                    label="Paid"
-                    value={formatKarachiDateTime(order.paidAt)}
-                  />
-                )}
-                {order.shippedAt && (
-                  <DetailRow
-                    label="Shipped"
-                    value={formatKarachiDateTime(order.shippedAt)}
-                  />
-                )}
-                {order.deliveredAt && (
-                  <DetailRow
-                    label="Delivered"
-                    value={formatKarachiDateTime(order.deliveredAt)}
-                  />
-                )}
-                {order.cancelledAt && (
-                  <DetailRow
-                    label="Cancelled"
-                    value={formatKarachiDateTime(order.cancelledAt)}
-                  />
-                )}
-              </dl>
-            )}
+            <OrderStatusTimeline order={order} />
+            <h3 className="mt-5 border-t pt-4 text-sm font-semibold">
+              Change history
+            </h3>
             {order.events.length === 0 ? (
               <p className="text-muted-foreground mt-2 text-sm">
                 No changes recorded yet.
@@ -294,7 +275,7 @@ export default async function AdminOrderDetailPage({
                         : event.type}
                     </p>
                     <p className="text-muted-foreground text-xs">
-                      {formatKarachiDateTime(event.createdAt)}
+                      {formatAdminDateTime(event.createdAt)}
                     </p>
                     {event.note && (
                       <p className="text-muted-foreground mt-1 text-sm">

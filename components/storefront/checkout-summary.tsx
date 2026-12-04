@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { isUnoptimizedImageSrc } from "@/lib/image-src";
 import Link from "next/link";
+import { CheckoutTotalRows } from "@/components/storefront/checkout-gift-wrap";
 import { FreeDeliveryProgress } from "@/components/storefront/free-delivery-progress";
 import { Button } from "@/components/ui/button";
 import type { CartView } from "@/lib/cart-types";
@@ -10,7 +11,8 @@ import { siteConfig } from "@/lib/site-config";
 /**
  * Order summary shared by the desktop sticky aside and the mobile
  * collapsible panel. Totals come from the same calculateShippingFee result
- * used when the order is created.
+ * used when the order is created. Gift wrapping, when ticked, is added by
+ * CheckoutTotalRows; free delivery still depends on the product subtotal only.
  */
 export function CheckoutSummary({
   cart,
@@ -66,10 +68,7 @@ export function CheckoutSummary({
             {shipping ? formatPrice(shipping) : "Free"}
           </dd>
         </div>
-        <div className="border-silver flex justify-between gap-4 border-t pt-3 text-base font-bold">
-          <dt>Total</dt>
-          <dd>{formatPrice(total)}</dd>
-        </div>
+        <CheckoutTotalRows baseTotal={total} />
       </dl>
       <Button
         className="w-full"

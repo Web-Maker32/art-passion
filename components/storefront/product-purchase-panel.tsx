@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Check, MessageCircle, ShoppingBag } from "lucide-react";
+import { Check, MessageCircle, Palette, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { addToCart } from "@/actions/cart";
 import { Button } from "@/components/ui/button";
@@ -152,7 +153,7 @@ export function ProductPurchasePanel({
             <div className="border-input flex items-center rounded-lg border">
               <button
                 aria-label="Decrease quantity"
-                className="hover:bg-muted focus-visible:outline-ring min-h-11 min-w-11 rounded-l-lg focus-visible:outline-2"
+                className="hover-fine:hover:bg-muted focus-visible:outline-ring min-h-11 min-w-11 rounded-l-lg focus-visible:outline-2"
                 disabled={quantity <= 1}
                 onClick={() => setQuantity((value) => Math.max(1, value - 1))}
                 type="button"
@@ -164,7 +165,7 @@ export function ProductPurchasePanel({
               </span>
               <button
                 aria-label="Increase quantity"
-                className="hover:bg-muted focus-visible:outline-ring min-h-11 min-w-11 rounded-r-lg focus-visible:outline-2"
+                className="hover-fine:hover:bg-muted focus-visible:outline-ring min-h-11 min-w-11 rounded-r-lg focus-visible:outline-2"
                 disabled={quantity >= maxQuantity}
                 onClick={() =>
                   setQuantity((value) => Math.min(maxQuantity, value + 1))
@@ -205,6 +206,23 @@ export function ProductPurchasePanel({
             {isPending ? "Adding..." : "Add to cart"}
           </Button>
         </>
+      )}
+
+      {!selectedAvailable && (
+        <div className="border-gold/40 bg-gold/10 rounded-lg border p-3 text-sm">
+          <p>
+            {selected
+              ? "This option is out of stock. We may be able to make one for you."
+              : "This piece is out of stock. We may be able to make one for you."}
+          </p>
+          <Link
+            className="text-brand dark:text-gold-light focus-visible:outline-ring mt-1 inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+            href="/custom-order"
+          >
+            <Palette aria-hidden="true" className="size-4 shrink-0" />
+            Request a custom order
+          </Link>
+        </div>
       )}
 
       {/* Outside the variant check: this is the page's only WhatsApp button. */}

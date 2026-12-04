@@ -77,48 +77,31 @@ describe("product page contact options", () => {
     ["in stock", 3],
     ["out of stock", 0],
   ])(
-    "shows only the specific WhatsApp button and keeps email when %s",
+    "has one product WhatsApp button plus the float, and keeps email when %s",
     async (_label, stock) => {
       const root = await renderPage(stock);
-      const links = root.querySelectorAll('a[href^="https://wa.me/"]');
+      const links = [...root.querySelectorAll('a[href^="https://wa.me/"]')];
+      const productLinks = links.filter(
+        (link) => link.textContent === "Ask about this product on WhatsApp",
+      );
 
-      expect(links).toHaveLength(1);
-      expect(links[0].textContent).toBe("Ask about this product on WhatsApp");
-      expect(links[0].getAttribute("href")).toContain(
+      expect(productLinks).toHaveLength(1);
+      expect(productLinks[0].getAttribute("href")).toContain(
         "https://wa.me/923001234567?",
       );
+      // The float steps aside on its own when it would cover a control.
+      expect(
+        links.filter(
+          (link) =>
+            link.getAttribute("aria-label") === "Message us on WhatsApp",
+        ),
+      ).toHaveLength(1);
+      expect(links).toHaveLength(2);
       expect(root.textContent).toContain("Need help?");
       expect(
         root.querySelectorAll('a[href="mailto:hello@example.test"]'),
       ).toHaveLength(1);
       expect(root.textContent?.includes("Out of stock")).toBe(stock === 0);
-    },
-  );
-});
-
-describe("floating WhatsApp button", () => {
-  async function renderFloat(pathname: string) {
-    pathnameMock.mockReturnValue(pathname);
-    const { renderToStaticMarkup } = await import("react-dom/server");
-    return renderToStaticMarkup(
-      <WhatsAppFloat href="https://wa.me/923001234567?text=Hi" />,
-    );
-  }
-
-  it.each([
-    "/products/felt-rose-kit",
-    "/cart",
-    "/checkout",
-    "/contact",
-    "/track-order",
-  ])("is hidden on %s", async (pathname) => {
-    expect(await renderFloat(pathname)).toBe("");
-  });
-
-  it.each(["/", "/products", "/payment-info"])(
-    "is shown on %s",
-    async (pathname) => {
-      expect(await renderFloat(pathname)).toContain("Message us");
     },
   );
 });

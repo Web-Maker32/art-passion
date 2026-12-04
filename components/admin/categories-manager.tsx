@@ -2,14 +2,29 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
+import { CircleAlert, FolderOpen, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   createAdminCategory,
+  deleteAdminCategory,
   renameAdminCategory,
 } from "@/actions/admin-categories";
-import type { AdminCategoryRow } from "@/lib/admin-category-schema";
+import {
+  createCategorySchema,
+  type AdminCategoryRow,
+} from "@/lib/admin-category-schema";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { AdminInput } from "@/components/admin/admin-controls";
+import { useUnsavedChangesWarning } from "@/components/admin/use-unsaved-changes";
 import { TableCard } from "@/components/admin/admin-cards";
 import { AdminEmptyState } from "@/components/admin/admin-empty-state";
 import {
@@ -21,11 +36,33 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+/** The first problem with a name, checked the same way the server does. */
+function nameProblem(name: string): string | null {
+  const parsed = createCategorySchema.safeParse({ name });
+  return parsed.success ? null : (parsed.error.issues[0]?.message ?? null);
+}
+
+function FieldError({ id, message }: { id: string; message: string }) {
+  return (
+    <p
+      className="text-destructive flex items-start gap-1.5 text-sm"
+      id={id}
+      role="alert"
+    >
+      <CircleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+      <span>{message}</span>
+    </p>
+  );
+}
+
+function productCountLabel(count: number): string {
+  return count === 1 ? "1 product" : `${count} products`;
+}
+
 /**
- * Admin category manager: create a category and rename existing ones inline.
- * Renaming keeps the slug stable (handled server-side), so only the display
- * name is editable here. Deletion is intentionally not offered — categories
- * are referenced by products.
+ * Admin category manager: create, rename inline, and delete a category no
+ * product uses. Errors show next to the field they are about, not only in a
+ * toast. Renaming keeps the slug stable (handled server-side).
  */
 export function CategoriesManager({
   categories,
@@ -33,24 +70,36 @@ export function CategoriesManager({
   categories: AdminCategoryRow[];
 }) {
   const [newName, setNewName] = useState("");
+  const [createError, setCreateError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<AdminCategoryRow | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const editingOriginal =
+    categories.find((category) => category.id === editingId)?.name ?? "";
+  // A typed new name, or a rename in progress, counts as unsaved work.
+  useUnsavedChangesWarning(
+    newName.trim() !== "" ||
+      (editingId !== null && editName.trim() !== editingOriginal.trim()),
+  );
   const [isPending, startTransition] = useTransition();
 
   function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const name = newName.trim();
-    if (name.length < 2) {
-      toast.error("Name must be at least 2 characters.");
+    const problem = nameProblem(newName);
+    if (problem) {
+      setCreateError(problem);
       return;
     }
+    setCreateError(null);
     startTransition(async () => {
-      const result = await createAdminCategory({ name });
+      const result = await createAdminCategory({ name: newName.trim() });
       if (result.success) {
         toast.success(result.message);
         setNewName("");
       } else {
-        toast.error(result.message);
+        setCreateError(result.message);
       }
     });
   }
@@ -58,35 +107,58 @@ export function CategoriesManager({
   function startRename(category: AdminCategoryRow) {
     setEditingId(category.id);
     setEditName(category.name);
+    setRenameError(null);
   }
 
   function cancelRename() {
     setEditingId(null);
     setEditName("");
+    setRenameError(null);
   }
 
   function commitRename(id: string) {
-    const name = editName.trim();
-    if (name.length < 2) {
-      toast.error("Name must be at least 2 characters.");
+    const problem = nameProblem(editName);
+    if (problem) {
+      setRenameError(problem);
       return;
     }
+    setRenameError(null);
     startTransition(async () => {
-      const result = await renameAdminCategory({ id, name });
+      const result = await renameAdminCategory({ id, name: editName.trim() });
       if (result.success) {
         toast.success(result.message);
         cancelRename();
       } else {
-        toast.error(result.message);
+        setRenameError(result.message);
+      }
+    });
+  }
+
+  function openDelete(category: AdminCategoryRow) {
+    setDeleteError(null);
+    setDeleting(category);
+  }
+
+  function confirmDelete() {
+    if (!deleting) return;
+    const { id } = deleting;
+    startTransition(async () => {
+      const result = await deleteAdminCategory({ id });
+      if (result.success) {
+        toast.success(result.message);
+        setDeleting(null);
+      } else {
+        setDeleteError(result.message);
       }
     });
   }
 
   return (
     <div className="space-y-6">
-      {/* Slim "New category" card */}
       <form
-        className="bg-card flex flex-col gap-3 rounded-[12px] border p-4 sm:flex-row sm:items-end"
+        className="bg-card flex flex-col gap-3 rounded-[12px] border p-4 sm:flex-row sm:items-start"
+        method="post"
+        noValidate
         onSubmit={handleCreate}
       >
         <div className="flex flex-1 flex-col gap-1.5">
@@ -97,23 +169,33 @@ export function CategoriesManager({
             New category
           </label>
           <AdminInput
+            aria-describedby={createError ? "new-category-error" : undefined}
+            aria-invalid={Boolean(createError)}
             disabled={isPending}
             id="new-category-name"
-            onChange={(event) => setNewName(event.target.value)}
+            maxLength={60}
+            onChange={(event) => {
+              setNewName(event.target.value);
+              if (createError) setCreateError(null);
+            }}
             placeholder="e.g. Wall art"
             value={newName}
           />
+          {createError && (
+            <FieldError id="new-category-error" message={createError} />
+          )}
         </div>
-        <Button disabled={isPending} type="submit">
-          {isPending ? "Adding…" : "Add category"}
+        <Button className="min-h-11 sm:mt-[1.6rem]" disabled={isPending} type="submit">
+          {isPending && !editingId && !deleting ? "Adding…" : "Add category"}
         </Button>
       </form>
 
       {categories.length === 0 ? (
         <TableCard>
           <AdminEmptyState
-            title="No categories yet"
             description="Add your first category using the form above."
+            icon={FolderOpen}
+            title="No categories yet"
           />
         </TableCard>
       ) : (
@@ -134,22 +216,39 @@ export function CategoriesManager({
                 const isEditing = editingId === category.id;
                 return (
                   <TableRow key={category.id}>
-                    <TableCell className="max-w-56">
+                    <TableCell className="max-w-56 align-top">
                       {isEditing ? (
-                        <AdminInput
-                          aria-label={`Rename ${category.name}`}
-                          disabled={isPending}
-                          onChange={(event) => setEditName(event.target.value)}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter") {
-                              event.preventDefault();
-                              commitRename(category.id);
-                            } else if (event.key === "Escape") {
-                              cancelRename();
+                        <div className="space-y-1.5">
+                          <AdminInput
+                            aria-describedby={
+                              renameError ? `rename-${category.id}-error` : undefined
                             }
-                          }}
-                          value={editName}
-                        />
+                            aria-invalid={Boolean(renameError)}
+                            aria-label={`New name for ${category.name}`}
+                            autoFocus
+                            disabled={isPending}
+                            maxLength={60}
+                            onChange={(event) => {
+                              setEditName(event.target.value);
+                              if (renameError) setRenameError(null);
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter") {
+                                event.preventDefault();
+                                commitRename(category.id);
+                              } else if (event.key === "Escape") {
+                                cancelRename();
+                              }
+                            }}
+                            value={editName}
+                          />
+                          {renameError && (
+                            <FieldError
+                              id={`rename-${category.id}-error`}
+                              message={renameError}
+                            />
+                          )}
+                        </div>
                       ) : (
                         <div className="min-w-0">
                           <p className="truncate font-semibold">
@@ -161,21 +260,19 @@ export function CategoriesManager({
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="text-muted-foreground hidden font-mono text-xs sm:table-cell">
+                    <TableCell className="text-muted-foreground hidden align-top font-mono text-xs sm:table-cell">
                       /{category.slug}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right align-top">
                       <Link
                         aria-label={`View products in ${category.name}`}
                         className="text-foreground hover-fine:hover:underline tabular-nums underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                         href={`/admin/products?category=${category.id}`}
                       >
-                        {category.productCount === 1
-                          ? "1 product"
-                          : `${category.productCount} products`}
+                        {productCountLabel(category.productCount)}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right align-top">
                       {isEditing ? (
                         <div className="flex justify-end gap-2">
                           <Button
@@ -197,15 +294,29 @@ export function CategoriesManager({
                           </Button>
                         </div>
                       ) : (
-                        <Button
-                          disabled={isPending}
-                          onClick={() => startRename(category)}
-                          size="sm"
-                          type="button"
-                          variant="outline"
-                        >
-                          Rename
-                        </Button>
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            aria-label={`Rename ${category.name}`}
+                            disabled={isPending}
+                            onClick={() => startRename(category)}
+                            size="sm"
+                            type="button"
+                            variant="outline"
+                          >
+                            <Pencil aria-hidden="true" data-icon="inline-start" />
+                            <span aria-hidden="true">Rename</span>
+                          </Button>
+                          <Button
+                            aria-label={`Delete ${category.name}`}
+                            disabled={isPending}
+                            onClick={() => openDelete(category)}
+                            size="sm"
+                            type="button"
+                            variant="outline"
+                          >
+                            <Trash2 aria-hidden="true" className="text-destructive" />
+                          </Button>
+                        </div>
                       )}
                     </TableCell>
                   </TableRow>
@@ -215,6 +326,40 @@ export function CategoriesManager({
           </Table>
         </TableCard>
       )}
+
+      <Dialog
+        onOpenChange={(open) => {
+          if (!open && !isPending) setDeleting(null);
+        }}
+        open={deleting !== null}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete {deleting?.name}?</DialogTitle>
+            <DialogDescription>
+              {deleting && deleting.productCount > 0
+                ? `${productCountLabel(deleting.productCount)} still ${deleting.productCount === 1 ? "uses" : "use"} this category. Move ${deleting.productCount === 1 ? "it" : "them"} to another category first, then delete it.`
+                : "It will disappear from the shop menu. This cannot be undone."}
+            </DialogDescription>
+          </DialogHeader>
+          {deleteError && (
+            <FieldError id="delete-category-error" message={deleteError} />
+          )}
+          <DialogFooter>
+            <DialogClose render={<Button type="button" variant="outline" />}>
+              Keep it
+            </DialogClose>
+            <Button
+              disabled={isPending || (deleting?.productCount ?? 0) > 0}
+              onClick={confirmDelete}
+              type="button"
+              variant="destructive"
+            >
+              {isPending ? "Deleting…" : "Delete category"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

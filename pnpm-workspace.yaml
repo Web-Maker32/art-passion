@@ -4,3 +4,12 @@ allowBuilds:
   prisma: true
   sharp: false
   unrs-resolver: false
+
+# Patched versions of indirect packages (pnpm audit). Each rule only matches the
+# affected versions. Remove a rule once its parent packages ship the fix.
+overrides:
+  "cross-spawn@>=7.0.0 <7.1.0": "^7.1.0"
+  "effect@<=3.22.0": "^3.22.1"
+  "hono@<4.13.16": "^4.13.16"
+  "@hono/node-server@>=2.0.0 <2.1.6": "^2.1.6"
+  "minimatch@>=7.0.0 <11.0.1": "^11.0.1"

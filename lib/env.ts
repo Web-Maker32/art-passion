@@ -25,7 +25,10 @@ export const env = envSchema.parse({
   ORDER_ACCESS_SECRET: process.env.ORDER_ACCESS_SECRET,
   ADMIN_SESSION_SECRET: process.env.ADMIN_SESSION_SECRET,
   WHATSAPP_NUMBER: process.env.WHATSAPP_NUMBER,
-  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+  // A blank value means "not set" (falls back to localhost), instead of
+  // failing startup. Vercel production builds refuse that fallback; see
+  // lib/seo/production-site-url.ts.
+  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL?.trim() || undefined,
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,

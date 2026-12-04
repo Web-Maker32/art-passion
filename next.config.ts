@@ -1,5 +1,21 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import { assertProductionSiteUrl } from "./lib/seo/production-site-url";
+
+// A live deploy must not publish localhost links in canonicals, the sitemap
+// or owner emails. Only Vercel production builds are checked.
+assertProductionSiteUrl(process.env);
+
+/**
+ * The full policy is still report-only while script and style sources are
+ * reviewed. These directives cannot break the shop's own pages, so they are
+ * enforced now: no plugins, no <base> hijacking, forms post only to this site,
+ * and no framing.
+ */
+const enforcedCsp =
+  "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+const reportOnlyCsp =
+  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://res.cloudinary.com; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 // Cloud name is public (it appears in image URLs). Used only to scope the
 // remote pattern; the custom loader handles the actual URL rewriting.
@@ -30,11 +46,8 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: [
-          {
-            key: "Content-Security-Policy-Report-Only",
-            value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://res.cloudinary.com; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
-          },
+          { key: "Content-Security-Policy", value: enforcedCsp },
+          { key: "Content-Security-Policy-Report-Only", value: reportOnlyCsp },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },

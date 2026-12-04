@@ -99,7 +99,7 @@ export default async function CartPage() {
                     <div className="min-w-0">
                       <h2 className="font-heading text-lg font-semibold">
                         <Link
-                          className="focus-visible:outline-ring hover:text-brand dark:hover:text-gold-light rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                          className="focus-visible:outline-ring hover-fine:hover:text-brand dark:hover-fine:hover:text-gold-light rounded-sm hover-fine:hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                           href={`/products/${item.productSlug}`}
                         >
                           {item.productTitle}
@@ -223,7 +223,7 @@ export default async function CartPage() {
               </p>
             )}
             <Link
-              className="text-muted-foreground hover:text-brand dark:hover:text-gold-light focus-visible:outline-ring mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-lg text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="text-muted-foreground hover-fine:hover:text-brand dark:hover-fine:hover:text-gold-light focus-visible:outline-ring mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-lg text-sm font-semibold underline-offset-4 hover-fine:hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
               href="/products"
             >
               Continue shopping

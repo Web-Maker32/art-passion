@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { Callout } from "@/components/content/callout";
 import { PageSection, PageShell } from "@/components/content/PageShell";
-import { legalLastUpdated, legalReviewNote } from "@/lib/content/legal";
+import { legalLastUpdated, policyText } from "@/lib/content/legal";
 import { contentMetadata } from "@/lib/content/metadata";
 import { siteConfig } from "@/lib/site-config";
 
@@ -20,8 +20,6 @@ export default function PrivacyPolicyPage() {
       lastUpdated={legalLastUpdated}
       title="Privacy policy"
     >
-      <Callout dashed>{legalReviewNote}</Callout>
-
       <PageSection heading="Who we are">
         <p>
           {siteConfig.storeName} is a small handmade shop based in{" "}
@@ -40,9 +38,18 @@ export default function PrivacyPolicyPage() {
           <li>your name and phone number;</li>
           <li>your email address, if you provide one;</li>
           <li>your delivery address and any delivery notes;</li>
-          <li>the items you ordered, the order total and any gift note;</li>
+          <li>the items you ordered, the order total, whether you chose gift wrapping, and any gift message;</li>
           <li>messages, photos and payment screenshots you send us.</li>
         </ul>
+        <p>
+          If you send a custom request through our form, we save your name,
+          phone number, optional email, item idea, quantity, and any colours,
+          size, date, budget and notes you give, and up to 3 photos you attach.
+          Photos are stored with our image host, Cloudinary, with their hidden
+          details (such as location) removed. We use these details to review
+          and reply to your request. If you choose WhatsApp instead, our website
+          does not save the form; WhatsApp handles the message.
+        </p>
       </PageSection>
 
       <PageSection heading="How we use it">
@@ -64,6 +71,10 @@ export default function PrivacyPolicyPage() {
           Our website uses hosting and database services to run the shop. Those
           providers process data on our behalf and are not allowed to use it for
           their own marketing.
+        </p>
+        <p>
+          We also use services to send shop notification emails, limit
+          repeated requests and, if turned on, report website errors.
         </p>
       </PageSection>
 
@@ -88,16 +99,11 @@ export default function PrivacyPolicyPage() {
       </PageSection>
 
       <PageSection heading="Cookies">
-        <p>
-          The shop uses a small cookie so your cart is remembered while you
-          browse. {"TODO(owner): confirm whether any analytics or advertising cookies are used, and name them here if so."}
-        </p>
+        <p>{policyText.cookies}</p>
       </PageSection>
 
       <PageSection heading="How long we keep information">
-        <p>
-          {"TODO(owner): state how long order records are kept (for example, for accounting and warranty purposes) and when customer messages are deleted."}
-        </p>
+        <p>{policyText.records}</p>
       </PageSection>
 
       <PageSection heading="Your choices">

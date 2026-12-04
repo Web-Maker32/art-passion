@@ -25,12 +25,19 @@ vi.mock("next/link", () => ({
 }));
 
 import { CheckoutForm } from "@/components/storefront/checkout-form";
+import { formatPrice } from "@/lib/format";
+import {
+  CheckoutTotalAmount,
+  CheckoutTotalRows,
+  GiftWrapProvider,
+} from "@/components/storefront/checkout-gift-wrap";
 
 const idempotencyKey = "cd984417-bdb2-4e04-8c5e-9ac9c949d6d1";
 
 function renderForm() {
   return render(
     <CheckoutForm
+      giftWrapFee={100}
       idempotencyKey={idempotencyKey}
       whatsappHref="https://wa.me/923001234567"
       navigate={navigate}
@@ -38,18 +45,26 @@ function renderForm() {
   );
 }
 
+/**
+ * Focuses each field with a real click and pastes its value. Pasting fires
+ * the same input events as typing, once per field instead of once per
+ * character, so the test stays well inside its time limit on a busy machine.
+ */
 async function fillRequiredFields(
   user: ReturnType<typeof userEvent.setup>,
 ) {
-  await user.type(screen.getByLabelText(/full name/i), "Test Customer");
-  await user.type(screen.getByLabelText(/mobile number/i), "03001234567");
-  await user.type(
-    screen.getByLabelText(/delivery address/i),
-    "House 1, Street 2",
-  );
-  await user.type(screen.getByLabelText(/city/i), "Lahore");
-  await user.type(screen.getByLabelText(/province/i), "Punjab");
-  await user.click(screen.getByRole("checkbox"));
+  const fields: Array<[RegExp, string]> = [
+    [/full name/i, "Test Customer"],
+    [/mobile number/i, "03001234567"],
+    [/delivery address/i, "House 1, Street 2"],
+    [/city/i, "Lahore"],
+    [/province/i, "Punjab"],
+  ];
+  for (const [label, value] of fields) {
+    await user.click(screen.getByLabelText(label));
+    await user.paste(value);
+  }
+  await user.click(screen.getByRole("checkbox", { name: /I agree to the/ }));
 }
 
 describe("CheckoutForm", () => {
@@ -79,6 +94,17 @@ describe("CheckoutForm", () => {
     );
 
     expect(processCheckout).toHaveBeenCalledTimes(1);
+    // The pasted values passed validation and reached the server action.
+    expect(processCheckout).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fullName: "Test Customer",
+        mobileNumber: "+923001234567",
+        deliveryAddress: "House 1, Street 2",
+        city: "Lahore",
+        province: "Punjab",
+        termsAccepted: true,
+      }),
+    );
 
     const rawToken = "a".repeat(64);
     await act(async () => {
@@ -130,5 +156,82 @@ describe("CheckoutForm", () => {
       screen.getByText("Check the highlighted fields and try again."),
     ).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+// formatPrice puts a non-breaking space after "Rs".
+const GIFT_WRAP_LABEL = `Gift wrapping (${formatPrice(100)})`;
+
+describe("gift wrapping at checkout", () => {
+  beforeEach(() => {
+    processCheckout.mockReset();
+    processCheckout.mockReturnValue(new Promise(() => undefined));
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  function renderWithSummary() {
+    return render(
+      <GiftWrapProvider fee={100}>
+        <CheckoutForm
+          giftWrapFee={100}
+          idempotencyKey={idempotencyKey}
+          navigate={navigate}
+          whatsappHref={null}
+        />
+        <p data-testid="heading-total">
+          <CheckoutTotalAmount baseTotal={3350} />
+        </p>
+        <dl data-testid="summary">
+          <CheckoutTotalRows baseTotal={3350} />
+        </dl>
+      </GiftWrapProvider>,
+    );
+  }
+
+  it("offers an optional checkbox priced from the setting, unticked by default", () => {
+    renderWithSummary();
+    const box = screen.getByRole("checkbox", { name: GIFT_WRAP_LABEL });
+    expect(box).not.toBeChecked();
+    expect(screen.getByTestId("summary")).not.toHaveTextContent("Gift wrapping");
+    expect(screen.getByTestId("summary")).toHaveTextContent("Rs 3,350");
+  });
+
+  it("updates both summary totals as soon as it is ticked or unticked", async () => {
+    const user = userEvent.setup();
+    renderWithSummary();
+    const box = screen.getByRole("checkbox", { name: GIFT_WRAP_LABEL });
+
+    await user.click(box);
+    expect(screen.getByTestId("summary")).toHaveTextContent("Gift wrappingRs 100");
+    expect(screen.getByTestId("summary")).toHaveTextContent("TotalRs 3,450");
+    expect(screen.getByTestId("heading-total")).toHaveTextContent("Rs 3,450");
+
+    await user.click(box);
+    expect(screen.getByTestId("summary")).not.toHaveTextContent("Gift wrapping");
+    expect(screen.getByTestId("heading-total")).toHaveTextContent("Rs 3,350");
+  });
+
+  it("sends only the choice and the gift message, never an amount", async () => {
+    const user = userEvent.setup();
+    renderWithSummary();
+    await fillRequiredFields(user);
+    await user.click(screen.getByRole("checkbox", { name: GIFT_WRAP_LABEL }));
+    await user.click(screen.getByLabelText("Gift message"));
+    await user.paste("Happy birthday!");
+    await user.click(screen.getByRole("button", { name: /place order/i }));
+
+    await waitFor(() => expect(processCheckout).toHaveBeenCalledTimes(1));
+    const sent = processCheckout.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(sent.giftWrap).toBe(true);
+    expect(sent.giftNote).toBe("Happy birthday!");
+    expect(Object.keys(sent).some((key) => /fee|total|price/i.test(key))).toBe(false);
+  });
+
+  it("limits the gift message to 200 characters", () => {
+    renderWithSummary();
+    expect(screen.getByLabelText("Gift message")).toHaveAttribute("maxLength", "200");
   });
 });

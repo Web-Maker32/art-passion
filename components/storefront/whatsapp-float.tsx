@@ -1,36 +1,176 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 
+const CONTROL_SELECTOR = [
+  "a[href]",
+  "button",
+  "input",
+  "select",
+  "textarea",
+  "summary",
+  "label",
+  '[role="button"]',
+  '[role="link"]',
+  '[role="checkbox"]',
+  '[role="radio"]',
+  '[role="combobox"]',
+  '[contenteditable=""]',
+  '[contenteditable="true"]',
+].join(",");
+
+const TYPING_SELECTOR = [
+  "input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio])",
+  "select",
+  "textarea",
+  '[contenteditable=""]',
+  '[contenteditable="true"]',
+].join(",");
+
+/** True when the focused element is a field the visitor types or picks in. */
+export function isTypingTarget(element: Element | null): boolean {
+  return element instanceof Element && element.matches(TYPING_SELECTOR);
+}
+
+function isInFixedOrStickyBar(element: Element, float: Element): boolean {
+  for (
+    let node: Element | null = element;
+    node && node !== document.body && node !== document.documentElement;
+    node = node.parentElement
+  ) {
+    if (node === float || float.contains(node)) return false;
+    const { position } = getComputedStyle(node);
+    if (position === "fixed" || position === "sticky") return true;
+  }
+  return false;
+}
+
 /**
- * A fixed-size "Message us" pill: one clean surface, no growth on hover.
- * It stays off the cart, checkout and product pages — those carry their own
- * WhatsApp buttons, so the float can never sit over a purchase control — and
- * off contact/track-order, whose primary actions sit in the float's corner on
- * small screens. The link is built on the server (the number is not a public
- * env var) and passed in; interaction styles live in the whatsapp-float
- * utilities.
+ * Given the elements stacked under each sample point of the button (as
+ * returned by document.elementsFromPoint), reports whether the button would
+ * cover a control, or a fixed or sticky bar such as a bottom purchase bar.
+ */
+export function coversSomething(
+  stacks: Element[][],
+  float: Element,
+): boolean {
+  return stacks.some((stack) =>
+    stack.some((element) => {
+      if (element === float || float.contains(element)) return false;
+      if (element === document.body || element === document.documentElement) {
+        return false;
+      }
+      return (
+        element.closest(CONTROL_SELECTOR) !== null ||
+        isInFixedOrStickyBar(element, float)
+      );
+    }),
+  );
+}
+
+function samplePoints(rect: DOMRect): Array<[number, number]> {
+  const inset = 4;
+  const left = rect.left + inset;
+  const right = rect.right - inset;
+  const top = rect.top + inset;
+  const bottom = rect.bottom - inset;
+  const midX = (rect.left + rect.right) / 2;
+  const midY = (rect.top + rect.bottom) / 2;
+  return [
+    [midX, midY],
+    [left, top],
+    [right, top],
+    [left, bottom],
+    [right, bottom],
+  ];
+}
+
+/**
+ * A fixed "Message us" button on every storefront page; never under /admin.
+ * On phones it is icon-only.
+ *
+ * At 360px a fixed button cannot stay visible without sometimes covering
+ * something, so it steps aside: it hides while a text field or select has
+ * focus, and while the spot it sits on holds a link, button, form control or
+ * a fixed or sticky bar. It comes back once that spot is clear. It never
+ * hides while it has keyboard focus itself, and it hides under open sheets
+ * and dialogs (see globals.css).
+ *
+ * The link is built on the server (the number is not a public env var) and
+ * passed in; interaction styles live in the whatsapp-float utilities.
  */
 export function WhatsAppFloat({ href }: { href: string | null }) {
   const pathname = usePathname();
+  const ref = useRef<HTMLAnchorElement>(null);
+  const [typing, setTyping] = useState(false);
+  const [covering, setCovering] = useState(false);
+  const enabled = Boolean(href) && !pathname.startsWith("/admin");
 
-  if (!href) return null;
-  if (
-    pathname === "/cart" ||
-    pathname === "/checkout" ||
-    pathname === "/contact" ||
-    pathname === "/track-order" ||
-    pathname.startsWith("/products/")
-  ) {
-    return null;
-  }
+  useEffect(() => {
+    if (!enabled) return;
+
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const float = ref.current;
+      if (!float || typeof document.elementsFromPoint !== "function") return;
+      if (float.contains(document.activeElement)) {
+        setCovering(false);
+        return;
+      }
+      const stacks = samplePoints(float.getBoundingClientRect()).map(
+        ([x, y]) => document.elementsFromPoint(x, y),
+      );
+      setCovering(coversSomething(stacks, float));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    const onFocusChange = () => {
+      // focusout fires before the next element takes focus.
+      queueMicrotask(() => setTyping(isTypingTarget(document.activeElement)));
+      schedule();
+    };
+
+    onFocusChange();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    document.addEventListener("focusin", onFocusChange);
+    document.addEventListener("focusout", onFocusChange);
+    // Content that grows or shrinks without scrolling (accordions, cart
+    // updates) can move a control under the button.
+    const observer = new ResizeObserver(schedule);
+    observer.observe(document.body);
+    // Scroll-reveal cards and other animated content settle into place after
+    // the scroll check has run, and transforms do not trigger the observer.
+    document.addEventListener("animationend", schedule);
+    document.addEventListener("transitionend", schedule);
+
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      document.removeEventListener("animationend", schedule);
+      document.removeEventListener("transitionend", schedule);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      document.removeEventListener("focusin", onFocusChange);
+      document.removeEventListener("focusout", onFocusChange);
+      observer.disconnect();
+    };
+  }, [enabled, pathname]);
+
+  if (!enabled || !href) return null;
+
+  const hidden = typing || covering;
 
   return (
     <a
       aria-label="Message us on WhatsApp"
-      className="whatsapp-float group bg-brand text-brand-foreground focus-visible:outline-ring shadow-card ring-brand-gold fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 inline-flex h-12 items-center gap-2 rounded-full px-4 font-sans ring-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+      className="whatsapp-float group bg-brand text-brand-foreground focus-visible:outline-ring shadow-card ring-brand-gold fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 inline-flex size-12 items-center justify-center gap-2 rounded-full font-sans ring-2 focus-visible:outline-2 focus-visible:outline-offset-2 sm:w-auto sm:px-4"
+      data-hidden={hidden ? "true" : undefined}
       href={href}
+      ref={ref}
       rel="noopener noreferrer"
       target="_blank"
     >
@@ -42,7 +182,7 @@ export function WhatsAppFloat({ href }: { href: string | null }) {
         aria-hidden="true"
         className="whatsapp-float-icon relative size-5 shrink-0"
       />
-      <span className="relative text-sm leading-none font-medium whitespace-nowrap">
+      <span className="relative hidden text-sm leading-none font-medium whitespace-nowrap sm:inline">
         Message us
       </span>
     </a>

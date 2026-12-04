@@ -23,7 +23,6 @@ import { getPublishedProducts } from "@/lib/queries/products";
 import { buildStoreJsonLd } from "@/lib/seo/json-ld";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { deliveryInfoLine, siteConfig } from "@/lib/site-config";
-import { StorefrontChrome } from "@/components/storefront/storefront-chrome";
 
 // Title and description come from the root layout defaults, which describe the
 // home page. Only the canonical has to be stated here.
@@ -55,10 +54,10 @@ const trustPoints = [
 ] as const;
 
 const primaryButton =
-  "group bg-gold text-header-teal hover:bg-gold-light focus-visible:outline-brand-foreground inline-flex min-h-12 items-center gap-2 rounded-xl px-6 py-3 font-bold lift-sm press focus-visible:outline-2 focus-visible:outline-offset-2";
+  "group bg-gold text-header-teal hover-fine:hover:bg-gold-light focus-visible:outline-brand-foreground inline-flex min-h-12 items-center gap-2 rounded-xl px-6 py-3 font-bold lift-sm press focus-visible:outline-2 focus-visible:outline-offset-2";
 
 const creamButton =
-  "inline-flex min-h-12 items-center gap-2 rounded-xl border border-brand-foreground/40 px-6 py-3 font-semibold text-brand-foreground transition-colors duration-interaction hover:border-gold-light hover:bg-brand-foreground/10 focus-visible:outline-gold-light focus-visible:outline-2 focus-visible:outline-offset-2";
+  "inline-flex min-h-12 items-center gap-2 rounded-xl border border-brand-foreground/40 px-6 py-3 font-semibold text-brand-foreground transition-colors duration-interaction hover-fine:hover:border-gold-light hover-fine:hover:bg-brand-foreground/10 focus-visible:outline-gold-light focus-visible:outline-2 focus-visible:outline-offset-2";
 
 export default async function Home() {
   const [categories, allProducts] = await Promise.all([
@@ -75,7 +74,7 @@ export default async function Home() {
   });
 
   return (
-    <StorefrontChrome>
+    <>
       <div>
         <JsonLd data={buildStoreJsonLd()} />
 
@@ -283,10 +282,13 @@ export default async function Home() {
                   Contact us
                 </Link>
               )}
+              <Link className={creamButton} href="/custom-order">
+                Request a custom order
+              </Link>
             </div>
           </Container>
         </section>
       </div>
-    </StorefrontChrome>
+    </>
   );
 }

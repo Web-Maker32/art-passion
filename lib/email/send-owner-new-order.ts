@@ -1,8 +1,8 @@
 import "server-only";
 
 import { prisma } from "@/lib/db";
-import { createResendClient } from "@/lib/email/client";
 import { getOwnerEmailConfig } from "@/lib/email/config";
+import { sendOwnerEmail } from "@/lib/email/send-owner-email";
 import { buildOwnerNewOrderEmail, type OwnerEmailOrder } from "@/lib/email/template";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
@@ -38,15 +38,14 @@ export async function sendOwnerNewOrderEmail(
       adminOrderUrl: `${siteUrl}/admin/orders/${encodeURIComponent(order.orderNumber)}`,
     });
 
-    const { error } = await createResendClient(config.apiKey).emails.send({
-      from: config.from,
-      to: config.to,
-      subject: message.subject,
-      html: message.html,
-      text: message.text,
-    });
+    // Order numbers are never reused, so the key identifies this one email.
+    const sent = await sendOwnerEmail(
+      config,
+      message,
+      `new-order/${order.orderNumber}`,
+    );
 
-    if (error) {
+    if (!sent) {
       logger.warn("notification_failed");
       return { status: "failed" };
     }
@@ -73,6 +72,8 @@ async function loadOwnerEmailOrder(orderNumber: string): Promise<OwnerEmailOrder
       subtotal: true,
       shipping: true,
       total: true,
+      giftWrap: true,
+      giftWrapFee: true,
       customerName: true,
       customerPhone: true,
       customerEmail: true,

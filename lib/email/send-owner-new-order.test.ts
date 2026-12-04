@@ -93,6 +93,7 @@ describe("sendOwnerNewOrderEmail", () => {
         from: "Art Passion <orders@example.com>",
         subject: "New order AP-2026-0001, Rs 4,250",
       }),
+      { idempotencyKey: "new-order/AP-2026-0001" },
     );
 
     const payload = sendMock.mock.calls[0][0] as { html: string; text: string };
@@ -132,6 +133,8 @@ describe("sendOwnerNewOrderEmail", () => {
     await expect(sendOwnerNewOrderEmail("AP-2026-0001")).resolves.toEqual({
       status: "failed",
     });
+    // One retry, then it gives up.
+    expect(sendMock).toHaveBeenCalledTimes(2);
   });
 
   it("reports a failure instead of throwing when Resend rejects the call", async () => {
@@ -141,6 +144,21 @@ describe("sendOwnerNewOrderEmail", () => {
     await expect(sendOwnerNewOrderEmail("AP-2026-0001")).resolves.toEqual({
       status: "failed",
     });
+    expect(sendMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries once with the same idempotency key and succeeds", async () => {
+    findUniqueMock.mockResolvedValue(orderRow);
+    sendMock
+      .mockRejectedValueOnce(new Error("socket hang up"))
+      .mockResolvedValueOnce({ data: { id: "email_1" }, error: null });
+
+    await expect(sendOwnerNewOrderEmail("AP-2026-0001")).resolves.toEqual({
+      status: "sent",
+    });
+    expect(sendMock).toHaveBeenCalledTimes(2);
+    expect(sendMock.mock.calls[0][1]).toEqual(sendMock.mock.calls[1][1]);
+    expect(sendMock.mock.calls[0][0]).toEqual(sendMock.mock.calls[1][0]);
   });
 
   it("reports a failure when the order cannot be read", async () => {

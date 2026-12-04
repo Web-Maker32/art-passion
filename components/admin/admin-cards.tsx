@@ -6,6 +6,7 @@ export function TableCard({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn("bg-card overflow-hidden rounded-[12px] border", className)}
+      data-slot="table-card"
       {...props}
     />
   );

@@ -231,6 +231,12 @@ export function TrackOrderForm({
                     </li>
                   ))}
                 </ul>
+                {order.giftWrapFee > 0 && (
+                  <p className="border-border text-muted-foreground flex flex-wrap justify-between gap-3 border-t pt-4 text-sm">
+                    <span>Gift wrapping</span>
+                    <span>{formatPrice(order.giftWrapFee)}</span>
+                  </p>
+                )}
                 <p className="border-border flex flex-wrap justify-between gap-3 border-t pt-4 font-semibold">
                   <span>Order total</span>
                   <span>{formatPrice(order.total)}</span>

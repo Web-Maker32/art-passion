@@ -9,6 +9,7 @@ export function ProductGrid({
   heading,
   emptyTitle = "Nothing to show just yet",
   emptyMessage = "Please check back soon for new handmade finds.",
+  emptyAction = { href: "/products", label: "Explore the shop" },
   listClassName,
 }: {
   products: ProductCardData[];
@@ -16,6 +17,8 @@ export function ProductGrid({
   heading?: string;
   emptyTitle?: string;
   emptyMessage?: string;
+  /** Next step from the empty state. Must not point back to the same page. */
+  emptyAction?: { href: string; label: string };
   /** Extra classes for the list (e.g. bottom padding to clear the WhatsApp float). */
   listClassName?: string;
 }) {
@@ -33,10 +36,10 @@ export function ProductGrid({
           {emptyMessage}
         </p>
         <Link
-          className="bg-brand text-brand-foreground lift-sm press hover:bg-brand-hover focus-visible:outline-ring mt-5 inline-flex min-h-11 items-center rounded-lg px-5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
-          href="/products"
+          className="bg-brand text-brand-foreground lift-sm press hover-fine:hover:bg-brand-hover focus-visible:outline-ring mt-5 inline-flex min-h-11 items-center rounded-lg px-5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+          href={emptyAction.href}
         >
-          Explore the shop
+          {emptyAction.label}
         </Link>
       </div>
     );

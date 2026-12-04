@@ -5,9 +5,12 @@ import { ChevronDown } from "lucide-react";
 import { CheckoutSummary } from "@/components/storefront/checkout-summary";
 import { Container } from "@/components/storefront/container";
 import { CheckoutForm } from "@/components/storefront/checkout-form";
+import {
+  CheckoutTotalAmount,
+  GiftWrapProvider,
+} from "@/components/storefront/checkout-gift-wrap";
 import { getCart } from "@/lib/cart";
 import { buildCartWhatsAppMessage } from "@/lib/cart-whatsapp";
-import { formatPrice } from "@/lib/format";
 import { calculateShippingFee } from "@/lib/shipping";
 import { siteConfig } from "@/lib/site-config";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
@@ -39,56 +42,59 @@ export default async function CheckoutPage() {
   });
 
   return (
-    <Container className="py-8 sm:py-12">
-      <div className="max-w-3xl">
-        <h1 className="font-heading text-h1 font-bold text-balance">
-          Checkout
-        </h1>
-        <p className="text-muted-foreground mt-2">
-          Add your delivery details and place your Easypaisa order.
-        </p>
-      </div>
+    <GiftWrapProvider fee={siteConfig.giftWrapFee}>
+      <Container className="py-8 sm:py-12">
+        <div className="max-w-3xl">
+          <h1 className="font-heading text-h1 font-bold text-balance">
+            Checkout
+          </h1>
+          <p className="text-muted-foreground mt-2">
+            Add your delivery details and place your Easypaisa order.
+          </p>
+        </div>
 
-      <details className="group border-silver bg-card mt-6 rounded-2xl border shadow-soft lg:hidden">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-          <span>
-            Order summary
-            <span className="text-muted-foreground ml-2 text-sm font-normal">
-              {cart.itemCount} {cart.itemCount === 1 ? "item" : "items"}
+        <details className="group border-silver bg-card shadow-soft mt-6 rounded-2xl border lg:hidden">
+          <summary className="focus-visible:outline-ring flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+            <span>
+              Order summary
+              <span className="text-muted-foreground ml-2 text-sm font-normal">
+                {cart.itemCount} {cart.itemCount === 1 ? "item" : "items"}
+              </span>
             </span>
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="font-heading text-foreground dark:text-gold-light text-lg font-bold tabular-nums">
-              {formatPrice(total)}
+            <span className="flex items-center gap-2">
+              <span className="font-heading text-foreground dark:text-gold-light text-lg font-bold tabular-nums">
+                <CheckoutTotalAmount baseTotal={total} />
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className="text-muted-foreground motion-safe:duration-interaction size-4 group-open:rotate-180 motion-safe:transition-transform"
+              />
             </span>
-            <ChevronDown
-              aria-hidden="true"
-              className="text-muted-foreground size-4 motion-safe:transition-transform motion-safe:duration-interaction group-open:rotate-180"
+          </summary>
+          <div className="border-silver border-t px-4 pt-4 pb-5">
+            <CheckoutSummary cart={cart} shipping={shipping} total={total} />
+          </div>
+        </details>
+
+        <div className="mt-6 grid items-start gap-8 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="min-w-0">
+            <CheckoutForm
+              contactEmail={siteConfig.contactEmail}
+              giftWrapFee={siteConfig.giftWrapFee}
+              idempotencyKey={idempotencyKey}
+              whatsappHref={whatsappHref}
+              whatsappNumber={siteConfig.whatsappNumber}
             />
-          </span>
-        </summary>
-        <div className="border-silver border-t px-4 pt-4 pb-5">
-          <CheckoutSummary cart={cart} shipping={shipping} total={total} />
-        </div>
-      </details>
+          </div>
 
-      <div className="mt-6 grid items-start gap-8 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0">
-          <CheckoutForm
-            contactEmail={siteConfig.contactEmail}
-            idempotencyKey={idempotencyKey}
-            whatsappHref={whatsappHref}
-            whatsappNumber={siteConfig.whatsappNumber}
-          />
+          <aside className="border-silver bg-card shadow-soft hidden rounded-2xl border p-5 lg:sticky lg:top-28 lg:block">
+            <h2 className="font-heading mb-5 text-xl font-semibold">
+              Order summary
+            </h2>
+            <CheckoutSummary cart={cart} shipping={shipping} total={total} />
+          </aside>
         </div>
-
-        <aside className="border-silver bg-card hidden rounded-2xl border p-5 shadow-soft lg:sticky lg:top-28 lg:block">
-          <h2 className="font-heading mb-5 text-xl font-semibold">
-            Order summary
-          </h2>
-          <CheckoutSummary cart={cart} shipping={shipping} total={total} />
-        </aside>
-      </div>
-    </Container>
+      </Container>
+    </GiftWrapProvider>
   );
 }

@@ -5,7 +5,11 @@ import { PageSection, PageShell } from "@/components/content/PageShell";
 import { CopyNumberButton } from "@/components/storefront/copy-number-button";
 import { contentMetadata } from "@/lib/content/metadata";
 import { formatPakistaniMobile } from "@/lib/phone";
-import { isOwnerTodo, siteConfig } from "@/lib/site-config";
+import {
+  EASYPAISA_MISSING_MESSAGE,
+  hasEasypaisaDetails,
+  siteConfig,
+} from "@/lib/site-config";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 
 export const metadata = contentMetadata({
@@ -64,36 +68,38 @@ export default function PaymentInfoPage() {
             different, message us before sending money.
           </p>
         </Callout>
-        <dl className="grid gap-3 sm:grid-cols-2">
-          {paymentDetails.map(({ label, value }) => (
-            <div
-              className={`rounded-xl border p-4 ${
-                isOwnerTodo(value)
-                  ? "border-silver border-dashed"
-                  : "border-silver bg-card shadow-soft"
-              }`}
-              key={label}
-            >
-              <dt className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
-                <Wallet
-                  aria-hidden="true"
-                  className="text-gold-text dark:text-gold-light size-4"
-                />
-                {label}
-              </dt>
-              <dd className="text-foreground mt-1.5 flex flex-wrap items-center justify-between gap-2 font-semibold break-words">
-                <span>
-                  {label === "Easypaisa number"
-                    ? formatPakistaniMobile(value)
-                    : value}
-                </span>
-                {label === "Easypaisa number" && !isOwnerTodo(value) && (
-                  <CopyNumberButton value={value} />
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        {hasEasypaisaDetails() ? (
+          <dl className="grid gap-3 sm:grid-cols-2">
+            {paymentDetails.map(({ label, value }) => (
+              <div
+                className="border-silver bg-card shadow-soft rounded-xl border p-4"
+                key={label}
+              >
+                <dt className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
+                  <Wallet
+                    aria-hidden="true"
+                    className="text-gold-text dark:text-gold-light size-4"
+                  />
+                  {label}
+                </dt>
+                <dd className="text-foreground mt-1.5 flex flex-wrap items-center justify-between gap-2 font-semibold break-words">
+                  <span>
+                    {label === "Easypaisa number"
+                      ? formatPakistaniMobile(value)
+                      : value}
+                  </span>
+                  {label === "Easypaisa number" && (
+                    <CopyNumberButton value={value} />
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="border-silver rounded-xl border border-dashed p-4 font-semibold">
+            {EASYPAISA_MISSING_MESSAGE}
+          </p>
+        )}
       </PageSection>
 
       <PageSection heading="After you have paid">
@@ -130,13 +136,13 @@ export default function PaymentInfoPage() {
         <Callout tone="warning">
           <p>
             Do not send the payment twice. Message us with your order number and
-            what you see in the Easypaisa app, and we will check the order before
-            you try again.
+            what you see in the Easypaisa app, and we will check the order
+            before you try again.
           </p>
         </Callout>
         <p>
-          Orders are only marked as paid after the payment has been checked, so a
-          short delay between sending and confirming is normal.
+          Orders are only marked as paid after the payment has been checked, so
+          a short delay between sending and confirming is normal.
         </p>
       </PageSection>
     </PageShell>

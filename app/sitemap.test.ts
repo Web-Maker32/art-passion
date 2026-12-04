@@ -38,6 +38,11 @@ describe("sitemap categories", () => {
     const urls = (await sitemap()).map(({ url }) => url);
 
     expect(urls).toContain("http://localhost:3000/products");
+    expect(urls).toContain("http://localhost:3000/custom-order");
     expect(urls.some((url) => url.includes("/categories/"))).toBe(false);
+    // Private pages stay out, including the admin request list.
+    expect(urls.some((url) => /\/admin|\/order\/|\/checkout/.test(url))).toBe(
+      false,
+    );
   });
 });

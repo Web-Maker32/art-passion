@@ -1,8 +1,14 @@
 import { Home, MessageCircle, PackageOpen, Store } from "lucide-react";
 import { CtaLink } from "@/components/content/cta";
+import { StorefrontChrome } from "@/components/storefront/storefront-chrome";
 import { siteConfig } from "@/lib/site-config";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 
+/**
+ * Handles notFound() outside the storefront groups and every unmatched URL,
+ * so it brings its own storefront header, footer and WhatsApp button. The
+ * button hides itself under /admin.
+ */
 export default function NotFound() {
   const whatsapp = buildWhatsAppLink({
     number: siteConfig.whatsappNumber,
@@ -10,6 +16,7 @@ export default function NotFound() {
   });
 
   return (
+    <StorefrontChrome>
     <div className="mx-auto w-full max-w-xl px-4 py-20 text-center sm:px-6">
       <span className="bg-gold/20 text-gold-text dark:text-gold-light mx-auto inline-flex size-14 items-center justify-center rounded-2xl">
         <PackageOpen aria-hidden="true" className="size-6" />
@@ -35,7 +42,7 @@ export default function NotFound() {
       </div>
       {whatsapp ? (
         <a
-          className="text-brand dark:text-gold-light focus-visible:outline-ring mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="text-brand dark:text-gold-light focus-visible:outline-ring mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold underline-offset-4 hover-fine:hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
           href={whatsapp}
           rel="noopener noreferrer"
           target="_blank"
@@ -45,5 +52,6 @@ export default function NotFound() {
         </a>
       ) : null}
     </div>
+    </StorefrontChrome>
   );
 }

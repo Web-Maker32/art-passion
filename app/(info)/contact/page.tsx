@@ -46,7 +46,7 @@ const cardBase =
 
 const quickLinks = [
   { href: "/track-order", label: "Track my order", icon: PackageSearch },
-  { href: "/shipping-and-returns", label: "Shipping and returns", icon: Truck },
+  { href: "/shipping-and-returns", label: "Shipping and exchanges", icon: Truck },
   { href: "/payment-info", label: "Payment info", icon: Wallet },
   { href: "/faq", label: "FAQ", icon: CircleHelp },
 ] as const;

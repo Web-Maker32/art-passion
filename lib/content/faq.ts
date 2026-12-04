@@ -1,3 +1,4 @@
+import { policyText } from "@/lib/content/legal";
 import { deliveryInfoLine } from "@/lib/site-config";
 
 export type FaqItem = {
@@ -7,14 +8,13 @@ export type FaqItem = {
 
 /**
  * Storefront FAQ copy. Kept here so the page stays presentational and the
- * questions can be tested. Answers avoid inventing facts: anything only the
- * owner knows is marked TODO(owner).
+ * questions can be tested. Policy answers come from `policyText`, so the FAQ
+ * and the policy pages always say the same thing.
  */
 export const faqItems: FaqItem[] = [
   {
     question: "How do I place an order?",
-    answer:
-      "Choose the items you love, add them to your cart, and continue to checkout. Enter your delivery details and place the order. You will receive an order number, which you can use when contacting us.",
+    answer: `Choose the items you love, add them to your cart, and continue to checkout. Enter your delivery details and place the order. You will receive an order number, which you can use when contacting us. ${policyText.unavailableItems}`,
   },
   {
     question: "Which payment methods can you accept?",
@@ -27,8 +27,7 @@ export const faqItems: FaqItem[] = [
   },
   {
     question: "How long will my order take to arrive?",
-    answer:
-      "Ready-to-ship items are packed as soon as possible. Made-to-order pieces show their preparation time on the product page. Delivery time after dispatch is TODO(owner): add the usual delivery time for your city and for other cities.",
+    answer: policyText.dispatch(),
   },
   {
     question:
@@ -39,12 +38,11 @@ export const faqItems: FaqItem[] = [
   {
     question: "Can I request a custom order?",
     answer:
-      "We are happy to talk about ideas. Send us a WhatsApp message with what you have in mind, the quantity, and the date you need it by. We will confirm whether it is possible before you order.",
+      "Yes. Use our custom order page to send a request or message us on WhatsApp. Sending a request does not confirm an order or a price. We will contact you to discuss whether it is possible.",
   },
   {
     question: "Do you offer gift wrapping?",
-    answer:
-      "Gift wrapping is TODO(owner): confirm whether gift wrapping is available, whether it costs extra, and how it should be requested.",
+    answer: policyText.giftWrapping,
   },
   {
     question: "Are the play sets suitable for young children?",
@@ -54,21 +52,18 @@ export const faqItems: FaqItem[] = [
   {
     question: "How can I check my order status?",
     answer:
-      "Use the order link shown after checkout. It shows the current status of your order. For a quick update, message us on WhatsApp with your order number.",
+      "Use the Track order page with your order number and checkout phone number. The order link shown after checkout works for 30 days.",
   },
   {
-    question: "What should I do if something arrives damaged?",
-    answer:
-      "Please contact us within TODO(owner): add the return or exchange window, and include your order number and clear photos of the item and packaging. We will review it and agree on a fair solution with you.",
+    question: "Can I exchange an item?",
+    answer: `${policyText.exchanges} ${policyText.wrongItem}`,
   },
 ];
 
 /**
  * Supporting details reused by the contact page.
- * TODO(owner) values must be replaced before the shop is announced.
  * Payment account details live in `siteConfig` and are read directly there.
  */
 export const contactDetails = {
-  responseTime:
-    "TODO(owner): add the usual WhatsApp and email response time (for example, within one working day).",
+  responseTime: policyText.responseTime,
 };

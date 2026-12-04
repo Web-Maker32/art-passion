@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "Admin",
+  // Every admin page reads "<Page> · Art Passion Admin" in the browser tab.
+  title: {
+    default: "Art Passion Admin",
+    template: "%s · Art Passion Admin",
+  },
   robots: { index: false, follow: false },
 };
 

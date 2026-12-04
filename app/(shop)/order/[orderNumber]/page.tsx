@@ -23,10 +23,15 @@ import { formatPrice } from "@/lib/format";
 import { prisma } from "@/lib/db";
 import {
   getOrderAccessCookieValue,
+  ORDER_LINK_LIFETIME_DAYS,
   selectOrderAccessToken,
 } from "@/lib/order-access";
 import { formatPakistaniMobile } from "@/lib/phone";
-import { isOwnerTodo, siteConfig } from "@/lib/site-config";
+import {
+  EASYPAISA_MISSING_MESSAGE,
+  hasEasypaisaDetails,
+  siteConfig,
+} from "@/lib/site-config";
 import {
   buildOrderPaymentWhatsAppMessage,
   buildWhatsAppLink,
@@ -77,11 +82,14 @@ export default async function OrderConfirmationPage({
       ? selectOrderAccessToken({
           orderNumber,
           storedHash: order.accessTokenHash,
+          orderCreatedAt: order.createdAt,
           urlToken,
           cookieValue,
         })
       : null;
 
+  // Unknown order, wrong token and expired link all get the same page, so it
+  // never reveals whether an order number exists.
   if (!order || !accessToken) {
     return (
       <Container className="py-12 sm:py-16">
@@ -95,15 +103,20 @@ export default async function OrderConfirmationPage({
           <p className="text-muted-foreground mt-2">
             We could not verify this order confirmation.
           </p>
+          <p className="text-muted-foreground mt-2 text-sm">
+            Order links work for {ORDER_LINK_LIFETIME_DAYS} days after checkout.
+            You can still check your order with your order number and checkout
+            phone number.
+          </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Button nativeButton={false} render={<Link href="/track-order" />}>
+              Track order
+            </Button>
             <Button
               nativeButton={false}
-              render={<Link href="/" />}
+              render={<Link href="/products" />}
               variant="outline"
             >
-              Go home
-            </Button>
-            <Button nativeButton={false} render={<Link href="/products" />}>
               Continue shopping
             </Button>
           </div>
@@ -243,6 +256,14 @@ export default async function OrderConfirmationPage({
                     {order.shipping ? formatPrice(order.shipping) : "Free"}
                   </dd>
                 </div>
+                {order.giftWrap && (
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted-foreground">Gift wrapping</dt>
+                    <dd className="font-semibold">
+                      {formatPrice(order.giftWrapFee)}
+                    </dd>
+                  </div>
+                )}
                 <div className="border-silver flex justify-between gap-4 border-t pt-3 text-base font-bold">
                   <dt>Total</dt>
                   <dd>{formatPrice(order.total)}</dd>
@@ -269,7 +290,7 @@ export default async function OrderConfirmationPage({
                         aria-hidden="true"
                         className="text-gold-text dark:text-gold-light size-4"
                       />
-                      Gift note
+                      Gift message
                     </h3>
                     <p className="text-muted-foreground mt-1.5 text-sm leading-6 whitespace-pre-line">
                       {order.giftNote}
@@ -318,29 +339,33 @@ export default async function OrderConfirmationPage({
               </Badge>
             </div>
             <p className="mt-4 font-semibold">Easypaisa wallet transfer</p>
-            <dl className="border-silver bg-muted/40 mt-3 space-y-2 rounded-xl border p-3.5 text-sm">
-              <div>
-                <dt className="text-muted-foreground text-xs font-medium uppercase">
-                  Account name
-                </dt>
-                <dd className="text-foreground mt-0.5 font-semibold break-words">
-                  {siteConfig.easypaisaAccountName}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground text-xs font-medium uppercase">
-                  Easypaisa number
-                </dt>
-                <dd className="text-foreground mt-0.5 flex flex-wrap items-center justify-between gap-2 font-semibold break-words">
-                  <span>
-                    {formatPakistaniMobile(siteConfig.easypaisaNumber)}
-                  </span>
-                  {!isOwnerTodo(siteConfig.easypaisaNumber) && (
+            {hasEasypaisaDetails() ? (
+              <dl className="border-silver bg-muted/40 mt-3 space-y-2 rounded-xl border p-3.5 text-sm">
+                <div>
+                  <dt className="text-muted-foreground text-xs font-medium uppercase">
+                    Account name
+                  </dt>
+                  <dd className="text-foreground mt-0.5 font-semibold break-words">
+                    {siteConfig.easypaisaAccountName}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground text-xs font-medium uppercase">
+                    Easypaisa number
+                  </dt>
+                  <dd className="text-foreground mt-0.5 flex flex-wrap items-center justify-between gap-2 font-semibold break-words">
+                    <span>
+                      {formatPakistaniMobile(siteConfig.easypaisaNumber)}
+                    </span>
                     <CopyNumberButton value={siteConfig.easypaisaNumber} />
-                  )}
-                </dd>
-              </div>
-            </dl>
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="border-silver bg-muted/40 mt-3 rounded-xl border p-3.5 text-sm font-semibold">
+                {EASYPAISA_MISSING_MESSAGE}
+              </p>
+            )}
             <div className="mt-3">
               <Callout>
                 <p>

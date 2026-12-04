@@ -28,7 +28,7 @@ export async function savePaymentProof(
 
   const order = await prisma.order.findUnique({
     where: { orderNumber },
-    select: { status: true, accessTokenHash: true },
+    select: { status: true, accessTokenHash: true, createdAt: true },
   });
   if (!order) return { status: "unverified" };
 
@@ -36,6 +36,7 @@ export async function savePaymentProof(
   const verified = selectOrderAccessToken({
     orderNumber,
     storedHash: order.accessTokenHash,
+    orderCreatedAt: order.createdAt,
     urlToken: token || null,
     cookieValue,
   });

@@ -2,6 +2,7 @@ export const navigationLinks = [
   { href: "/", label: "Home" },
   { href: "/products", label: "Shop" },
   { href: "/#categories", label: "Categories" },
+  { href: "/custom-order", label: "Custom order" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
   { href: "/track-order", label: "Track order" },

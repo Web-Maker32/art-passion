@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -29,6 +28,7 @@ import {
 } from "@/lib/admin-product-schema";
 import type { AdminProductEdit } from "@/lib/queries/admin-products";
 import { ProductImageManager } from "@/components/admin/product-image-manager";
+import { useUnsavedChangesWarning } from "@/components/admin/use-unsaved-changes";
 import { SectionCard } from "@/components/admin/admin-cards";
 import {
   AdminInput,
@@ -187,16 +187,9 @@ export function AdminProductForm({
   const madeToOrder = watch("madeToOrder");
   const busy = isPending || isSubmitting;
 
-  // Warn before leaving the page (refresh/close) with unsaved changes.
-  useEffect(() => {
-    function handleBeforeUnload(event: BeforeUnloadEvent) {
-      if (isDirty) {
-        event.preventDefault();
-      }
-    }
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [isDirty]);
+  // Warn before leaving with unsaved changes: reload, close or an admin link.
+  // Not while saving, so the redirect after a successful save is not blocked.
+  useUnsavedChangesWarning(isDirty && !busy);
 
   function handleTitleChange(event: ChangeEvent<HTMLInputElement>) {
     const title = event.target.value;
@@ -308,7 +301,7 @@ export function AdminProductForm({
     : [];
 
   return (
-    <form className="space-y-6" noValidate onSubmit={handleSubmit(onSubmit)}>
+    <form className="space-y-6" method="post" noValidate onSubmit={handleSubmit(onSubmit)}>
       {/* Basics */}
       <SectionCard
         title="Basics"

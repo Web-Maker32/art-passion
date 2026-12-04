@@ -14,6 +14,8 @@ const order: OwnerEmailOrder = {
   subtotal: 3900,
   shipping: 350,
   total: 4250,
+  giftWrap: false,
+  giftWrapFee: 0,
   customerName: "Ayesha Khan",
   customerPhone: "+923001234567",
   customerEmail: "ayesha@example.com",
@@ -117,6 +119,34 @@ describe("buildOwnerNewOrderEmail", () => {
     expect(hostile.html).toContain("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;");
     expect(hostile.html).toContain("House 5 &amp; 6 &lt;b&gt;");
     expect(hostile.html).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+  });
+
+  it("shows gift wrapping in the totals of both versions when chosen", () => {
+    const wrapped = buildOwnerNewOrderEmail(
+      { ...order, giftWrap: true, giftWrapFee: 100, total: 4350 },
+      { adminOrderUrl },
+    );
+    expect(wrapped.html).toContain(">Gift wrapping</td>");
+    expect(wrapped.html).toContain("Rs 100");
+    expect(wrapped.text).toContain("Gift wrapping: Rs 100");
+    expect(wrapped.text).toContain("Total: Rs 4,350");
+    expect(wrapped.text).toContain("Gift message: Happy birthday!");
+  });
+
+  it("leaves gift wrapping out for orders without it, including older orders", () => {
+    expect(message.html).not.toContain("Gift wrapping");
+    expect(message.text).not.toContain("Gift wrapping");
+  });
+
+  it("escapes the gift message in the HTML body", () => {
+    const hostile = buildOwnerNewOrderEmail(
+      { ...order, giftNote: '<a href="https://evil.example">Click</a> & smile' },
+      { adminOrderUrl },
+    );
+    expect(hostile.html).not.toContain("<a href=\"https://evil.example\"");
+    expect(hostile.html).toContain(
+      "&lt;a href=&quot;https://evil.example&quot;&gt;Click&lt;/a&gt; &amp; smile",
+    );
   });
 
   it("never contains an access token", () => {

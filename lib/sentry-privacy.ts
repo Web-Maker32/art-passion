@@ -31,6 +31,7 @@ const KNOWN_SEGMENTS = new Set([
   ...["cart", "categories", "checkout", "order", "products", "search"],
   ...["track-order", "admin", "orders", "print", "new", "login", "api"],
   ...["images", "upload", "health", "webhooks", "payments"],
+  ...["custom-order", "requests"],
 ]);
 
 function isRecord(value: unknown): value is UnknownRecord {
@@ -55,9 +56,14 @@ function bool(value: unknown): boolean | undefined {
   return typeof value === "boolean" ? value : undefined;
 }
 
-/** Order numbers, phone-length digit runs, and hex runs longer than a git SHA. */
+/**
+ * Order numbers, custom request references, phone-length digit runs, and hex
+ * runs longer than a git SHA.
+ */
 function looksSensitive(value: string): boolean {
-  return /AP-\d{4}-\d{4,}|\d{9,}|[a-f0-9]{41,}/i.test(value);
+  return /AP-\d{4}-\d{4,}|CR-\d{4}-[A-Z0-9]{6}|\d{9,}|[a-f0-9]{41,}/i.test(
+    value,
+  );
 }
 
 /** Short machine-written labels such as `http.server` or `auto.http.nextjs`. */

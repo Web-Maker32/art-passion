@@ -39,6 +39,7 @@ import {
   buildKarachiDayRange,
   buildLaunchChecklist,
   countOrdersPerDay,
+  salesPerDay,
   customerFirstName,
   getAdminDashboard,
   summarizeRevenueWindows,
@@ -204,8 +205,10 @@ describe("buildLaunchChecklist", () => {
     expect(byId.get("instagram")?.done).toBe(false);
     expect(byId.get("facebook")?.done).toBe(false);
     expect(byId.get("easypaisa")?.done).toBe(false);
-    // FAQ and legal copy still carry TODO(owner) markers.
-    expect(byId.get("content")?.done).toBe(false);
+    // FAQ and policy copy no longer carry TODO(owner) markers.
+    expect(byId.get("content")?.done).toBe(true);
+    // The owner has not yet approved the policy text.
+    expect(byId.get("legal-review")?.done).toBe(false);
     expect(byId.get("samples")?.done).toBe(false);
 
     expect(
@@ -235,7 +238,7 @@ describe("getAdminDashboard", () => {
     expect(dashboard.chart).toHaveLength(14);
     expect(dashboard.latestOrders).toEqual([]);
     expect(dashboard.topProducts).toEqual([]);
-    expect(dashboard.checklist).toHaveLength(8);
+    expect(dashboard.checklist).toHaveLength(9);
   });
 
   it("maps counts, revenue, chart and latest orders from selected-field reads", async () => {
@@ -397,5 +400,25 @@ describe("dashboard exclusion rules", () => {
     expect(db.orderItem.findMany.mock.calls[0]?.[0].where.order.status).toEqual({
       in: REVENUE_STATUSES,
     });
+  });
+});
+
+describe("salesPerDay", () => {
+  it("sums whole-rupee sales per Karachi day from revenue statuses only", () => {
+    const range = buildKarachiDayRange(NOW, 14);
+    const buckets = salesPerDay(
+      [
+        { createdAt: new Date("2026-11-13T04:00:00.000Z"), total: 1800, status: "PAID" },
+        { createdAt: new Date("2026-11-13T04:30:00.000Z"), total: 1200, status: "DELIVERED" },
+        // Pending counts as an order but not as a sale yet.
+        { createdAt: new Date("2026-11-13T04:45:00.000Z"), total: 999, status: "PENDING" },
+        // 12 Nov 18:59 UTC is still 12 Nov in Karachi.
+        { createdAt: new Date("2026-11-12T18:59:59.999Z"), total: 500, status: "SHIPPED" },
+      ],
+      range,
+    );
+    expect(buckets[13]).toMatchObject({ count: 3, revenue: 3000 });
+    expect(buckets[12]).toMatchObject({ count: 1, revenue: 500 });
+    expect(buckets.every((bucket) => Number.isInteger(bucket.revenue))).toBe(true);
   });
 });

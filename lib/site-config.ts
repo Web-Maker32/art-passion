@@ -42,6 +42,8 @@ export const siteConfig = {
     process.env.FREE_SHIPPING_THRESHOLD,
     5000,
   ),
+  /** Gift wrapping fee per order, whole rupees. Set with GIFT_WRAP_FEE. */
+  giftWrapFee: positiveInteger(process.env.GIFT_WRAP_FEE, 100),
   easypaisaAccountName:
     process.env.EASYPAISA_ACCOUNT_NAME?.trim() ||
     ownerTodo("add the Easypaisa account holder name"),
@@ -55,6 +57,20 @@ export const siteConfig = {
  * Derived from siteConfig so the amount is never written twice.
  */
 export const deliveryInfoLine = `Flat ${formatPrice(siteConfig.deliveryFee)} delivery, free delivery on orders of ${formatPrice(siteConfig.freeDeliveryThreshold)} or more`;
+
+/** Both Easypaisa settings are filled in, so customers can be shown them. */
+export function hasEasypaisaDetails(
+  config: { easypaisaAccountName: string; easypaisaNumber: string } = siteConfig,
+): boolean {
+  return (
+    !isOwnerTodo(config.easypaisaAccountName) &&
+    !isOwnerTodo(config.easypaisaNumber)
+  );
+}
+
+/** Shown instead of placeholder text when the Easypaisa settings are missing. */
+export const EASYPAISA_MISSING_MESSAGE =
+  "Please message us for payment details before sending money.";
 
 export function isOwnerTodo(value: string): boolean {
   return value.startsWith(TODO_PREFIX);

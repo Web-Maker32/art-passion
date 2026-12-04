@@ -37,7 +37,7 @@ export function MiniCart({
     <Sheet>
       <SheetTrigger
         aria-label={`Shopping cart, ${cart.itemCount} items`}
-        className="text-brand-foreground hover:text-gold-light focus-visible:outline-gold-light duration-interaction hover:bg-brand-foreground/10 relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="text-brand-foreground hover-fine:hover:text-gold-light focus-visible:outline-gold-light duration-interaction hover-fine:hover:bg-brand-foreground/10 relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
         render={<button type="button" />}
       >
         <ShoppingBag aria-hidden="true" className="size-5" />

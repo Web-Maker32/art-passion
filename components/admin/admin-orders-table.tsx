@@ -16,11 +16,10 @@ import {
 import { cn } from "cn";
 import type { OrderStatus } from "@/generated/prisma/client";
 import type { AdminOrderListRow } from "@/lib/queries/admin-orders";
-import { formatKarachiDateTime } from "@/lib/admin-datetime";
+import { RelativeTime } from "@/components/admin/relative-time";
 import {
   avatarTintClass,
   customerInitials,
-  formatRelativeTime,
   orderProgressStep,
 } from "@/lib/admin-display";
 import { formatPrice } from "@/lib/format";
@@ -168,13 +167,7 @@ function StatusChips({ order }: { order: AdminOrderListRow }) {
 }
 
 function PlacedTime({ createdAt }: { createdAt: Date }) {
-  const exact = formatKarachiDateTime(createdAt);
-  return (
-    <span className="text-muted-foreground text-xs" title={exact}>
-      {formatRelativeTime(createdAt)}
-      <span className="sr-only"> — {exact}</span>
-    </span>
-  );
+  return <RelativeTime className="text-muted-foreground text-xs" date={createdAt} />;
 }
 
 export function AdminOrdersTable({ orders }: { orders: AdminOrderListRow[] }) {
@@ -233,7 +226,7 @@ export function AdminOrdersTable({ orders }: { orders: AdminOrderListRow[] }) {
                 <TableRow
                   className={cn(
                     "group/row h-16 cursor-pointer",
-                    dimmed && "opacity-60",
+                    dimmed && "opacity-75",
                   )}
                   key={order.id}
                   onClick={(event) => onRowClick(event, href)}
@@ -329,7 +322,7 @@ export function AdminOrdersTable({ orders }: { orders: AdminOrderListRow[] }) {
             <li
               className={cn(
                 "bg-card rounded-[12px] border p-4",
-                dimmed && "opacity-60",
+                dimmed && "opacity-75",
               )}
               key={order.id}
             >
