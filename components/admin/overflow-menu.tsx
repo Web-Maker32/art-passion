@@ -17,11 +17,16 @@ export function OverflowMenu({
   children,
   className,
   menuClassName,
+  trigger,
+  triggerClassName,
 }: {
   label?: string;
   children: ReactNode;
   className?: string;
   menuClassName?: string;
+  /** Custom trigger content (default: the "..." icon). */
+  trigger?: ReactNode;
+  triggerClassName?: string;
 }) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
 
@@ -89,9 +94,12 @@ export function OverflowMenu({
       <summary
         aria-haspopup="menu"
         aria-label={label}
-        className="text-muted-foreground hover:bg-muted hover:text-foreground group-open/overflow:bg-muted group-open/overflow:text-foreground flex size-11 cursor-pointer list-none items-center justify-center rounded-[8px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:size-9 [&::-webkit-details-marker]:hidden"
+        className={cn(
+          "text-muted-foreground hover:bg-muted hover:text-foreground group-open/overflow:bg-muted group-open/overflow:text-foreground flex size-11 cursor-pointer list-none items-center justify-center rounded-[8px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:size-9 [&::-webkit-details-marker]:hidden",
+          triggerClassName,
+        )}
       >
-        <MoreHorizontal aria-hidden="true" className="size-4" />
+        {trigger ?? <MoreHorizontal aria-hidden="true" className="size-4" />}
       </summary>
       <div
         aria-label={label}

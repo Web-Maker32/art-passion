@@ -20,9 +20,12 @@ export type StatusTabItem = {
 export function StatusTabs({
   tabs,
   ariaLabel,
+  itemLabel = "orders",
 }: {
   tabs: StatusTabItem[];
   ariaLabel: string;
+  /** Screen-reader noun after each count, e.g. "orders" or "requests". */
+  itemLabel?: string;
 }) {
   const navRef = useRef<HTMLElement | null>(null);
   const [overflowing, setOverflowing] = useState(false);
@@ -74,7 +77,7 @@ export function StatusTabs({
               } ${tab.count === 0 ? "opacity-50" : ""}`}
             >
               {tab.count}
-              <span className="sr-only"> orders</span>
+              <span className="sr-only"> {itemLabel}</span>
             </span>
           </Link>
         ))}

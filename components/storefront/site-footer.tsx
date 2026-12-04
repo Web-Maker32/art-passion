@@ -9,9 +9,10 @@ import { deliveryInfoLine, isOwnerTodo, siteConfig } from "@/lib/site-config";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 
 const helpLinks = [
+  { href: "/custom-order", label: "Request a custom order" },
   { href: "/track-order", label: "Track order" },
   { href: "/faq", label: "FAQ" },
-  { href: "/shipping-and-returns", label: "Shipping and returns" },
+  { href: "/shipping-and-returns", label: "Shipping and exchanges" },
   { href: "/payment-info", label: "Payment information" },
   { href: "/contact", label: "Contact" },
 ];
@@ -73,7 +74,7 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
               {whatsapp && (
                 <li>
                   <a
-                    className="text-brand-foreground/85 hover:text-brand-gold focus-visible:outline-gold-light duration-interaction inline-flex min-h-11 items-center gap-2.5 rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="text-brand-foreground/85 hover-fine:hover:text-brand-gold focus-visible:outline-gold-light duration-interaction inline-flex min-h-11 items-center gap-2.5 rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                     href={whatsapp}
                     rel="noopener noreferrer"
                     target="_blank"
@@ -89,7 +90,7 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
               {hasEmail && (
                 <li>
                   <a
-                    className="text-brand-foreground/85 hover:text-brand-gold focus-visible:outline-gold-light duration-interaction inline-flex min-h-11 items-center gap-2.5 rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="text-brand-foreground/85 hover-fine:hover:text-brand-gold focus-visible:outline-gold-light duration-interaction inline-flex min-h-11 items-center gap-2.5 rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                     href={`mailto:${siteConfig.contactEmail}`}
                   >
                     <Mail
@@ -190,7 +191,7 @@ function SocialLink({
   return (
     <a
       aria-label={label}
-      className="text-brand-foreground/80 hover:text-brand-gold focus-visible:outline-gold-light border-brand-foreground/15 duration-interaction hover:border-brand-gold inline-flex size-11 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+      className="text-brand-foreground/80 hover-fine:hover:text-brand-gold focus-visible:outline-gold-light border-brand-foreground/15 duration-interaction hover-fine:hover:border-brand-gold inline-flex size-11 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
       href={href}
       rel="noopener noreferrer"
       target="_blank"
@@ -221,7 +222,7 @@ function FooterLinkList({
         {links.map(({ href, label }) => (
           <li className="min-w-0" key={`${heading}-${href}`}>
             <Link
-              className="text-brand-foreground/80 hover:text-brand-gold focus-visible:outline-gold-light duration-interaction hover:decoration-brand-gold inline-flex min-h-11 min-w-11 items-center rounded-sm text-sm wrap-anywhere underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="text-brand-foreground/80 hover-fine:hover:text-brand-gold focus-visible:outline-gold-light duration-interaction hover-fine:hover:decoration-brand-gold inline-flex min-h-11 min-w-11 items-center rounded-sm text-sm wrap-anywhere underline-offset-4 transition-colors hover-fine:hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
               href={href}
             >
               {label}

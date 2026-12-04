@@ -43,23 +43,23 @@ export function StatCard({
 }) {
   const body = (
     <>
-      <span className="flex items-center gap-3">
+      <span className="flex items-center gap-2.5 sm:gap-3">
         {Icon && (
           <span
             aria-hidden="true"
             className={cn(
-              "flex size-9 shrink-0 items-center justify-center rounded-[8px]",
+              "flex size-8 shrink-0 items-center justify-center rounded-[8px] sm:size-9",
               iconTones[tone],
             )}
           >
             <Icon className="size-4" />
           </span>
         )}
-        <span className="text-muted-foreground text-[13px] font-medium">
+        <span className="text-muted-foreground min-w-0 text-[13px] leading-4 font-medium">
           {label}
         </span>
       </span>
-      <span className="mt-3 block text-[28px] leading-none font-semibold tabular-nums">
+      <span className="mt-2.5 block text-2xl leading-none font-semibold tabular-nums sm:mt-3 sm:text-[28px]">
         {value}
       </span>
       {hint && (
@@ -70,7 +70,11 @@ export function StatCard({
     </>
   );
 
-  const classes = cn("block rounded-[12px] border bg-card p-4", cardTones[tone], className);
+  const classes = cn(
+    "block min-w-0 rounded-[12px] border bg-card p-3.5 sm:p-4",
+    cardTones[tone],
+    className,
+  );
 
   if (href) {
     return (

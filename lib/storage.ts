@@ -41,8 +41,21 @@ export type DestroyResult =
   | { ok: true }
   | { ok: false; error: string };
 
+/**
+ * Where an upload goes. Product images keep their bytes exactly. Customer
+ * photos are re-encoded with Cloudinary's force_strip flag, which removes
+ * EXIF, GPS and other metadata on Cloudinary's side, so the stored size can
+ * differ from the uploaded size.
+ */
+export type UploadOptions = {
+  folder: string;
+  stripMetadata: boolean;
+};
+
+const productUpload: UploadOptions = { folder: UPLOAD_FOLDER, stripMetadata: false };
+
 export interface StorageProvider {
-  uploadImage(bytes: Uint8Array, mimeType: AllowedMimeType): Promise<VerifiedImageAsset>;
+  uploadImage(bytes: Uint8Array, mimeType: AllowedMimeType, options?: UploadOptions): Promise<VerifiedImageAsset>;
   destroyImage(publicId: string): Promise<DestroyResult>;
 }
 
@@ -59,18 +72,21 @@ function ensureConfigured(): void {
 }
 
 export const cloudinaryProvider: StorageProvider = {
-  async uploadImage(bytes, mimeType) {
+  async uploadImage(bytes, mimeType, options = productUpload) {
     if (!bytes.length || bytes.length > MAX_FILE_BYTES || detectImageMime(bytes) !== mimeType) {
       throw new Error("Invalid image.");
     }
     ensureConfigured();
     const id = randomUUID();
-    const publicId = `${UPLOAD_FOLDER}/${id}`;
+    const { folder, stripMetadata } = options;
+    const publicId = `${folder}/${id}`;
     const uploaded: unknown = await new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream({
-        folder: UPLOAD_FOLDER, public_id: id, resource_type: "image",
+        folder, public_id: id, resource_type: "image",
         allowed_formats: ["jpg", "png", "webp"], overwrite: false,
         use_filename: false, unique_filename: false, timeout: 30_000,
+        // An incoming transformation: cap the size and strip all metadata.
+        ...(stripMetadata ? { transformation: [{ crop: "limit", width: 2560, height: 2560, flags: "force_strip" }] } : {}),
       }, (error, result) => error ? reject(new Error("Image upload failed.")) : resolve(result));
       stream.on("error", () => reject(new Error("Image upload failed.")));
       stream.end(Buffer.from(bytes));
@@ -81,7 +97,7 @@ export const cloudinaryProvider: StorageProvider = {
       const url = new URL(asset.secure_url);
       const path = `/${env.CLOUDINARY_CLOUD_NAME}/image/upload/`;
       const deliveryPath = decodeURIComponent(url.pathname.slice(path.length)).replace(/^v\d+\//, "");
-      if (asset.public_id === publicId && asset.bytes === bytes.length && asset.format === MIME_TO_FORMAT[mimeType] &&
+      if (asset.public_id === publicId && (stripMetadata || asset.bytes === bytes.length) && asset.format === MIME_TO_FORMAT[mimeType] &&
         url.protocol === "https:" && url.hostname === "res.cloudinary.com" && !url.port && !url.username && !url.password &&
         !url.search && !url.hash && url.pathname.startsWith(path) && deliveryPath === `${publicId}.${asset.format}`) {
         return { publicId, url: asset.secure_url, bytes: asset.bytes, format: asset.format, [verifiedAsset]: true };

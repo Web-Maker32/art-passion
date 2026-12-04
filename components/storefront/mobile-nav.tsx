@@ -29,7 +29,7 @@ export function MobileNav() {
         render={
           <Button
             aria-label="Open navigation menu"
-            className="text-brand-foreground hover:text-gold-light focus-visible:ring-gold-light hover:bg-brand-foreground/10"
+            className="text-brand-foreground hover-fine:hover:text-gold-light focus-visible:ring-gold-light hover-fine:hover:bg-brand-foreground/10"
             size="icon"
             variant="ghost"
           />
@@ -54,7 +54,7 @@ export function MobileNav() {
             nativeButton={false}
             render={
               <Link
-                className="text-brand-foreground hover:text-gold-light focus-visible:outline-gold-light duration-interaction hover:bg-brand-foreground/10 flex min-h-12 items-center gap-3 rounded-xl px-4 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="text-brand-foreground hover-fine:hover:text-gold-light focus-visible:outline-gold-light duration-interaction hover-fine:hover:bg-brand-foreground/10 flex min-h-12 items-center gap-3 rounded-xl px-4 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                 href="/search"
               />
             }
@@ -74,7 +74,7 @@ export function MobileNav() {
                     className={`focus-visible:outline-gold-light duration-interaction flex min-h-12 items-center rounded-xl px-4 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
                       active
                         ? "text-gold-light bg-brand-foreground/10"
-                        : "text-brand-foreground hover:text-gold-light hover:bg-brand-foreground/10"
+                        : "text-brand-foreground hover-fine:hover:text-gold-light hover-fine:hover:bg-brand-foreground/10"
                     }`}
                     href={href}
                   />
@@ -91,7 +91,7 @@ export function MobileNav() {
           </span>
           <button
             aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-            className="text-brand-foreground hover:text-gold-light focus-visible:outline-gold-light duration-interaction hover:bg-brand-foreground/10 inline-flex size-11 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="text-brand-foreground hover-fine:hover:text-gold-light focus-visible:outline-gold-light duration-interaction hover-fine:hover:bg-brand-foreground/10 inline-flex size-11 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
             onClick={() => setTheme(isDark ? "light" : "dark")}
             type="button"
           >

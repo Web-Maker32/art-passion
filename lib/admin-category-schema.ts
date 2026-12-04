@@ -21,6 +21,10 @@ export const renameCategorySchema = z.object({
   name: categoryNameSchema,
 });
 
+export const deleteCategorySchema = z.object({
+  id: z.string().min(1, "Unknown category.").max(128),
+});
+
 /**
  * Row shape shared by the server query and the client manager. Defined here
  * (isomorphic) so the client component never imports from the server-only

@@ -49,7 +49,7 @@ import CategoryPage, {
 } from "@/app/(shop)/categories/[slug]/page";
 import ProductNotFound from "@/app/(shop)/products/[slug]/not-found";
 import SearchPage from "@/app/(shop)/search/page";
-import Home from "@/app/page";
+import Home from "@/app/(shop)/page";
 import { CategoryGrid } from "@/components/storefront/category-grid";
 import { SiteFooter } from "@/components/storefront/site-footer";
 import { StorefrontChrome } from "@/components/storefront/storefront-chrome";

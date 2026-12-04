@@ -68,3 +68,27 @@ describe("ProductPurchasePanel WhatsApp button", () => {
     expectOneWhatsAppLink();
   });
 });
+
+describe("ProductPurchasePanel custom order link", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  const customLink = () =>
+    screen.queryByRole("link", { name: "Request a custom order" });
+
+  it("is offered when the selected option is out of stock", () => {
+    render(panel([{ ...variant, stock: 0 }]));
+    expect(customLink()).toHaveAttribute("href", "/custom-order");
+  });
+
+  it("is offered when the product has no variants left", () => {
+    render(panel([]));
+    expect(customLink()).toHaveAttribute("href", "/custom-order");
+  });
+
+  it("is not shown while the item can be added to the cart", () => {
+    render(panel([variant]));
+    expect(customLink()).toBeNull();
+  });
+});

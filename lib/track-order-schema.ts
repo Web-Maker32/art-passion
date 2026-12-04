@@ -37,6 +37,8 @@ export type TrackedOrder = {
   orderNumber: string;
   status: OrderStatus;
   total: number;
+  /** Whole rupees; 0 when gift wrapping was not chosen. */
+  giftWrapFee: number;
   courierName: string | null;
   trackingNumber: string | null;
   timestamps: Array<{ status: OrderStatus; at: string }>;

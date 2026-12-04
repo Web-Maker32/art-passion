@@ -29,6 +29,9 @@ type CreatedOrder = {
   subtotal: number;
   shipping: number;
   total: number;
+  giftWrap: boolean;
+  giftWrapFee: number;
+  giftNote: string | null;
   customerEmail: string | null;
   postalCode: string | null;
   items: {
@@ -174,6 +177,7 @@ const checkoutData: CheckoutFormData = {
   city: "Lahore",
   province: "Punjab",
   postalCode: "",
+  giftWrap: false,
   giftNote: "",
   orderNotes: "",
   termsAccepted: true,
@@ -222,8 +226,57 @@ describe("order totals", () => {
   it("uses the current unit price rather than the cart snapshot", () => {
     expect(
       calculateOrderTotals([{ unitPrice: 1500, quantity: 2 }]),
-    ).toEqual({ subtotal: 3000, shipping: 350, total: 3350 });
+    ).toEqual({ subtotal: 3000, shipping: 350, giftWrapFee: 0, total: 3350 });
   });
+
+  it("adds the gift wrap fee once per order when chosen", () => {
+    expect(
+      calculateOrderTotals(
+        [
+          { unitPrice: 1500, quantity: 2 },
+          { unitPrice: 400, quantity: 3 },
+        ],
+        { giftWrap: true, giftWrapFee: 100 },
+      ),
+    ).toEqual({ subtotal: 4200, shipping: 350, giftWrapFee: 100, total: 4650 });
+  });
+
+  it("charges nothing for gift wrapping when it is not chosen", () => {
+    expect(
+      calculateOrderTotals([{ unitPrice: 1500, quantity: 2 }], {
+        giftWrap: false,
+        giftWrapFee: 100,
+      }),
+    ).toEqual({ subtotal: 3000, shipping: 350, giftWrapFee: 0, total: 3350 });
+  });
+
+  it("judges free delivery on the product subtotal only", () => {
+    // 4,950 + 100 wrap would pass the 5,000 threshold if the fee counted.
+    expect(
+      calculateOrderTotals([{ unitPrice: 4950, quantity: 1 }], {
+        giftWrap: true,
+        giftWrapFee: 100,
+      }),
+    ).toEqual({ subtotal: 4950, shipping: 350, giftWrapFee: 100, total: 5400 });
+    expect(
+      calculateOrderTotals([{ unitPrice: 5000, quantity: 1 }], {
+        giftWrap: true,
+        giftWrapFee: 100,
+      }),
+    ).toEqual({ subtotal: 5000, shipping: 0, giftWrapFee: 100, total: 5100 });
+  });
+
+  it.each([1.5, -100, Number.NaN])(
+    "refuses a gift wrap fee that is not whole rupees (%s)",
+    (fee) => {
+      expect(() =>
+        calculateOrderTotals([{ unitPrice: 1000, quantity: 1 }], {
+          giftWrap: true,
+          giftWrapFee: fee,
+        }),
+      ).toThrow(RangeError);
+    },
+  );
 });
 
 describe("order numbers", () => {
@@ -257,6 +310,25 @@ describe("order creation", () => {
     expect(order?.customerEmail).toBeNull();
     expect(order?.postalCode).toBeNull();
     expect(order?.items.create[0]?.unitPrice).toBe(1500);
+    expect(order?.giftWrap).toBe(false);
+    expect(order?.giftWrapFee).toBe(0);
+  });
+
+  it("stores the server's gift wrap fee and adds it to the total", async () => {
+    database.cart = createCart({ currentPrice: 1500 });
+
+    const result = await createOrderFromCart(
+      { ...checkoutData, giftWrap: true, giftNote: "Happy birthday <3" },
+      "cart-1",
+    );
+
+    expect(result.status).toBe("created");
+    const order = database.orderRows[0];
+    expect(order?.giftWrap).toBe(true);
+    // From GIFT_WRAP_FEE's default, never from the browser.
+    expect(order?.giftWrapFee).toBe(100);
+    expect(order?.total).toBe(3000 + 350 + 100);
+    expect(order?.giftNote).toBe("Happy birthday <3");
   });
 
   it("recalculates delivery and total from the live cart after an item was removed", async () => {

@@ -4,7 +4,11 @@ vi.mock("server-only", () => ({}));
 
 const { state } = vi.hoisted(() => ({
   state: {
-    storedOrder: null as { status: string; accessTokenHash: string | null } | null,
+    storedOrder: null as {
+      status: string;
+      accessTokenHash: string | null;
+      createdAt?: Date;
+    } | null,
     updateCount: 1,
     updates: [] as Array<Record<string, unknown>>,
     tokenValid: true,
@@ -42,7 +46,11 @@ const validInput = {
 };
 
 beforeEach(() => {
-  state.storedOrder = { status: "PENDING", accessTokenHash: "stored-hash" };
+  state.storedOrder = {
+    status: "PENDING",
+    accessTokenHash: "stored-hash",
+    createdAt: new Date("2026-11-20T10:00:00Z"),
+  };
   state.updateCount = 1;
   state.updates = [];
   state.tokenValid = true;
@@ -186,6 +194,21 @@ describe("savePaymentProof", () => {
 
     expect(result).toEqual({ status: "unverified" });
     expect(state.updates).toHaveLength(0);
+  });
+
+  it("checks the token against the order's age, so expired links cannot report payment", async () => {
+    const { selectOrderAccessToken } = await import("@/lib/order-access");
+    state.tokenValid = false;
+
+    await expect(savePaymentProof(validInput)).resolves.toEqual({
+      status: "unverified",
+    });
+    expect(selectOrderAccessToken).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderCreatedAt: new Date("2026-11-20T10:00:00Z"),
+      }),
+    );
+    expect(state.updates).toEqual([]);
   });
 
   it("rejects an order that is no longer PENDING", async () => {

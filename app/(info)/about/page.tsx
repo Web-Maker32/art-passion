@@ -17,7 +17,6 @@ import { Button } from "@/components/ui/button";
 import { contentMetadata } from "@/lib/content/metadata";
 import { siteConfig } from "@/lib/site-config";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
-
 export const metadata = contentMetadata({
   title: "About us",
   description:
@@ -31,23 +30,6 @@ const makingSteps = [
   { icon: ClipboardCheck, label: "Assembled and checked piece by piece" },
   { icon: Gift, label: "Packed with care" },
   { icon: Truck, label: "Sent from Pakistan" },
-] as const;
-
-// Felt-swatch collage standing in for a workspace photo until the owner adds
-// one. Pure CSS shapes in brand colours, so it never looks broken.
-const feltSwatches = [
-  {
-    shape: "rounded-full",
-    tone: "bg-teal-300 dark:bg-teal-700",
-    icon: "text-teal-900 dark:text-teal-100",
-  },
-  {
-    shape: "rounded-3xl rotate-6",
-    tone: "bg-gold-light",
-    icon: "text-brand-deep",
-  },
-  { shape: "rounded-3xl -rotate-3", tone: "bg-blush/80", icon: "text-white" },
-  { shape: "rounded-full", tone: "bg-orchid/70", icon: "text-white" },
 ] as const;
 
 export default function AboutPage() {
@@ -96,29 +78,8 @@ export default function AboutPage() {
 
       {/* Story */}
       <Section aria-labelledby="story-heading">
-        <Container className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
-          <div className="order-2 lg:order-1">
-            <div
-              aria-hidden="true"
-              className="border-silver bg-card shadow-card grid aspect-[4/3] grid-cols-2 gap-5 rounded-[2rem] border p-8 sm:gap-7 sm:p-10"
-            >
-              {feltSwatches.map(({ shape, tone, icon }, index) => (
-                <span
-                  className={`stitch-border border-brand-foreground/40 flex items-center justify-center border-2 border-dashed ${shape} ${tone}`}
-                  key={index}
-                >
-                  {index === 0 && <HandHeart className={`size-8 ${icon}`} />}
-                  {index === 1 && <Scissors className={`size-8 ${icon}`} />}
-                  {index === 2 && <Gift className={`size-8 ${icon}`} />}
-                  {index === 3 && <MapPin className={`size-8 ${icon}`} />}
-                </span>
-              ))}
-            </div>
-            <p className="text-muted-foreground mt-3 text-xs">
-              TODO(owner): add a photo of your workspace or products
-            </p>
-          </div>
-          <div className="order-1 lg:order-2">
+        <Container>
+          <div className="max-w-2xl">
             <h2
               className="font-heading text-foreground text-h2 font-bold"
               id="story-heading"
@@ -293,7 +254,7 @@ export default function AboutPage() {
             </Button>
             {whatsapp && (
               <Button
-                className="border-brand-foreground/40 text-brand-foreground hover:border-gold-light hover:bg-brand-foreground/10 hover:text-brand-foreground dark:hover:bg-brand-foreground/10 bg-transparent dark:bg-transparent"
+                className="border-brand-foreground/40 text-brand-foreground hover-fine:hover:border-gold-light hover-fine:hover:bg-brand-foreground/10 hover-fine:hover:text-brand-foreground dark:hover-fine:hover:bg-brand-foreground/10 bg-transparent dark:bg-transparent"
                 nativeButton={false}
                 render={
                   <a

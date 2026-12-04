@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
@@ -95,6 +96,9 @@ export async function getCart(): Promise<CartView> {
   const token = parseSignedToken(cookieStore.get(cartCookieName)?.value);
   if (!token) return emptyCartView();
 
+  // Opening a Neon connection calls randomBytes, which Next.js forbids while
+  // prerendering, so wait for request time before querying.
+  await io();
   const cart = await readCart(token);
   return cart ? toCartView(cart) : emptyCartView();
 }

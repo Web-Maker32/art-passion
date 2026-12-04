@@ -110,4 +110,31 @@ describe("packing slip page", () => {
     expect(html).toContain("3,950");
     expect(html).not.toContain("Message customer on WhatsApp");
   });
+
+  it("tells the packer to gift wrap and shows the fee and message", async () => {
+    requireAdminMock.mockResolvedValueOnce("admin-1");
+    getAdminOrderMock.mockResolvedValueOnce({
+      ...order,
+      giftWrap: true,
+      giftWrapFee: 100,
+      total: 4050,
+      giftNote: "<b>Love</b> & hugs",
+    });
+    const html = await renderPage("AP-2026-0007");
+
+    expect(html).toContain("Gift wrap this order.");
+    expect(html).toMatch(/<dt>Gift wrapping<\/dt><dd>Rs.100<\/dd>/);
+    expect(html).toContain("4,050");
+    expect(html).toContain("Gift message:");
+    expect(html).toContain("&lt;b&gt;Love&lt;/b&gt; &amp; hugs");
+  });
+
+  it("prints an order without gift wrapping as before", async () => {
+    requireAdminMock.mockResolvedValueOnce("admin-1");
+    getAdminOrderMock.mockResolvedValueOnce({ ...order, giftWrap: false, giftWrapFee: 0 });
+    const html = await renderPage("AP-2026-0007");
+
+    expect(html).not.toContain("Gift wrap");
+    expect(html).toContain("3,950");
+  });
 });

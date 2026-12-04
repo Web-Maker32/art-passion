@@ -8,6 +8,7 @@ import { SectionHeading } from "@/components/storefront/section-heading";
 import { getPublishedCategories } from "@/lib/queries/categories";
 import { getPublishedProducts } from "@/lib/queries/products";
 import {
+  hasNarrowingFilters,
   parseProductFilters,
   type SearchParamsRecord,
 } from "@/lib/product-filters";
@@ -62,6 +63,7 @@ export default async function ProductsPage({
   searchParams: Promise<SearchParamsRecord>;
 }) {
   const filters = parseProductFilters(await searchParams);
+  const narrowed = hasNarrowingFilters(filters);
   const [categories, products] = await Promise.all([
     getPublishedCategories(),
     getPublishedProducts({ filters }),
@@ -92,8 +94,21 @@ export default async function ProductsPage({
         resultCount={products.length}
       />
       <ProductGrid
-        emptyMessage="Try adjusting your filters, or explore all of our handmade pieces."
-        emptyTitle="No products match those filters"
+        emptyAction={
+          narrowed
+            ? { href: "/products", label: "Clear filters" }
+            : { href: "/custom-order", label: "Request a custom order" }
+        }
+        emptyMessage={
+          narrowed
+            ? "Try adjusting your filters, or explore all of our handmade pieces."
+            : "New handmade pieces are on the way. You can also ask us to make something for you."
+        }
+        emptyTitle={
+          narrowed
+            ? "No products match those filters"
+            : "No products are available right now"
+        }
         heading="Products"
         listClassName="pb-24 sm:pb-28"
         products={pagedProducts}

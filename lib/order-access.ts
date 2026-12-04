@@ -8,7 +8,22 @@ import { env } from "@/lib/env";
 const orderNumberPattern = /^AP-\d{4}-\d{4,}$/;
 const tokenPattern = /^[a-f0-9]{64}$/i;
 const signaturePattern = /^[a-f0-9]{64}$/i;
-const cookieMaxAge = 60 * 60 * 24 * 30;
+/**
+ * Order links (URL token or cookie) work for this long after the order is
+ * placed. The server enforces it from the order's createdAt, so an old link
+ * or a copied cookie stops working even if the browser keeps it. Tracking by
+ * order number and phone at /track-order is not affected.
+ */
+export const ORDER_LINK_LIFETIME_DAYS = 30;
+const ORDER_LINK_LIFETIME_MS = ORDER_LINK_LIFETIME_DAYS * 24 * 60 * 60 * 1000;
+const cookieMaxAge = ORDER_LINK_LIFETIME_DAYS * 24 * 60 * 60;
+
+export function isOrderLinkExpired(
+  orderCreatedAt: Date,
+  now: Date = new Date(),
+): boolean {
+  return now.getTime() - orderCreatedAt.getTime() > ORDER_LINK_LIFETIME_MS;
+}
 
 function getCookieName(orderNumber: string): string {
   return `ap_order_${orderNumber}`;
@@ -64,15 +79,21 @@ export function parseOrderAccessCookieValue(
 export function selectOrderAccessToken({
   orderNumber,
   storedHash,
+  orderCreatedAt,
   urlToken,
   cookieValue,
+  now = new Date(),
 }: {
   orderNumber: string;
   storedHash: string | null;
+  /** Required so no caller can skip the link lifetime check. */
+  orderCreatedAt: Date;
   urlToken?: string | null;
   cookieValue?: string | null;
+  now?: Date;
 }): string | null {
   if (!storedHash) return null;
+  if (isOrderLinkExpired(orderCreatedAt, now)) return null;
 
   const cookie = parseOrderAccessCookieValue(cookieValue ?? undefined);
   const cookieToken =

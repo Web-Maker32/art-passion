@@ -14,6 +14,7 @@ vi.mock("@/lib/db", () => ({
 }));
 vi.mock("@/lib/order-access", () => ({
   getOrderAccessCookieValue: cookieValueMock,
+  ORDER_LINK_LIFETIME_DAYS: 30,
   selectOrderAccessToken: selectTokenMock,
 }));
 vi.mock("@/lib/payments/manual", () => ({
@@ -28,6 +29,7 @@ import OrderConfirmationPage from "@/app/(shop)/order/[orderNumber]/page";
 const order = {
   id: "order-1",
   orderNumber: "AP-2026-0007",
+  createdAt: new Date("2026-11-20T10:00:00Z"),
   status: "PENDING",
   accessTokenHash: "a".repeat(64),
   subtotal: 3600,
@@ -70,6 +72,14 @@ async function renderPage(token?: string) {
 }
 
 describe("order confirmation page", () => {
+  it("offers Track order and explains the link lifetime when a link fails", async () => {
+    const html = await renderPage("f".repeat(64));
+
+    expect(html).toContain("Order not found");
+    expect(html).toContain('href="/track-order"');
+    expect(html).toContain("Order links work for 30 days after");
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     cookieValueMock.mockResolvedValue(null);
@@ -99,6 +109,7 @@ describe("order confirmation page", () => {
     expect(selectTokenMock).toHaveBeenCalledWith(
       expect.objectContaining({
         orderNumber: "AP-2026-0007",
+        orderCreatedAt: order.createdAt,
         urlToken: "f".repeat(64),
       }),
     );
@@ -139,5 +150,35 @@ describe("order confirmation page", () => {
       }),
     );
     expect(html).toContain("Thank you, Ayesha Khan");
+  });
+
+  it("shows gift wrapping and the gift message, escaped, on the confirmation", async () => {
+    findOrderMock.mockResolvedValue({
+      ...order,
+      giftWrap: true,
+      giftWrapFee: 100,
+      total: 4050,
+      giftNote: '<script>alert("x")</script> Love you',
+    });
+    selectTokenMock.mockReturnValue("b".repeat(64));
+
+    const html = await renderPage("b".repeat(64));
+
+    expect(html).toMatch(/Gift wrapping<\/dt><dd[^>]*>Rs.100<\/dd>/);
+    expect(html).toContain("4,050");
+    expect(html).toContain("Gift message");
+    expect(html).not.toContain("<script>alert");
+    expect(html).toContain("&lt;script&gt;");
+  });
+
+  it("shows an older order without gift wrapping exactly as before", async () => {
+    // Rows saved before the migration read back with the column defaults.
+    findOrderMock.mockResolvedValue({ ...order, giftWrap: false, giftWrapFee: 0 });
+    selectTokenMock.mockReturnValue("b".repeat(64));
+
+    const html = await renderPage("b".repeat(64));
+
+    expect(html).not.toContain("Gift wrapping");
+    expect(html).toContain("3,950");
   });
 });

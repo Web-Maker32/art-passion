@@ -37,9 +37,15 @@ export const checkoutSchema = z
     city: z.string().trim().min(2, "Enter your city.").max(100),
     province: z.string().trim().min(2, "Enter your province.").max(100),
     postalCode: optionalText(20),
-    giftNote: optionalText(200),
+    giftWrap: z.boolean().optional().default(false),
+    // Shown to customers and staff as the gift message. Plain text only:
+    // pages and emails escape it, and control characters are refused.
+    giftNote: optionalText(200).refine(
+      (value) => !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(value),
+      "Use plain text in the gift message.",
+    ),
     orderNotes: optionalText(500),
-    termsAccepted: z.boolean().refine(Boolean, "Accept the terms and returns policy."),
+    termsAccepted: z.boolean().refine(Boolean, "Accept the terms and exchange policy."),
     idempotencyKey: z.string().uuid("Refresh checkout and try again."),
     honeypot: z.string().max(0, "Invalid submission."),
   })

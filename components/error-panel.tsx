@@ -11,10 +11,18 @@ import { Button, buttonVariants } from "@/components/ui/button";
 export function ErrorPanel({
   retry,
   admin = false,
+  withinChrome = false,
 }: {
   retry: () => void;
   admin?: boolean;
+  /**
+   * True when the storefront header, footer and <main> are already on the
+   * page (route-group error boundaries), so the panel must not add a second
+   * <main> landmark.
+   */
+  withinChrome?: boolean;
 }) {
+  const StorefrontWrapper = withinChrome ? "div" : "main";
   if (admin) {
     return (
       <main
@@ -50,7 +58,7 @@ export function ErrorPanel({
   }
 
   return (
-    <main
+    <StorefrontWrapper
       className="mx-auto w-full max-w-xl px-4 py-20 text-center sm:px-6"
       role="alert"
     >
@@ -79,6 +87,6 @@ export function ErrorPanel({
           Back to the shop
         </Link>
       </div>
-    </main>
+    </StorefrontWrapper>
   );
 }

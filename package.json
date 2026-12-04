@@ -19,13 +19,13 @@
     "db:set-admin-password": "tsx scripts/set-admin-password.ts",
     "db:studio": "prisma studio",
     "db:backup": "tsx scripts/backup-database.ts",
-    "email:test-owner": "tsx scripts/send-test-owner-email.ts"
+    "email:test-owner": "tsx scripts/send-test-owner-email.ts",
+    "uploads:reconcile": "tsx scripts/reconcile-uploads.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
-    "@auth/prisma-adapter": "^2.11.3",
     "@base-ui/react": "^1.9.0",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
@@ -44,7 +44,6 @@
     "dotenv": "^18.0.9",
     "lucide-react": "^1.61.0",
     "next": "16.4.6",
-    "next-auth": "5.0.0-beta.32",
     "next-themes": "^0.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",

@@ -20,6 +20,9 @@ export type OwnerEmailOrder = {
   subtotal: number;
   shipping: number;
   total: number;
+  /** Older orders have giftWrap false and giftWrapFee 0. */
+  giftWrap: boolean;
+  giftWrapFee: number;
   customerName: string;
   customerPhone: string;
   customerEmail: string | null;
@@ -130,7 +133,7 @@ export function buildOwnerNewOrderEmail(
 
   const notes = [
     order.orderNotes ? { heading: "Customer notes", body: order.orderNotes } : null,
-    order.giftNote ? { heading: "Gift note", body: order.giftNote } : null,
+    order.giftNote ? { heading: "Gift message", body: order.giftNote } : null,
   ].filter((note): note is { heading: string; body: string } => note !== null);
 
   const notesHtml = notes.length
@@ -182,6 +185,7 @@ export function buildOwnerNewOrderEmail(
         <tbody>
           ${detail("Subtotal", rupees(order.subtotal))}
           ${detail("Delivery", rupees(order.shipping))}
+          ${order.giftWrap ? detail("Gift wrapping", rupees(order.giftWrapFee)) : ""}
           ${detail("Total", rupees(order.total))}
         </tbody>
       </table>
@@ -218,6 +222,7 @@ ${notesHtml}
     "",
     `Subtotal: ${rupees(order.subtotal)}`,
     `Delivery: ${rupees(order.shipping)}`,
+    ...(order.giftWrap ? [`Gift wrapping: ${rupees(order.giftWrapFee)}`] : []),
     `Total: ${rupees(order.total)}`,
     ...notes.flatMap((note) => ["", `${note.heading}: ${note.body}`]),
     "",

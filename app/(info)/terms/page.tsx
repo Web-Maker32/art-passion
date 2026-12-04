@@ -1,14 +1,13 @@
 import Link from "next/link";
-import { Callout } from "@/components/content/callout";
 import { PageSection, PageShell } from "@/components/content/PageShell";
-import { legalLastUpdated, legalReviewNote } from "@/lib/content/legal";
+import { legalLastUpdated, policyText } from "@/lib/content/legal";
 import { contentMetadata } from "@/lib/content/metadata";
 import { deliveryInfoLine, siteConfig } from "@/lib/site-config";
 
 export const metadata = contentMetadata({
   title: "Terms",
   description:
-    "The basics of ordering handmade pieces from Art Passion: prices in Pakistani rupees, Easypaisa payment, delivery, returns, exchanges and handmade variations.",
+    "The basics of ordering handmade pieces from Art Passion: prices in Pakistani rupees, Easypaisa payment, delivery, exchanges, custom items and handmade variations.",
   path: "/terms",
 });
 
@@ -19,8 +18,6 @@ export default function TermsPage() {
       lastUpdated={legalLastUpdated}
       title="Terms"
     >
-      <Callout dashed>{legalReviewNote}</Callout>
-
       <PageSection heading="About these terms">
         <p>
           By placing an order with {siteConfig.storeName} you agree to the points
@@ -55,9 +52,9 @@ export default function TermsPage() {
       <PageSection heading="Placing an order">
         <p>
           An order is accepted once it has been placed at checkout and the
-          payment has been confirmed. If an item becomes unavailable, we will
-          contact you to agree on a replacement or a refund.
+          payment has been confirmed.
         </p>
+        <p>{policyText.unavailableItems}</p>
         <p>
           Please check your delivery details before submitting the order. If you
           spot a mistake, message us with the order number as soon as possible.
@@ -66,31 +63,30 @@ export default function TermsPage() {
 
       <PageSection heading="Delivery">
         <p>{deliveryInfoLine}.</p>
+        <p>{policyText.dispatch()}</p>
         <p>
-          Delivery timing depends on where you live and on the courier. Full
-          details are on the{" "}
+          Full details are on the{" "}
           <Link
             className="text-brand dark:text-gold-light font-medium underline underline-offset-4"
             href="/shipping-and-returns"
           >
-            shipping and returns page
+            shipping and exchanges page
           </Link>
           .
         </p>
       </PageSection>
 
-      <PageSection heading="Returns and exchanges">
-        <p>
-          Returns, exchanges and damaged orders are handled as described on the
-          shipping and returns page. Please contact us before sending anything
-          back so it can be matched to your order.
-        </p>
+      <PageSection heading="Exchanges">
+        <p>{policyText.exchanges}</p>
+        <p>{policyText.wrongItem}</p>
       </PageSection>
 
       <PageSection heading="Custom and personalised items">
-        <p>
-          {"TODO(owner): state whether custom or personalised items can be cancelled, returned or exchanged, and what happens if a customer-supplied spelling or detail is wrong."}
-        </p>
+        <p>{policyText.customItems}</p>
+      </PageSection>
+
+      <PageSection heading="Refunds">
+        <p>{policyText.refunds}</p>
       </PageSection>
 
       <PageSection heading="Designs and photographs">

@@ -89,4 +89,52 @@ describe("admin guard coverage", () => {
 
     expect(missing).toEqual([]);
   });
+
+  it("every exported admin action awaits assertAdmin() before anything else", () => {
+    const actionsDir = path.join(ROOT, "actions");
+    const files = fs
+      .readdirSync(actionsDir)
+      .filter(
+        (name) =>
+          name.startsWith("admin-") &&
+          name.endsWith(".ts") &&
+          !name.endsWith(".test.ts"),
+      );
+    // adminLogin is the one public entry point: it is how an admin signs in.
+    const publicActions = new Set(["admin-login.ts#adminLogin"]);
+
+    const checked: string[] = [];
+    const unguarded: string[] = [];
+    for (const name of files) {
+      const content = fs.readFileSync(path.join(actionsDir, name), "utf8");
+      const chunks = content.split(/(?=^export\s)/m);
+      for (const chunk of chunks) {
+        const fn = chunk.match(/^export\s+async\s+function\s+(\w+)/);
+        if (!fn) continue;
+        const id = `${name}#${fn[1]}`;
+        if (publicActions.has(id)) continue;
+        checked.push(id);
+        // The first awaited call must be the guard.
+        const firstAwait = chunk.match(/\bawait\s+([\w.]+)\s*\(/);
+        if (firstAwait?.[1] !== "assertAdmin") unguarded.push(id);
+      }
+    }
+
+    // Guards against the parser silently matching nothing.
+    expect(checked.length).toBeGreaterThanOrEqual(20);
+    expect(checked).toContain("admin-custom-requests.ts#deleteAdminCustomRequest");
+    expect(unguarded).toEqual([]);
+  });
+
+  it("the server action modules never export a non-async helper an attacker could call", () => {
+    const actionsDir = path.join(ROOT, "actions");
+    const offenders = fs
+      .readdirSync(actionsDir)
+      .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
+      .filter((name) => {
+        const content = fs.readFileSync(path.join(actionsDir, name), "utf8");
+        return /^export\s+(?:function|const|let)\s/m.test(content);
+      });
+    expect(offenders).toEqual([]);
+  });
 });

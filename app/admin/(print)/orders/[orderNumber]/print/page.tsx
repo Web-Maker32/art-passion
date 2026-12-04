@@ -128,14 +128,19 @@ export default async function AdminOrderPrintPage({
           </table>
         </section>
 
-        {(order.giftNote || order.orderNotes) && (
+        {(order.giftWrap || order.giftNote || order.orderNotes) && (
           <section className="mt-8">
             <h2 className="text-xs font-semibold tracking-[0.15em] uppercase">
               Notes
             </h2>
+            {order.giftWrap && (
+              <p className="mt-2 border border-black px-3 py-2 text-sm font-bold">
+                Gift wrap this order.
+              </p>
+            )}
             {order.giftNote && (
-              <p className="mt-2 text-sm leading-6">
-                <span className="font-semibold">Gift note:</span> {order.giftNote}
+              <p className="mt-2 text-sm leading-6 whitespace-pre-line">
+                <span className="font-semibold">Gift message:</span> {order.giftNote}
               </p>
             )}
             {order.orderNotes && (
@@ -157,6 +162,12 @@ export default async function AdminOrderPrintPage({
               <dt>Delivery</dt>
               <dd>{order.shipping ? formatPrice(order.shipping) : "Free"}</dd>
             </div>
+            {order.giftWrap && (
+              <div className="flex justify-between gap-4">
+                <dt>Gift wrapping</dt>
+                <dd>{formatPrice(order.giftWrapFee)}</dd>
+              </div>
+            )}
             <div className="flex justify-between gap-4 border-t border-black pt-2 text-base font-bold">
               <dt>Total</dt>
               <dd>{formatPrice(order.total)}</dd>

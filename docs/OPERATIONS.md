@@ -31,5 +31,41 @@ For point-in-time recovery, open **Neon Console → project → Branches → sel
 - Copy that backup to encrypted off-device storage and check the previous copy still opens.
 - Review the admin orders page for orders that have been pending payment for too long.
 - Confirm the storefront, admin sign-in and image upload work.
+- Run `pnpm uploads:reconcile` (a dry run) to list custom request photos in Cloudinary that no request points at. If the list looks right, run `pnpm uploads:reconcile --apply` to delete them. It only reads `art-passion/custom-requests` and only touches photos older than 24 hours.
 - Check the hosting dashboard for failed deployments, server errors and the health route.
 - Rotate any credential that might have been exposed, then redeploy.
+
+## Deploy
+Deploys go through Vercel from the main branch. Migrations are a separate, manual step: Vercel builds never change the database.
+
+1. **Check locally**, one at a time: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`.
+2. **Back up** the live database (see above).
+3. **Apply new migrations before the new code goes live.** Check each new migration first: one that only adds (a new table, a nullable column, an index) is safe while the current version is still running. The custom requests migration (`20261201000000_add_custom_requests`) only adds one table, one enum and its indexes. The gift wrap migration (`20261202000000_add_gift_wrap`) only adds two columns with defaults. The custom request photos migration (`20261203000000_add_custom_request_images`) only adds one table and its indexes. With the live database's direct (non-pooled) URL in `$env:DIRECT_URL` (same secure prompt as above):
+   ```powershell
+   pnpm prisma migrate status
+   pnpm db:deploy
+   pnpm prisma migrate status
+   $env:DIRECT_URL = $null
+   ```
+   `migrate status` must say the database schema is up to date. Read any new `prisma/migrations/*/migration.sql` first: if it drops, renames or tightens anything (`DROP`, `RENAME`, `SET NOT NULL`, `DELETE`), plan that release separately.
+4. **Deploy** by pushing to the main branch (or promoting a checked preview in Vercel).
+5. **Check the live site**: `/api/health` returns `{"ok":true}`; the home page, a product page, `/custom-order` and admin sign-in load; place no test orders on the live shop.
+
+Vercel builds read the database (catalogue pages are prerendered), so the database must be reachable during the build. A Vercel **production** build stops on purpose if `NEXT_PUBLIC_SITE_URL` is missing, not `https://`, or a local address.
+
+### Vercel environment variables
+Required: `DATABASE_URL`, `DIRECT_URL`, `CART_COOKIE_SECRET`, `ORDER_ACCESS_SECRET`, `ADMIN_SESSION_SECRET` (each at least 32 characters), `WHATSAPP_NUMBER`, `NEXT_PUBLIC_SITE_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`.
+
+Needed before launch (the shop runs without them, but with a gap):
+- `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`: without them, rate limits only count per server instance.
+- `RESEND_API_KEY`, `ORDER_NOTIFY_EMAIL`, `EMAIL_FROM`: without them, owner emails for orders and custom requests are skipped.
+- `EASYPAISA_ACCOUNT_NAME`, `EASYPAISA_NUMBER`: without them, customers are told to message for payment details.
+- `CONTACT_EMAIL`, `SHOP_CITY`, `INSTAGRAM_URL`, `FACEBOOK_URL`: shown on the storefront.
+
+Optional: `SHIPPING_FLAT_RATE`, `FREE_SHIPPING_THRESHOLD`, `GIFT_WRAP_FEE` (whole rupees; gift wrapping defaults to 100), `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` (source map upload at build time). `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` are only for local seeding; do not set them in Vercel.
+
+## Roll back
+1. In Vercel, open **Deployments**, pick the last good deployment and choose **Promote to Production** (instant rollback). This changes code only.
+2. **Leave the database as it is.** The custom requests migration only adds a table, so older code keeps working with it in place. Do not delete new tables to "undo" a migration: that would lose data (for example, custom requests).
+3. If data itself is damaged, restore into a recovery branch first (see above) and compare before changing anything live.
+4. Rolling back to a version from before the 30-day order link limit also removes that limit until a newer version is deployed again.

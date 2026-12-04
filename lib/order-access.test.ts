@@ -26,6 +26,8 @@ import {
   createOrderAccessCookieValue,
   getOrderAccessCookieValue,
   parseOrderAccessCookieValue,
+  isOrderLinkExpired,
+  ORDER_LINK_LIFETIME_DAYS,
   selectOrderAccessToken,
   setOrderAccessCookie,
 } from "@/lib/order-access";
@@ -73,6 +75,9 @@ describe("order access cookie", () => {
       createOrderAccessCookieValue(otherOrderNumber, second.rawToken),
     );
   });
+  // A recent order, so the 30-day link lifetime does not apply.
+  const placedAt = new Date();
+
 
   it("accepts a valid URL token without a cookie", () => {
     const { rawToken, tokenHash } = generateOrderAccessToken();
@@ -81,6 +86,7 @@ describe("order access cookie", () => {
       selectOrderAccessToken({
         orderNumber,
         storedHash: tokenHash,
+        orderCreatedAt: placedAt,
         urlToken: rawToken,
         cookieValue: null,
       }),
@@ -95,6 +101,7 @@ describe("order access cookie", () => {
       selectOrderAccessToken({
         orderNumber,
         storedHash: tokenHash,
+        orderCreatedAt: placedAt,
         urlToken: null,
         cookieValue,
       }),
@@ -110,6 +117,7 @@ describe("order access cookie", () => {
       selectOrderAccessToken({
         orderNumber,
         storedHash: tokenHash,
+        orderCreatedAt: placedAt,
         urlToken: other.rawToken,
         cookieValue,
       }),
@@ -127,6 +135,7 @@ describe("order access cookie", () => {
       selectOrderAccessToken({
         orderNumber,
         storedHash: tokenHash,
+        orderCreatedAt: placedAt,
         urlToken: null,
         cookieValue,
       }),
@@ -140,9 +149,47 @@ describe("order access cookie", () => {
       selectOrderAccessToken({
         orderNumber,
         storedHash: tokenHash,
+        orderCreatedAt: placedAt,
         urlToken: "f".repeat(64),
         cookieValue: null,
       }),
     ).toBeNull();
+  });
+
+  describe("30-day order link lifetime", () => {
+    const now = new Date("2026-12-31T12:00:00Z");
+    const day = 24 * 60 * 60 * 1000;
+
+    it.each([
+      ["placed just now", 0, true],
+      ["placed 29 days ago", 29 * day, true],
+      ["placed exactly 30 days ago", 30 * day, true],
+      ["placed 30 days and 1 second ago", 30 * day + 1000, false],
+      ["placed a year ago", 365 * day, false],
+    ])("an order %s: link works=%s", (_label, age, works) => {
+      const { rawToken, tokenHash } = generateOrderAccessToken();
+      const cookieValue = createOrderAccessCookieValue(orderNumber, rawToken);
+      const orderCreatedAt = new Date(now.getTime() - age);
+
+      for (const access of [
+        { urlToken: rawToken, cookieValue: null },
+        { urlToken: null, cookieValue },
+      ]) {
+        expect(
+          selectOrderAccessToken({
+            orderNumber,
+            storedHash: tokenHash,
+            orderCreatedAt,
+            now,
+            ...access,
+          }),
+        ).toBe(works ? rawToken : null);
+      }
+      expect(isOrderLinkExpired(orderCreatedAt, now)).toBe(!works);
+    });
+
+    it("keeps the cookie no longer than the link lifetime", () => {
+      expect(ORDER_LINK_LIFETIME_DAYS).toBe(30);
+    });
   });
 });

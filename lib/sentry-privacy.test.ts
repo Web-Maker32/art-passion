@@ -36,6 +36,10 @@ describe("cleanPath", () => {
     [`/order/${ORDER_NUMBER}?a=1\n&token=${TOKEN}`, "/order/:param"],
     ["/order/[orderNumber]", "/order/[orderNumber]"],
     ["/search?q=Ayesha", "/search"],
+    ["/custom-order", "/custom-order"],
+    ["/admin/requests/cmabc123xyz", "/admin/requests/:param"],
+    ["/admin/requests/[id]", "/admin/requests/[id]"],
+    ["/admin/requests?status=NEW", "/admin/requests"],
     ["/Ayesha/%2B923001234567", "/:param/:param"],
     ["/", "/"],
     ["Ayesha", undefined],
@@ -104,6 +108,27 @@ describe("cleanEvent", () => {
       debug_meta: { images: [{ code_file: file, debug_id: debugId }] },
     });
     expectClean(cleaned);
+  });
+
+  it("drops custom request references from labels and frames", () => {
+    const reference = "CR-2026-7K4MQX";
+    const cleaned = cleanEvent({
+      event_id: "b".repeat(32),
+      transaction: "POST /custom-order",
+      exception: {
+        values: [
+          {
+            type: reference,
+            value: `Duplicate ${reference}`,
+            stacktrace: {
+              frames: [{ filename: "app.js", function: reference }],
+            },
+          },
+        ],
+      },
+    });
+    expect(JSON.stringify(cleaned)).not.toContain(reference);
+    expect(cleaned).toMatchObject({ transaction: "POST /custom-order" });
   });
 });
 

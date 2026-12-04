@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  hasNarrowingFilters,
   parseProductFilters,
   productFilterSchema,
 } from "@/lib/product-filters";
@@ -44,5 +45,24 @@ describe("productFilterSchema", () => {
       sort: "newest",
       page: 1,
     });
+  });
+});
+
+describe("hasNarrowingFilters", () => {
+  it("is false for the plain listing, sorting and paging", () => {
+    expect(hasNarrowingFilters(parseProductFilters({}))).toBe(false);
+    expect(
+      hasNarrowingFilters(parseProductFilters({ sort: "price-asc", page: "2" })),
+    ).toBe(false);
+  });
+
+  it.each([
+    [{ category: "kits" }],
+    [{ type: "KIT" }],
+    [{ minPrice: "0" }],
+    [{ maxPrice: "5000" }],
+    [{ inStock: "true" }],
+  ])("is true for %j", (params) => {
+    expect(hasNarrowingFilters(parseProductFilters(params))).toBe(true);
   });
 });

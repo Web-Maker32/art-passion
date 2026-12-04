@@ -22,7 +22,7 @@ This project uses `next/font` to optimize and load Geist.
 
 ## Database
 
-This project uses Prisma ORM with Neon PostgreSQL. Copy `.env.example` to `.env.local` and configure the pooled Neon connection string as `DATABASE_URL` and the direct connection string as `DIRECT_URL`. Set `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, and `WHATSAPP_NUMBER` (international digits including country code; Pakistani local mobile numbers beginning with `03` are also accepted). Optional storefront contact and metadata settings are `CONTACT_EMAIL`, `INSTAGRAM_URL`, `FACEBOOK_URL`, and `SITE_URL` (your public canonical origin).
+This project uses Prisma ORM with Neon PostgreSQL. Copy `.env.example` to `.env.local` and configure the pooled Neon connection string as `DATABASE_URL` and the direct connection string as `DIRECT_URL`. Set `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, and `WHATSAPP_NUMBER` (international digits including country code; Pakistani local mobile numbers beginning with `03` are also accepted). Optional storefront contact and metadata settings are `CONTACT_EMAIL`, `INSTAGRAM_URL`, `FACEBOOK_URL`, and `NEXT_PUBLIC_SITE_URL` (your public https:// address; Vercel production builds stop if it is missing, not https, or a local address).
 
 Use `npm run db:migrate -- --name init` to create and apply a development migration, `npm run db:deploy` to apply migrations in production, `npm run db:seed` to create the initial data, and `npm run db:studio` to browse the database. Do not run the development migration command in production. The shared server-side Prisma client is available from `@/lib/db`.
 

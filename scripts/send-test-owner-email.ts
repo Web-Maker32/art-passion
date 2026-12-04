@@ -22,6 +22,8 @@ const sampleOrder: OwnerEmailOrder = {
   subtotal: 3900,
   shipping: 350,
   total: 4250,
+  giftWrap: false,
+  giftWrapFee: 0,
   customerName: "Test Customer",
   customerPhone: "03001234567",
   customerEmail: "test@example.com",

@@ -1,238 +1,336 @@
 "use client";
 
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useTheme } from "next-themes";
 import {
-  LayoutDashboard,
-  ShoppingBag,
-  Package,
-  Tags,
+  Bell,
+  ChevronRight,
+  CircleUserRound,
   ExternalLink,
   LogOut,
   Menu,
-  Sun,
-  Moon,
+  MessageSquareText,
+  Plus,
+  Search,
+  ShoppingBag,
+  X,
 } from "lucide-react";
 import { cn } from "cn";
 import { adminLogout } from "@/actions/admin-login";
-import { Logo } from "@/components/logo";
-import { Button } from "@/components/ui/button";
+import { adminBreadcrumbs, badgeText } from "@/components/admin/admin-nav";
+import {
+  AdminSidebarNav,
+  CountBadge,
+  useSidebarCollapsed,
+  type AdminCounts,
+} from "@/components/admin/admin-sidebar";
+import { AdminThemeToggle } from "@/components/admin/admin-theme-toggle";
+import {
+  OverflowMenu,
+  overflowMenuItemClass,
+} from "@/components/admin/overflow-menu";
+import { adminControlClass } from "@/components/admin/admin-controls";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Sheet,
-  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
 
-const links = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
-  { href: "/admin/products", label: "Products", icon: Package },
-  { href: "/admin/categories", label: "Categories", icon: Tags },
-];
+const iconButtonClass =
+  "text-muted-foreground hover-fine:hover:bg-muted hover-fine:hover:text-foreground relative inline-flex size-10 shrink-0 items-center justify-center rounded-[8px] transition-colors motion-reduce:transition-none";
 
-function AdminNavigation({
-  pendingCount,
-  mobile = false,
-}: {
-  pendingCount: number;
-  mobile?: boolean;
-}) {
-  const pathname = usePathname();
+export function AdminBreadcrumbs({ pathname }: { pathname: string }) {
+  const crumbs = adminBreadcrumbs(pathname);
   return (
-    <div className="flex h-full min-h-0 flex-col gap-6 p-4">
-      <Link
-        href="/admin"
-        className="flex min-h-12 items-center gap-3 rounded-[8px]"
-      >
-        <Logo size={44} priority={false} variant="badge" />
-        <span>
-          <span className="block text-base font-semibold">Art Passion</span>
-          <span className="text-muted-foreground text-xs">Owner workspace</span>
-        </span>
-      </Link>
-      <nav
-        aria-label={mobile ? "Mobile admin navigation" : "Admin navigation"}
-        className="space-y-1"
-      >
-        {links.map(({ href, label, icon: Icon }) => {
-          const active =
-            href === "/admin" ? pathname === href : pathname.startsWith(href);
-          const linkProps = {
-            href,
-            "aria-current": active ? ("page" as const) : undefined,
-            className: cn(
-              "group/nav relative flex h-11 items-center gap-3 rounded-[8px] px-3 text-sm font-medium transition-colors motion-reduce:transition-none",
-              active
-                ? "bg-gold/10 text-foreground"
-                : "text-muted-foreground hover-fine:hover:bg-muted/60 hover-fine:hover:text-foreground",
-            ),
-          };
-          const content = (
-            <>
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="bg-gold absolute inset-y-2 left-0 w-[3px] rounded-full"
-                />
+    <nav aria-label="Breadcrumb" className="min-w-0">
+      <ol className="text-muted-foreground flex min-w-0 items-center gap-1 text-[13px]">
+        {crumbs.map((crumb, index) => {
+          const last = index === crumbs.length - 1;
+          return (
+            <li
+              className={cn(
+                "flex min-w-0 items-center gap-1",
+                // On phones only the current page is shown, so nothing wraps.
+                !last && "hidden sm:flex",
               )}
-              <Icon
-                aria-hidden="true"
-                className={cn(
-                  "size-5 shrink-0",
-                  active
-                    ? "text-gold-text dark:text-gold-light"
-                    : "text-muted-foreground group-hover/nav:text-foreground",
-                )}
-              />
-              <span className="flex-1">{label}</span>
-              {href === "/admin/orders" && pendingCount > 0 && (
-                <span
-                  aria-label={`${pendingCount} pending orders`}
-                  className="bg-gold text-header-teal inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums"
+              key={`${crumb.label}-${index}`}
+            >
+              {crumb.href && !last ? (
+                <Link
+                  className="hover-fine:hover:text-foreground inline-flex min-h-10 items-center rounded-sm transition-colors"
+                  href={crumb.href}
                 >
-                  {pendingCount}
+                  {crumb.label}
+                </Link>
+              ) : (
+                <span
+                  aria-current="page"
+                  className="text-foreground truncate font-semibold"
+                >
+                  {crumb.label}
                 </span>
               )}
-            </>
-          );
-          return mobile ? (
-            <SheetClose
-              key={href}
-              nativeButton={false}
-              render={<Link {...linkProps} />}
-            >
-              {content}
-            </SheetClose>
-          ) : (
-            <Link key={href} {...linkProps}>
-              {content}
-            </Link>
+              {!last && (
+                <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
+              )}
+            </li>
           );
         })}
-      </nav>
-      <div className="border-border mt-auto space-y-1 border-t pt-3">
-        <Link
-          href="/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-muted-foreground hover-fine:hover:bg-muted/60 hover-fine:hover:text-foreground flex h-11 items-center gap-3 rounded-[8px] px-3 text-sm font-medium transition-colors motion-reduce:transition-none"
-        >
-          <ExternalLink aria-hidden="true" className="size-4" />
-          View store
-        </Link>
-        <form action={adminLogout}>
-          <Button
-            type="submit"
-            variant="ghost"
-            className="text-muted-foreground hover:text-foreground h-11 w-full justify-start gap-3 rounded-[8px] px-3 text-sm font-medium"
-          >
-            <LogOut aria-hidden="true" className="size-4" />
-            Log out
-          </Button>
-        </form>
-      </div>
-    </div>
+      </ol>
+    </nav>
   );
 }
 
-export function AdminHeader({ pendingCount }: { pendingCount: number }) {
-  const pathname = usePathname();
-  const { resolvedTheme, setTheme } = useTheme();
-  const section = links.find(
-    (link) => link.href !== "/admin" && pathname.startsWith(link.href),
-  );
-  const title = pathname.endsWith("/new")
-    ? "New product"
-    : section && pathname !== section.href
-      ? `${section.label === "Orders" ? "Order" : "Product"} details`
-      : (section?.label ?? "Dashboard");
+/**
+ * Searches the orders list (order number, name or phone) with the same GET
+ * filter the orders page already uses. On phones it is an icon that opens
+ * a full-width field.
+ */
+export function HeaderOrderSearch({ maxLength }: { maxLength: number }) {
+  const [open, setOpen] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
   return (
     <>
-      <aside className="border-border bg-card scrollbar-brand fixed inset-y-0 left-0 z-30 hidden w-64 overflow-y-auto border-r lg:block">
-        <AdminNavigation pendingCount={pendingCount} />
-      </aside>
-      <header className="border-border bg-card sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="lg:hidden">
-            <Sheet>
-              <SheetTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label="Open admin navigation"
-                  />
-                }
-              >
-                <Menu aria-hidden="true" />
-              </SheetTrigger>
-              <SheetContent side="left" className="w-[min(86vw,20rem)]">
-                <SheetHeader>
-                  <SheetTitle>Admin navigation</SheetTitle>
-                </SheetHeader>
-                <div className="scrollbar-brand min-h-0 flex-1 overflow-y-auto">
-                  <AdminNavigation pendingCount={pendingCount} mobile />
-                </div>
-              </SheetContent>
-            </Sheet>
-          </div>
-          <nav
-            aria-label="Breadcrumb"
-            className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-1 text-[13px]"
+      <button
+        aria-controls="admin-header-search"
+        aria-expanded={open}
+        aria-label="Search orders"
+        className={cn(iconButtonClass, "md:hidden", open && "hidden")}
+        onClick={() => {
+          setOpen(true);
+          requestAnimationFrame(() => inputRef.current?.focus());
+        }}
+        type="button"
+      >
+        <Search aria-hidden="true" className="size-5" />
+      </button>
+      <form
+        action="/admin/orders"
+        className={cn(
+          "items-center gap-2",
+          open
+            ? "bg-card absolute inset-x-0 top-0 z-10 flex h-full px-3 md:static md:px-0"
+            : "hidden md:flex",
+        )}
+        id="admin-header-search"
+        method="get"
+        role="search"
+      >
+        <label className="sr-only" htmlFor="admin-header-search-input">
+          Search orders by order number, name or phone
+        </label>
+        <span className="relative block w-full md:w-64">
+          <Search
+            aria-hidden="true"
+            className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+          />
+          <input
+            autoComplete="off"
+            className={cn(adminControlClass, "h-10 pl-9 sm:h-10")}
+            id="admin-header-search-input"
+            maxLength={maxLength}
+            name="search"
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && open) setOpen(false);
+            }}
+            placeholder="Order no., name or phone"
+            ref={inputRef}
+            type="search"
+          />
+        </span>
+        {open && (
+          <button
+            aria-label="Close search"
+            className={cn(iconButtonClass, "md:hidden")}
+            onClick={() => setOpen(false)}
+            type="button"
           >
-            <Link
-              href="/admin"
-              className="hover:text-foreground inline-flex min-h-11 items-center rounded-sm transition-colors"
+            <X aria-hidden="true" className="size-5" />
+          </button>
+        )}
+      </form>
+    </>
+  );
+}
+
+export function NotificationsMenu({ counts }: { counts: AdminCounts }) {
+  const total = counts.pendingOrders + counts.newRequests;
+  const label =
+    total > 0
+      ? `Notifications: ${counts.pendingOrders} pending orders, ${counts.newRequests} new requests`
+      : "Notifications: nothing waiting";
+  return (
+    <OverflowMenu
+      label={label}
+      menuClassName="w-64"
+      trigger={
+        <>
+          <Bell aria-hidden="true" className="size-5" />
+          {total > 0 && (
+            <span
+              aria-hidden="true"
+              className="bg-gold text-accent-foreground absolute -top-0.5 -right-0.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums"
             >
-              Admin
-            </Link>
-            <span aria-hidden="true">/</span>
-            {section ? (
-              <Link
-                href={section.href}
-                aria-current={pathname === section.href ? "page" : undefined}
-                className={cn(
-                  "inline-flex min-h-11 items-center rounded-sm transition-colors",
-                  pathname === section.href
-                    ? "text-foreground font-medium"
-                    : "hover:text-foreground",
-                )}
-              >
-                {section.label}
-              </Link>
-            ) : (
-              <span aria-current="page" className="text-foreground font-medium">
-                Dashboard
-              </span>
-            )}
-            {section && pathname !== section.href && (
-              <>
-                <span aria-hidden="true">/</span>
-                <span
-                  aria-current="page"
-                  className="text-foreground font-medium"
+              {badgeText(total)}
+            </span>
+          )}
+        </>
+      }
+      triggerClassName="relative size-10 sm:size-10"
+    >
+      <Link
+        className={overflowMenuItemClass}
+        href="/admin/orders?status=PENDING"
+        role="menuitem"
+      >
+        <ShoppingBag aria-hidden="true" />
+        <span className="flex-1">Pending orders</span>
+        <span className="font-semibold tabular-nums">{counts.pendingOrders}</span>
+      </Link>
+      <Link
+        className={overflowMenuItemClass}
+        href="/admin/requests?status=NEW"
+        role="menuitem"
+      >
+        <MessageSquareText aria-hidden="true" />
+        <span className="flex-1">New custom requests</span>
+        <span className="font-semibold tabular-nums">{counts.newRequests}</span>
+      </Link>
+    </OverflowMenu>
+  );
+}
+
+export function AccountMenu() {
+  return (
+    <OverflowMenu
+      label="Account"
+      trigger={<CircleUserRound aria-hidden="true" className="size-5" />}
+      triggerClassName="size-10 sm:size-10"
+    >
+      <p className="text-muted-foreground px-3 pt-2 pb-1 text-xs">
+        Signed in as the owner
+      </p>
+      <a
+        className={overflowMenuItemClass}
+        href="/"
+        rel="noopener noreferrer"
+        role="menuitem"
+        target="_blank"
+      >
+        <ExternalLink aria-hidden="true" />
+        View store
+      </a>
+      <form action={adminLogout}>
+        <button className={overflowMenuItemClass} role="menuitem" type="submit">
+          <LogOut aria-hidden="true" />
+          Log out
+        </button>
+      </form>
+    </OverflowMenu>
+  );
+}
+
+export function AdminHeader({
+  pendingCount,
+  newRequestCount = 0,
+  searchMaxLength = 64,
+}: {
+  pendingCount: number;
+  newRequestCount?: number;
+  searchMaxLength?: number;
+}) {
+  const pathname = usePathname();
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const counts: AdminCounts = {
+    pendingOrders: pendingCount,
+    newRequests: newRequestCount,
+  };
+
+  return (
+    <>
+      <aside
+        aria-label="Sidebar"
+        className="admin-sidebar border-border bg-card scrollbar-brand fixed inset-y-0 left-0 z-30 hidden w-[var(--admin-sidebar-width)] overflow-x-hidden overflow-y-auto border-r transition-[width] duration-200 motion-reduce:transition-none lg:block"
+      >
+        <AdminSidebarNav
+          collapsed={collapsed}
+          counts={counts}
+          onToggleCollapsed={toggleCollapsed}
+        />
+      </aside>
+      <header className="border-border/80 bg-card/95 supports-[backdrop-filter]:bg-card/85 sticky top-0 z-20 border-b backdrop-blur">
+        <div className="relative flex min-h-16 items-center justify-between gap-2 px-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="lg:hidden">
+              <Sheet onOpenChange={setDrawerOpen} open={drawerOpen}>
+                <SheetTrigger
+                  render={
+                    <Button
+                      aria-label="Open admin navigation"
+                      size="icon"
+                      variant="outline"
+                    />
+                  }
                 >
-                  {title}
-                </span>
-              </>
-            )}
-          </nav>
+                  <Menu aria-hidden="true" />
+                  {pendingCount + newRequestCount > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="bg-gold absolute top-1 right-1 size-2 rounded-full"
+                    />
+                  )}
+                </SheetTrigger>
+                <SheetContent className="w-[min(86vw,20rem)] p-0" side="left">
+                  <SheetHeader className="sr-only">
+                    <SheetTitle>Admin navigation</SheetTitle>
+                  </SheetHeader>
+                  <div className="admin-drawer scrollbar-brand min-h-0 flex-1 overflow-y-auto">
+                    <AdminSidebarNav
+                      counts={counts}
+                      mobile
+                      onNavigate={() => setDrawerOpen(false)}
+                    />
+                  </div>
+                </SheetContent>
+              </Sheet>
+            </div>
+            <AdminBreadcrumbs pathname={pathname} />
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            <HeaderOrderSearch maxLength={searchMaxLength} />
+            <Link
+              aria-label="New product"
+              className={buttonVariants({
+                className: "hidden h-10 sm:inline-flex",
+                size: "sm",
+              })}
+              href="/admin/products/new"
+            >
+              <Plus aria-hidden="true" data-icon="inline-start" />
+              New product
+            </Link>
+            <Link
+              aria-label="New product"
+              className={cn(iconButtonClass, "sm:hidden")}
+              href="/admin/products/new"
+            >
+              <Plus aria-hidden="true" className="size-5" />
+            </Link>
+            <NotificationsMenu counts={counts} />
+            <AdminThemeToggle className="size-10" />
+            <AccountMenu />
+          </div>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label="Toggle color theme"
-          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-        >
-          <Sun aria-hidden="true" className="hidden dark:block" />
-          <Moon aria-hidden="true" className="dark:hidden" />
-        </Button>
       </header>
     </>
   );
 }
+
+export { CountBadge };

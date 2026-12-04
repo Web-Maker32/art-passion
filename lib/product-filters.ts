@@ -36,6 +36,17 @@ export const productFilterSchema = z
 
 export type ProductFilters = z.infer<typeof productFilterSchema>;
 
+/** True when the visitor narrowed the list (sorting and paging do not count). */
+export function hasNarrowingFilters(filters: ProductFilters): boolean {
+  return Boolean(
+    filters.category ||
+      filters.type ||
+      filters.minPrice !== undefined ||
+      filters.maxPrice !== undefined ||
+      filters.inStock,
+  );
+}
+
 export type SearchParamsRecord = Record<
   string,
   string | string[] | undefined

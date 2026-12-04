@@ -3,6 +3,8 @@ import { calculateShippingFee } from "@/lib/shipping";
 import { formatPrice } from "@/lib/format";
 import {
   deliveryInfoLine,
+  EASYPAISA_MISSING_MESSAGE,
+  hasEasypaisaDetails,
   isOwnerTodo,
   siteConfig,
 } from "@/lib/site-config";
@@ -54,5 +56,29 @@ describe("siteConfig owner placeholders", () => {
     for (const value of ownerSupplied) {
       expect(value.trim().length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("hasEasypaisaDetails", () => {
+  it("is true only when both the account name and number are set", () => {
+    const name = "Art Passion";
+    const number = "03001234567";
+    const todo = "TODO(owner): add the Easypaisa mobile number";
+    expect(
+      hasEasypaisaDetails({ easypaisaAccountName: name, easypaisaNumber: number }),
+    ).toBe(true);
+    expect(
+      hasEasypaisaDetails({ easypaisaAccountName: name, easypaisaNumber: todo }),
+    ).toBe(false);
+    expect(
+      hasEasypaisaDetails({ easypaisaAccountName: todo, easypaisaNumber: number }),
+    ).toBe(false);
+  });
+
+  it("gives customers a safe instruction instead of placeholder text", () => {
+    expect(EASYPAISA_MISSING_MESSAGE).toBe(
+      "Please message us for payment details before sending money.",
+    );
+    expect(EASYPAISA_MISSING_MESSAGE).not.toContain("TODO");
   });
 });

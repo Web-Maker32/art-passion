@@ -5,15 +5,27 @@ import { prisma } from "@/lib/db";
 import type { CheckoutFormData } from "@/lib/checkout-schema";
 import { generateOrderAccessToken } from "@/lib/crypto";
 import { calculateShippingFee } from "@/lib/shipping";
+import { siteConfig } from "@/lib/site-config";
 
 type PricedLine = {
   unitPrice: number;
   quantity: number;
 };
 
-export function calculateOrderTotals(lines: readonly PricedLine[]) {
+/**
+ * Order totals in whole rupees. Free delivery is judged on the product
+ * subtotal only, so gift wrapping never tips an order into free delivery.
+ * The gift wrap fee is applied once per order when chosen.
+ */
+export function calculateOrderTotals(
+  lines: readonly PricedLine[],
+  { giftWrap = false, giftWrapFee = 0 }: { giftWrap?: boolean; giftWrapFee?: number } = {},
+) {
   if (lines.length === 0) {
     throw new RangeError("An order must contain at least one item.");
+  }
+  if (!Number.isSafeInteger(giftWrapFee) || giftWrapFee < 0) {
+    throw new RangeError("The gift wrap fee must be a whole number of rupees.");
   }
 
   const subtotal = lines.reduce(
@@ -21,7 +33,13 @@ export function calculateOrderTotals(lines: readonly PricedLine[]) {
     0,
   );
   const shipping = calculateShippingFee(subtotal);
-  return { subtotal, shipping, total: subtotal + shipping };
+  const wrapFee = giftWrap ? giftWrapFee : 0;
+  return {
+    subtotal,
+    shipping,
+    giftWrapFee: wrapFee,
+    total: subtotal + shipping + wrapFee,
+  };
 }
 
 export type OrderCreationResult =
@@ -147,6 +165,7 @@ export async function createOrderFromCart(
           unitPrice: item.variant.price,
           quantity: item.quantity,
         })),
+        { giftWrap: data.giftWrap, giftWrapFee: siteConfig.giftWrapFee },
       );
       const orderNumber = await nextOrderNumber(transaction, getOrderYear());
 
@@ -176,6 +195,8 @@ export async function createOrderFromCart(
           subtotal: totals.subtotal,
           shipping: totals.shipping,
           total: totals.total,
+          giftWrap: data.giftWrap,
+          giftWrapFee: totals.giftWrapFee,
           customerName: data.fullName,
           customerEmail: data.email || null,
           customerPhone: data.mobileNumber,

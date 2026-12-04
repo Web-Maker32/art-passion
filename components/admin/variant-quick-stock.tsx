@@ -15,10 +15,13 @@ const stockInputClass =
 export function VariantQuickStock({
   variantId,
   variantLabel,
+  productTitle,
   stock,
 }: {
   variantId: string;
   variantLabel: string;
+  /** Names the product too, so each stock field on a list is distinct. */
+  productTitle?: string;
   stock: number;
 }) {
   const [loadedStock, setLoadedStock] = useState(stock);
@@ -64,7 +67,11 @@ export function VariantQuickStock({
   return (
     <span className="inline-flex items-center gap-1.5">
       <input
-        aria-label={`Stock for ${variantLabel}`}
+        aria-label={
+          productTitle
+            ? `Stock for ${productTitle}, ${variantLabel}`
+            : `Stock for ${variantLabel}`
+        }
         className={stockInputClass}
         disabled={isPending}
         inputMode="numeric"

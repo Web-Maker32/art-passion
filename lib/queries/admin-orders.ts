@@ -137,16 +137,14 @@ const listSelect = {
 
 type ListOrderRow = Prisma.OrderGetPayload<{ select: typeof listSelect }>;
 
-/** Resolve one product thumbnail per shown item via a single batched read. */
-async function withItemThumbnails(
-  rows: ListOrderRow[],
-): Promise<AdminOrderListRow[]> {
+export type OrderItemThumbnail = { url: string; alt: string } | null;
+
+/** The first product image for each variant id, in one batched read. */
+async function thumbnailsByVariantId(
+  ids: Array<string | null>,
+): Promise<Map<string, OrderItemThumbnail>> {
   const variantIds = [
-    ...new Set(
-      rows
-        .flatMap((row) => row.items.slice(0, 3).map((item) => item.variantId))
-        .filter((id): id is string => Boolean(id)),
-    ),
+    ...new Set(ids.filter((id): id is string => Boolean(id))),
   ];
   const variantRows =
     variantIds.length > 0
@@ -166,8 +164,17 @@ async function withItemThumbnails(
           },
         })
       : [];
-  const imageByVariantId = new Map<string, { url: string; alt: string } | null>(
+  return new Map<string, OrderItemThumbnail>(
     variantRows.map((variant) => [variant.id, variant.product.images[0] ?? null]),
+  );
+}
+
+/** Resolve one product thumbnail per shown item via a single batched read. */
+async function withItemThumbnails(
+  rows: ListOrderRow[],
+): Promise<AdminOrderListRow[]> {
+  const imageByVariantId = await thumbnailsByVariantId(
+    rows.flatMap((row) => row.items.slice(0, 3).map((item) => item.variantId)),
   );
 
   return rows.map((row) => {
@@ -363,6 +370,8 @@ export const adminOrderDetailSelect = {
   subtotal: true,
   shipping: true,
   total: true,
+  giftWrap: true,
+  giftWrapFee: true,
   customerName: true,
   customerEmail: true,
   customerPhone: true,
@@ -387,6 +396,7 @@ export const adminOrderDetailSelect = {
       quantity: true,
       leadTimeDays: true,
       madeToOrder: true,
+      variantId: true,
     },
   },
   events: {
@@ -402,17 +412,34 @@ export const adminOrderDetailSelect = {
   },
 } satisfies Prisma.OrderSelect;
 
-export type AdminOrderDetail = Prisma.OrderGetPayload<{
+type AdminOrderDetailRow = Prisma.OrderGetPayload<{
   select: typeof adminOrderDetailSelect;
 }>;
+
+export type AdminOrderDetail = Omit<AdminOrderDetailRow, "items"> & {
+  items: Array<
+    AdminOrderDetailRow["items"][number] & { thumbnail: OrderItemThumbnail }
+  >;
+};
 
 export async function getAdminOrder(
   orderNumber: string,
 ): Promise<AdminOrderDetail | null> {
-  return prisma.order.findUnique({
+  const order = await prisma.order.findUnique({
     where: { orderNumber },
     select: adminOrderDetailSelect,
   });
+  if (!order) return null;
+  const images = await thumbnailsByVariantId(
+    order.items.map((item) => item.variantId),
+  );
+  return {
+    ...order,
+    items: order.items.map((item) => ({
+      ...item,
+      thumbnail: item.variantId ? (images.get(item.variantId) ?? null) : null,
+    })),
+  };
 }
 
 export type AdminDashboardStats = {

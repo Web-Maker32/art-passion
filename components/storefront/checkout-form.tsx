@@ -16,6 +16,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { processCheckout } from "@/actions/checkout";
+import { formatPrice } from "@/lib/format";
+import { useGiftWrap } from "@/components/storefront/checkout-gift-wrap";
 import { ContactHelp } from "@/components/storefront/contact-help";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -28,7 +30,7 @@ import {
 
 type FormField = Exclude<
   keyof CheckoutFormInput,
-  "termsAccepted" | "honeypot" | "idempotencyKey"
+  "termsAccepted" | "honeypot" | "idempotencyKey" | "giftWrap"
 >;
 
 type FieldConfig = {
@@ -101,15 +103,20 @@ export function CheckoutForm({
   whatsappHref,
   whatsappNumber,
   contactEmail,
+  giftWrapFee: giftWrapFeeProp,
   navigate = (url) => window.location.replace(url),
 }: {
   idempotencyKey: string;
   whatsappHref: string | null;
   whatsappNumber?: string;
   contactEmail?: string;
+  /** Whole rupees, from GIFT_WRAP_FEE on the server. */
+  giftWrapFee: number;
   navigate?: (url: string) => void;
 }) {
   const [isPending, startTransition] = useTransition();
+  const giftWrapState = useGiftWrap();
+  const giftWrapFee = giftWrapState?.fee ?? giftWrapFeeProp;
   const {
     register,
     control,
@@ -127,6 +134,7 @@ export function CheckoutForm({
       city: "",
       province: "",
       postalCode: "",
+      giftWrap: false,
       giftNote: "",
       orderNotes: "",
       termsAccepted: false,
@@ -249,7 +257,7 @@ export function CheckoutForm({
   }
 
   return (
-    <form className="space-y-5" noValidate onSubmit={submit}>
+    <form className="space-y-5" method="post" noValidate onSubmit={submit}>
       <input type="hidden" {...register("idempotencyKey")} />
       <div
         aria-hidden="true"
@@ -289,15 +297,38 @@ export function CheckoutForm({
       <FormSection
         icon={NotebookPen}
         id="notes-heading"
-        title="Notes (optional)"
+        title="Gift options and notes (optional)"
       >
+        <Controller
+          control={control}
+          name="giftWrap"
+          render={({ field }) => (
+            <div className="mb-4 flex items-start gap-3">
+              <Checkbox
+                checked={field.value === true}
+                id="giftWrap"
+                name={field.name}
+                onBlur={field.onBlur}
+                onCheckedChange={(checked) => {
+                  const value = checked === true;
+                  field.onChange(value);
+                  giftWrapState?.setGiftWrap(value);
+                }}
+                ref={field.ref}
+              />
+              <label className="text-sm leading-6" htmlFor="giftWrap">
+                Gift wrapping ({formatPrice(giftWrapFee)})
+              </label>
+            </div>
+          )}
+        />
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label
               className="mb-1.5 block text-sm font-medium"
               htmlFor="giftNote"
             >
-              Gift note
+              Gift message
             </label>
             <textarea
               className="border-input dark:bg-input/30 min-h-20 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-base transition-colors outline-none"
@@ -419,9 +450,9 @@ export function CheckoutForm({
                 and{" "}
                 <Link
                   className="text-brand dark:text-gold-light underline underline-offset-4"
-                  href="/returns"
+                  href="/shipping-and-returns"
                 >
-                  Returns policy
+                  Exchange policy
                 </Link>
                 .
               </label>
