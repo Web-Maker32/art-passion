@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { PageSection, PageShell } from "@/components/content/PageShell";
-import { legalLastUpdated, policyText } from "@/lib/content/legal";
+import { PolicyPage, type PolicyPageSection } from "@/components/content/policy-page";
+import { policyText } from "@/lib/content/legal";
 import { contentMetadata } from "@/lib/content/metadata";
 import { deliveryInfoLine, siteConfig } from "@/lib/site-config";
 
@@ -11,22 +11,26 @@ export const metadata = contentMetadata({
   path: "/terms",
 });
 
-export default function TermsPage() {
-  return (
-    <PageShell
-      intro="These terms explain the basics of browsing and ordering from the shop."
-      lastUpdated={legalLastUpdated}
-      title="Terms"
-    >
-      <PageSection heading="About these terms">
-        <p>
-          By placing an order with {siteConfig.storeName} you agree to the points
-          below. If anything is unclear, please ask before ordering rather than
-          after.
-        </p>
-      </PageSection>
+const inlineLink =
+  "text-brand dark:text-gold-light font-medium underline underline-offset-4";
 
-      <PageSection heading="Products and handmade variations">
+const sections: PolicyPageSection[] = [
+  {
+    id: "about-these-terms",
+    heading: "About these terms",
+    content: (
+      <p>
+        By placing an order with {siteConfig.storeName} you agree to the points
+        below. If anything is unclear, please ask before ordering rather than
+        after.
+      </p>
+    ),
+  },
+  {
+    id: "handmade-variations",
+    heading: "Products and handmade variations",
+    content: (
+      <>
         <p>
           Every piece is made by hand, in small batches. Small differences in
           colour, stitching, shape or finish are normal and are not faults. We
@@ -35,21 +39,29 @@ export default function TermsPage() {
         <p>
           Recommended ages and safety notes are shown on each product page.
           Please read them before buying, especially for young children.
+          Orders must be placed by an adult.
         </p>
-      </PageSection>
-
-      <PageSection heading="Prices and payment">
+      </>
+    ),
+  },
+  {
+    id: "prices-and-payment",
+    heading: "Prices and payment",
+    content: (
+      <>
         <p>
           All prices are in Pakistani rupees, and the total is shown before you
           place an order. Online orders are paid by Easypaisa wallet transfer.
         </p>
-        <p>
-          Cash on delivery is not a checkout option. It can only be arranged in
-          advance by messaging us on WhatsApp.
-        </p>
-      </PageSection>
-
-      <PageSection heading="Placing an order">
+        <p>{policyText.cashOnDelivery}</p>
+      </>
+    ),
+  },
+  {
+    id: "placing-an-order",
+    heading: "Placing an order",
+    content: (
+      <>
         <p>
           An order is accepted once it has been placed at checkout and the
           payment has been confirmed.
@@ -59,60 +71,90 @@ export default function TermsPage() {
           Please check your delivery details before submitting the order. If you
           spot a mistake, message us with the order number as soon as possible.
         </p>
-      </PageSection>
-
-      <PageSection heading="Delivery">
+      </>
+    ),
+  },
+  {
+    id: "delivery",
+    heading: "Delivery",
+    content: (
+      <>
         <p>{deliveryInfoLine}.</p>
         <p>{policyText.dispatch()}</p>
+        <p>{policyText.outsidePakistan}</p>
         <p>
           Full details are on the{" "}
-          <Link
-            className="text-brand dark:text-gold-light font-medium underline underline-offset-4"
-            href="/shipping-and-returns"
-          >
+          <Link className={inlineLink} href="/shipping-and-returns">
             shipping and exchanges page
           </Link>
           .
         </p>
-      </PageSection>
-
-      <PageSection heading="Exchanges">
+      </>
+    ),
+  },
+  {
+    id: "exchanges",
+    heading: "Exchanges",
+    content: (
+      <>
         <p>{policyText.exchanges}</p>
         <p>{policyText.wrongItem}</p>
-      </PageSection>
+      </>
+    ),
+  },
+  {
+    id: "custom-items",
+    heading: "Custom and personalised items",
+    content: <p>{policyText.customItems}</p>,
+  },
+  {
+    id: "refunds",
+    heading: "Refunds",
+    content: <p>{policyText.refunds}</p>,
+  },
+  {
+    id: "designs-and-photographs",
+    heading: "Designs and photographs",
+    content: (
+      <p>
+        The designs, product photographs and wording on this site belong to{" "}
+        {siteConfig.storeName}. Please do not copy them for resale or use them
+        as your own without asking first.
+      </p>
+    ),
+  },
+  {
+    id: "questions",
+    heading: "Questions",
+    content: (
+      <p>
+        If a term here does not match what you were told, please{" "}
+        <Link className={inlineLink} href="/contact">
+          contact us
+        </Link>{" "}
+        and we will sort it out.
+      </p>
+    ),
+  },
+  {
+    id: "changes",
+    heading: "Changes to these terms",
+    content: (
+      <p>
+        These terms may be updated as the shop changes. The date at the top of
+        the page shows when they were last reviewed.
+      </p>
+    ),
+  },
+];
 
-      <PageSection heading="Custom and personalised items">
-        <p>{policyText.customItems}</p>
-      </PageSection>
-
-      <PageSection heading="Refunds">
-        <p>{policyText.refunds}</p>
-      </PageSection>
-
-      <PageSection heading="Designs and photographs">
-        <p>
-          The designs, product photographs and wording on this site belong to{" "}
-          {siteConfig.storeName}. Please do not copy them for resale or use them
-          as your own without asking first.
-        </p>
-      </PageSection>
-
-      <PageSection heading="Questions">
-        <p>
-          If a term here does not match what you were told, please{" "}
-          <Link className="text-brand dark:text-gold-light font-medium underline underline-offset-4" href="/contact">
-            contact us
-          </Link>{" "}
-          and we will sort it out.
-        </p>
-      </PageSection>
-
-      <PageSection heading="Changes to these terms">
-        <p>
-          These terms may be updated as the shop changes. The date at the top of
-          the page shows when they were last reviewed.
-        </p>
-      </PageSection>
-    </PageShell>
+export default function TermsPage() {
+  return (
+    <PolicyPage
+      intro="These terms explain the basics of browsing and ordering from the shop."
+      sections={sections}
+      title="Terms"
+      whatsappMessage="Hello Art Passion! I have a question about your terms."
+    />
   );
 }

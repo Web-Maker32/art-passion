@@ -207,8 +207,8 @@ describe("buildLaunchChecklist", () => {
     expect(byId.get("easypaisa")?.done).toBe(false);
     // FAQ and policy copy no longer carry TODO(owner) markers.
     expect(byId.get("content")?.done).toBe(true);
-    // The owner has not yet approved the policy text.
-    expect(byId.get("legal-review")?.done).toBe(false);
+    // The owner approved the final policy text on 8 December 2026.
+    expect(byId.get("legal-review")?.done).toBe(true);
     expect(byId.get("samples")?.done).toBe(false);
 
     expect(

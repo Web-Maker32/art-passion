@@ -9,6 +9,7 @@ export function PageShell({
   title,
   intro,
   lastUpdated,
+  lastUpdatedIso,
   wide = false,
   children,
 }: {
@@ -16,6 +17,8 @@ export function PageShell({
   title: string;
   intro?: string;
   lastUpdated?: string;
+  /** Machine-readable form of lastUpdated, e.g. 2026-12-08. */
+  lastUpdatedIso?: string;
   wide?: boolean;
   children: ReactNode;
 }) {
@@ -29,13 +32,19 @@ export function PageShell({
       <h1 className="font-heading text-foreground text-h1 mt-3 font-bold text-balance">
         {title}
       </h1>
-      {intro ? (
-        <p className="text-muted-foreground mt-4 text-lg leading-8">{intro}</p>
-      ) : null}
       {lastUpdated ? (
         <p className="text-muted-foreground mt-3 text-sm">
-          Last updated: {lastUpdated}
+          Last updated:{" "}
+          <time
+            className="text-foreground font-medium"
+            dateTime={lastUpdatedIso}
+          >
+            {lastUpdated}
+          </time>
         </p>
+      ) : null}
+      {intro ? (
+        <p className="text-muted-foreground mt-4 text-lg leading-8">{intro}</p>
       ) : null}
       <div
         aria-hidden="true"
@@ -55,11 +64,12 @@ export function PageSection({
   children: ReactNode;
   id?: string;
 }) {
+  const headingId = id ? `${id}-heading` : undefined;
   return (
-    <section aria-labelledby={id} className="scroll-mt-28" id={id}>
+    <section aria-labelledby={headingId} className="scroll-mt-28" id={id}>
       <h2
-        className="font-heading text-foreground text-h3 font-semibold"
-        id={id}
+        className="font-heading text-foreground text-h3 font-semibold text-balance"
+        id={headingId}
       >
         {heading}
       </h2>

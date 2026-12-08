@@ -10,7 +10,18 @@ vi.mock("@/lib/db", () => ({ prisma: {} }));
 vi.mock("@/lib/queries/admin-products", () => ({}));
 
 import { contactDetails, faqItems } from "@/lib/content/faq";
-import { ownerApprovedPolicyText, policyText } from "@/lib/content/legal";
+import {
+  exchangePolicySections,
+  exchangesIntro,
+  legalLastUpdated,
+  ownerApprovedPolicyText,
+  plainPolicyText,
+  policyContactText,
+  policyText,
+  privacyPolicyIntro,
+  privacyPolicySections,
+  type PolicySection,
+} from "@/lib/content/legal";
 import { formatPrice } from "@/lib/format";
 import { buildLaunchChecklist } from "@/lib/queries/admin-dashboard";
 import { siteConfig } from "@/lib/site-config";
@@ -29,6 +40,21 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
+function sectionText(sections: PolicySection[]): string {
+  return sections
+    .flatMap((section) => [
+      section.heading,
+      ...section.blocks.flatMap((block) =>
+        block.type === "list" ? block.items : [block.text],
+      ),
+    ])
+    .map(plainPolicyText)
+    .join("\n");
+}
+
+const privacyText = sectionText(privacyPolicySections());
+const exchangeText = sectionText(exchangePolicySections);
+
 const allPolicyText = [
   policyText.dispatch(),
   ...Object.values(policyText).flatMap((v) =>
@@ -38,15 +64,82 @@ const allPolicyText = [
   contactDetails.responseTime,
 ].join("\n");
 
+describe("owner's final policy document (8 December 2026)", () => {
+  it("is approved and dated today", () => {
+    expect(ownerApprovedPolicyText).toBe(true);
+    expect(legalLastUpdated).toBe("8 December 2026");
+  });
+
+  it("uses the privacy policy headings in order", () => {
+    expect(privacyPolicySections().map((s) => s.heading)).toEqual([
+      "Who we are",
+      "What we collect",
+      "Why we use it",
+      "Who we share it with",
+      "Cookies",
+      "How long we keep it",
+      "Your choices",
+      "Children",
+      "Changes to this policy",
+    ]);
+    expect(privacyPolicyIntro).toBe(
+      "This policy explains what information Art Passion collects when you shop with us, why we need it, who sees it and how long we keep it.",
+    );
+  });
+
+  it("uses the exchanges and refunds headings in order", () => {
+    expect(exchangePolicySections.map((s) => s.heading)).toEqual([
+      "Exchanges",
+      "Wrong items",
+      "Custom orders",
+      "Items that become unavailable",
+      "Refunds",
+      "Gift wrapping",
+      "Cash on delivery",
+      "Orders from outside Pakistan",
+    ]);
+    expect(exchangesIntro).toBe(
+      "Every Art Passion item is made by hand and checked by hand before it is packed. Before we send your order, we send you a photo of your item on WhatsApp or by email. We do not accept returns. We only exchange items, within 7 days of delivery, and we always put right our own mistakes.",
+    );
+  });
+
+  it("keeps the document's key sentences word for word", () => {
+    for (const sentence of [
+      "We never ask for card details, and we never ask for your Easypaisa PIN, password or one-time code. Never share these with anyone.",
+      "your name, phone number and address go to our courier, PostEx, so they can deliver your parcel.",
+      "Some of them keep data on servers outside Pakistan.",
+      "Orders: 6 months, for accounts and tax.",
+      "Custom requests we do not accept, and their photos: up to 12 months. We delete them, photos included, whenever you ask.",
+      "We do not send advertising or newsletters unless you ask us to.",
+      "If this policy changes, we update the date at the top of this page.",
+    ]) {
+      expect(privacyText).toContain(sentence);
+    }
+    for (const sentence of [
+      "The item must be unused and in its original packing.",
+      "Message us before you send anything back. Parcels sent without contacting us first may not be accepted.",
+      "You can cancel a custom order before work starts, and your advance is refunded in full.",
+      "Because everything is handmade, small differences in colour, stitching, shape or finish are normal. They are not faults.",
+      "Delivery charges are not refunded once an order has been sent. Gift wrapping charges are refunded.",
+    ]) {
+      expect(exchangeText).toContain(sentence);
+    }
+  });
+
+  it("hides contact details that are still owner TODOs", () => {
+    // vitest.setup.ts leaves the email and city unset.
+    expect(privacyText).not.toContain("TODO");
+    expect(policyContactText()).not.toContain("TODO");
+    expect(policyContactText()).toMatch(/We reply within 2 working days\.$/);
+  });
+});
+
 describe("policy wording", () => {
   it("states the 12-month limit for unaccepted custom requests and their photos", () => {
     expect(policyText.records).toContain(
-      "We keep unaccepted custom requests and their photos for up to 12 months, and we delete them on request.",
+      "Custom requests we do not accept, and their photos: up to 12 months. We delete them, photos included, whenever you ask.",
     );
     expect(policyText.records).not.toMatch(/unless they are still needed/);
-    expect(read("app/(info)/privacy-policy/page.tsx")).toContain(
-      "{policyText.records}",
-    );
   });
 
   it("says where tracking is shown and that WhatsApp is optional", () => {
@@ -59,8 +152,8 @@ describe("policy wording", () => {
       "app/(info)/terms/page.tsx",
     ]) {
       expect(read(page)).toContain("{policyText.dispatch()}");
-      expect(read(page)).toContain("{policyText.refunds}");
     }
+    expect(read("app/(info)/terms/page.tsx")).toContain("{policyText.refunds}");
     const delivery = faqItems.find((item) => item.answer === policyText.dispatch());
     expect(delivery).toBeDefined();
   });
@@ -69,7 +162,7 @@ describe("policy wording", () => {
     expect(policyText.exchanges).toMatch(/^We do not accept returns\./);
     expect(policyText.exchanges).toContain("within 7 days of delivery");
     expect(policyText.exchanges).toContain(
-      "The customer pays delivery for an exchange.",
+      "If you choose to exchange an item, you pay the delivery.",
     );
   });
 
@@ -86,17 +179,19 @@ describe("policy wording", () => {
 
   it("states the confirmed refund rule and nothing wider", () => {
     expect(policyText.refunds).toBe(
-      "If we ask for an advance payment on a custom order, it is refundable only if the order is cancelled before work starts. Refunds are sent by Easypaisa within 7 days.",
+      "Refunds apply only to an advance for a custom order cancelled before work starts and to gift wrapping charges. We send refunds to your Easypaisa account within 7 days. Please tell us the Easypaisa number and account name the refund should go to. Delivery charges are not refunded once an order has been sent. Gift wrapping charges are refunded.",
     );
+    // Only the refund, custom-order and unavailable-item rules talk about refunds.
     const withoutRefundRules = allPolicyText
       .replaceAll(policyText.refunds, "")
+      .replaceAll(policyText.customItems, "")
       .replaceAll(policyText.unavailableItems, "");
     expect(withoutRefundRules).not.toMatch(/refund/i);
   });
 
   it("offers a replacement and no refund for unavailable items", () => {
     expect(policyText.unavailableItems).toBe(
-      "If an item becomes unavailable, we will contact you to agree on a replacement. We do not offer refunds for unavailable items.",
+      "If an item you ordered becomes unavailable, we will contact you to agree on a replacement. We do not give refunds for unavailable items.",
     );
     const terms = read("app/(info)/terms/page.tsx");
     expect(terms).toContain("{policyText.unavailableItems}");
@@ -109,7 +204,7 @@ describe("policy wording", () => {
 
   it("has the shop pay both ways for a wrong item, within 7 days", () => {
     expect(policyText.wrongItem).toBe(
-      "If we send the wrong item, contact us within 7 days of delivery with your order number. We will exchange it and pay delivery both ways.",
+      "If we send the wrong item, message us within 7 days of delivery with your order number. We will exchange it and pay delivery both ways.",
     );
     const faq = faqItems.find(
       (item) => item.question === "Can I exchange an item?",
@@ -119,14 +214,37 @@ describe("policy wording", () => {
 
   it("prices gift wrapping per order from the checkout setting", () => {
     expect(policyText.giftWrapping).toBe(
-      `Gift wrapping costs ${formatPrice(siteConfig.giftWrapFee)} per order. Choose it at checkout.`,
+      `Gift wrapping costs ${formatPrice(siteConfig.giftWrapFee)} per order. Choose it at checkout, or on the custom order form, where it is added to the price we agree.`,
     );
     expect(siteConfig.giftWrapFee).toBe(100);
-    expect(allPolicyText).not.toMatch(
+    // Gift wrapping is chosen at checkout, not arranged by message.
+    expect(policyText.giftWrapping).not.toMatch(
       /message us on WhatsApp before ordering|not a checkout option/i,
     );
     const faq = faqItems.find((item) => /gift wrapping/i.test(item.question));
     expect(faq?.answer).toBe(policyText.giftWrapping);
+  });
+
+  it("keeps the rules carried over from the 7 December draft", () => {
+    expect(policyText.exchanges).toContain(
+      "Personalised custom items cannot be exchanged, unless we sent the wrong item.",
+    );
+    expect(policyText.exchanges).toContain("unused and in its original packing");
+    expect(policyText.customItems).toContain(
+      "Once work has started, the order cannot be cancelled or refunded.",
+    );
+    expect(policyText.dispatch()).toContain(
+      "Before we send your order, we send you a photo of your item on WhatsApp or by email.",
+    );
+    expect(policyText.cashOnDelivery).toBe(
+      "Cash on delivery is not a checkout option. To arrange it, contact us on WhatsApp or by email before you order.",
+    );
+    const terms = read("app/(info)/terms/page.tsx");
+    expect(terms).toContain("{policyText.cashOnDelivery}");
+    expect(terms).toContain("{policyText.outsidePakistan}");
+    expect(exchangeText).toContain(policyText.outsidePakistan);
+    expect(exchangeText).toContain(policyText.cashOnDelivery);
+    expect(privacyText).toContain(policyText.children);
   });
 
   it("uses one response time on the FAQ-backed contact page", () => {
@@ -180,9 +298,16 @@ describe("cookie text matches the code", () => {
     expect(read("lib/admin-session.ts")).toMatch(
       /export const adminSessionTtlMs = 1000 \* 60 \* 60 \* 24 \* 3;/,
     );
+    // The shopper-facing policy covers the cart and order cookies and the
+    // theme choice. The admin session cookie and admin menu setting only
+    // touch the owner, so the owner's final text leaves them out.
     expect(policyText.cookies).toContain("Each lasts up to 30 days.");
-    expect(policyText.cookies).toContain("lasts up to 3 days");
-    expect(policyText.cookies).toContain("whether the admin menu is collapsed");
+    expect(policyText.cookies).toContain(
+      "Your browser also remembers whether you chose the light or dark theme.",
+    );
+    expect(policyText.cookies).toContain(
+      "We do not use advertising or tracking cookies.",
+    );
   });
 
   it("names every place the code writes a cookie or local storage", () => {
@@ -210,8 +335,8 @@ describe("cookie text matches the code", () => {
 });
 
 describe("launch blockers stay visible", () => {
-  it("keeps the owner approval of the policy text unticked", () => {
-    expect(ownerApprovedPolicyText).toBe(false);
+  it("ticks the owner approval of the policy text", () => {
+    expect(ownerApprovedPolicyText).toBe(true);
     const review = buildLaunchChecklist(0).find(
       (item) => item.id === "legal-review",
     );
@@ -219,7 +344,7 @@ describe("launch blockers stay visible", () => {
       id: "legal-review",
       label:
         "Owner has read and approved the policy text. This is not legal advice.",
-      done: false,
+      done: true,
     });
   });
 

@@ -50,9 +50,7 @@ function renderForm() {
  * the same input events as typing, once per field instead of once per
  * character, so the test stays well inside its time limit on a busy machine.
  */
-async function fillRequiredFields(
-  user: ReturnType<typeof userEvent.setup>,
-) {
+async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
   const fields: Array<[RegExp, string]> = [
     [/full name/i, "Test Customer"],
     [/mobile number/i, "03001234567"],
@@ -77,6 +75,17 @@ describe("CheckoutForm", () => {
     cleanup();
   });
 
+  it("links the agreement to the terms and exchange policy pages", () => {
+    renderForm();
+    expect(screen.getByRole("link", { name: "Terms" })).toHaveAttribute(
+      "href",
+      "/terms",
+    );
+    expect(
+      screen.getByRole("link", { name: "Exchange policy" }),
+    ).toHaveAttribute("href", "/shipping-and-returns");
+  });
+
   it("submits only once when the button is double-clicked", async () => {
     let resolveCheckout: (value: unknown) => void = () => undefined;
     processCheckout.mockReturnValue(
@@ -85,13 +94,13 @@ describe("CheckoutForm", () => {
       }),
     );
 
-    const user = userEvent.setup();
+    // No timer pauses between typed actions: under a loaded full run the
+    // default pauses pushed this test past the 5s limit.
+    const user = userEvent.setup({ delay: null });
     renderForm();
     await fillRequiredFields(user);
 
-    await user.dblClick(
-      screen.getByRole("button", { name: /place order/i }),
-    );
+    await user.dblClick(screen.getByRole("button", { name: /place order/i }));
 
     expect(processCheckout).toHaveBeenCalledTimes(1);
     // The pasted values passed validation and reached the server action.
@@ -120,7 +129,7 @@ describe("CheckoutForm", () => {
         `/order/AP-2026-0001?token=${rawToken}`,
       ),
     );
-  });
+  }, 15_000);
 
   it("redirects to the plain order URL for a duplicate submission", async () => {
     processCheckout.mockResolvedValue({
@@ -195,7 +204,9 @@ describe("gift wrapping at checkout", () => {
     renderWithSummary();
     const box = screen.getByRole("checkbox", { name: GIFT_WRAP_LABEL });
     expect(box).not.toBeChecked();
-    expect(screen.getByTestId("summary")).not.toHaveTextContent("Gift wrapping");
+    expect(screen.getByTestId("summary")).not.toHaveTextContent(
+      "Gift wrapping",
+    );
     expect(screen.getByTestId("summary")).toHaveTextContent("Rs 3,350");
   });
 
@@ -205,12 +216,16 @@ describe("gift wrapping at checkout", () => {
     const box = screen.getByRole("checkbox", { name: GIFT_WRAP_LABEL });
 
     await user.click(box);
-    expect(screen.getByTestId("summary")).toHaveTextContent("Gift wrappingRs 100");
+    expect(screen.getByTestId("summary")).toHaveTextContent(
+      "Gift wrappingRs 100",
+    );
     expect(screen.getByTestId("summary")).toHaveTextContent("TotalRs 3,450");
     expect(screen.getByTestId("heading-total")).toHaveTextContent("Rs 3,450");
 
     await user.click(box);
-    expect(screen.getByTestId("summary")).not.toHaveTextContent("Gift wrapping");
+    expect(screen.getByTestId("summary")).not.toHaveTextContent(
+      "Gift wrapping",
+    );
     expect(screen.getByTestId("heading-total")).toHaveTextContent("Rs 3,350");
   });
 
@@ -227,11 +242,16 @@ describe("gift wrapping at checkout", () => {
     const sent = processCheckout.mock.calls[0]?.[0] as Record<string, unknown>;
     expect(sent.giftWrap).toBe(true);
     expect(sent.giftNote).toBe("Happy birthday!");
-    expect(Object.keys(sent).some((key) => /fee|total|price/i.test(key))).toBe(false);
+    expect(Object.keys(sent).some((key) => /fee|total|price/i.test(key))).toBe(
+      false,
+    );
   });
 
   it("limits the gift message to 200 characters", () => {
     renderWithSummary();
-    expect(screen.getByLabelText("Gift message")).toHaveAttribute("maxLength", "200");
+    expect(screen.getByLabelText("Gift message")).toHaveAttribute(
+      "maxLength",
+      "200",
+    );
   });
 });
