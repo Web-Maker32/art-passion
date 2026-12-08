@@ -33,3 +33,24 @@ describe("owner custom request email", () => {
     expect(message.text).toContain("Photos chosen: 0");
   });
 });
+
+describe("gift wrapping in the owner email", () => {
+  it("says when gift wrapping was asked for and includes the message", () => {
+    const message = buildOwnerCustomRequestEmail(
+      { ...request, giftWrap: true, giftNote: "Love from <Ammi>" },
+      { adminRequestUrl: "https://shop.test/admin/requests/r1" },
+    );
+    expect(message.text).toContain("Gift wrapping: Yes, add it to the quote");
+    expect(message.text).toContain("Gift message: Love from <Ammi>");
+    // HTML is escaped like every other customer field.
+    expect(message.html).toContain("Love from &lt;Ammi&gt;");
+  });
+
+  it("says No and None when nothing was asked for", () => {
+    const message = buildOwnerCustomRequestEmail(request, {
+      adminRequestUrl: "https://shop.test/admin/requests/r1",
+    });
+    expect(message.text).toContain("Gift wrapping: No");
+    expect(message.text).toContain("Gift message: None");
+  });
+});

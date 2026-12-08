@@ -38,6 +38,8 @@ export async function sendOwnerCustomRequestEmail(
         neededBy: true,
         budget: true,
         notes: true,
+        giftWrap: true,
+        giftNote: true,
       },
     });
     if (!request) {

@@ -21,6 +21,8 @@ export type CustomRequestCardRow = {
   quantity: number;
   neededBy: Date | null;
   ownerNotifiedAt: Date | null;
+  /** Optional so older callers and tests keep working; false when absent. */
+  giftWrap?: boolean;
   _count: { images: number };
 };
 
@@ -68,6 +70,7 @@ export function CustomRequestCard({ row }: { row: CustomRequestCardRow }) {
         </div>
         <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
           <RequestStatusBadge status={row.status} />
+          {row.giftWrap && <Chip tone="gold">Gift wrap</Chip>}
           {!row.ownerNotifiedAt && <Chip tone="warning">Email not confirmed</Chip>}
         </span>
       </div>

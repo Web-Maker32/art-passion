@@ -26,7 +26,7 @@ const KEY = "4b0f1a4e-2a71-4a4e-9a35-8f0f6f7f1c11";
 
 function renderForm(whatsappNumber = "03001234567") {
   return render(
-    <CustomOrderForm idempotencyKey={KEY} whatsappNumber={whatsappNumber} />,
+    <CustomOrderForm giftWrapFee={100} idempotencyKey={KEY} whatsappNumber={whatsappNumber} />,
   );
 }
 
@@ -268,9 +268,60 @@ describe("CustomOrderForm", () => {
   });
 
   it("hides the WhatsApp option when no shop number is configured", () => {
-    render(<CustomOrderForm idempotencyKey={KEY} />);
+    render(<CustomOrderForm giftWrapFee={100} idempotencyKey={KEY} />);
     expect(
       screen.queryByRole("button", { name: "Send on WhatsApp" }),
     ).toBeNull();
+  });
+});
+
+describe("gift wrapping on the custom order form", () => {
+  it("offers gift wrapping with the fee and says nothing is charged now", () => {
+    renderForm();
+    const box = screen.getByRole("checkbox", { name: /Gift wrapping \(Rs\s100\)/ });
+    expect(box).not.toBeChecked();
+    expect(box).toHaveAccessibleDescription(
+      "Added to the price we agree with you. Nothing is charged now.",
+    );
+    expect(screen.getByLabelText(/Gift message/)).toHaveAttribute("maxlength", "200");
+  });
+
+  it("sends the gift choice and message with the request", async () => {
+    submitMock.mockResolvedValue({ success: true, reference: "CR-2026-ABCDEF" });
+    renderForm();
+    fill(required);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Gift wrapping/ }));
+    fill({ "Gift message": "Love from Ammi" });
+    fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+
+    expect(await screen.findByText("CR-2026-ABCDEF")).toBeInTheDocument();
+    expect(submitMock.mock.calls[0][0]).toMatchObject({
+      giftWrap: true,
+      giftNote: "Love from Ammi",
+    });
+  });
+
+  it("sends no gift wrapping when the box is left unticked", async () => {
+    submitMock.mockResolvedValue({ success: true, reference: "CR-2026-ABCDEF" });
+    renderForm();
+    fill(required);
+    fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+    await screen.findByText("CR-2026-ABCDEF");
+    expect(submitMock.mock.calls[0][0]).toMatchObject({ giftWrap: false, giftNote: "" });
+  });
+
+  it("includes gift wrapping in the WhatsApp message", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderForm();
+    fill(required);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Gift wrapping/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Send on WhatsApp" }));
+    await waitFor(() => expect(open).toHaveBeenCalled());
+    const message = decodeURIComponent(
+      (open.mock.calls[0][0] as string).split("?text=")[1],
+    );
+    expect(message).toMatch(/Gift wrapping: Yes, please \(Rs\s100\)/);
+    expect(submitMock).not.toHaveBeenCalled();
+    open.mockRestore();
   });
 });

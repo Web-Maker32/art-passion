@@ -3,11 +3,12 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   CircleAlert,
   CircleCheck,
+  Gift,
   MessageCircle,
   ImageIcon,
   Palette,
@@ -21,6 +22,7 @@ import {
   pickPhotos,
   type PickedPhoto,
 } from "@/components/storefront/custom-order-photos";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
   preparePhoto,
@@ -35,6 +37,7 @@ import {
   type CustomRequestFormOutput,
 } from "@/lib/custom-request-schema";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
+import { formatPrice } from "@/lib/format";
 
 type FieldName = Exclude<
   keyof CustomRequestFormInput,
@@ -137,6 +140,8 @@ const whatsappSchema = customRequestFieldsSchema.pick({
   neededBy: true,
   budget: true,
   notes: true,
+  giftWrap: true,
+  giftNote: true,
 });
 
 const fieldClass =
@@ -145,9 +150,12 @@ const fieldClass =
 export function CustomOrderForm({
   idempotencyKey,
   whatsappNumber,
+  giftWrapFee,
 }: {
   idempotencyKey: string;
   whatsappNumber?: string;
+  /** Whole rupees, from GIFT_WRAP_FEE (the same setting checkout uses). */
+  giftWrapFee: number;
 }) {
   const [isPending, startTransition] = useTransition();
   const [reference, setReference] = useState<string | null>(null);
@@ -215,6 +223,7 @@ export function CustomOrderForm({
 
   const {
     register,
+    control,
     handleSubmit,
     setError,
     clearErrors,
@@ -232,6 +241,8 @@ export function CustomOrderForm({
       neededBy: "",
       budget: "",
       notes: "",
+      giftWrap: false,
+      giftNote: "",
       idempotencyKey,
       honeypot: "",
     },
@@ -292,7 +303,7 @@ export function CustomOrderForm({
     }
     const href = buildWhatsAppLink({
       number: whatsappNumber,
-      message: buildCustomRequestWhatsAppMessage(parsed.data),
+      message: buildCustomRequestWhatsAppMessage(parsed.data, { giftWrapFee }),
     });
     if (!href) return;
     // Nothing is sent to our server: the details go straight to WhatsApp.
@@ -456,6 +467,75 @@ export function CustomOrderForm({
       >
         <div className="grid gap-4 sm:grid-cols-2">
           {itemFields.map(renderField)}
+        </div>
+      </FormSection>
+
+      <FormSection
+        icon={Gift}
+        id="custom-gift-heading"
+        title="Gift wrapping (optional)"
+      >
+        <Controller
+          control={control}
+          name="giftWrap"
+          render={({ field }) => (
+            <div className="flex items-start gap-3">
+              <Checkbox
+                aria-describedby="giftWrap-helper"
+                checked={field.value === true}
+                id="giftWrap"
+                name={field.name}
+                onBlur={field.onBlur}
+                onCheckedChange={(checked) => field.onChange(checked === true)}
+                ref={field.ref}
+              />
+              <div>
+                <label className="text-sm leading-6" htmlFor="giftWrap">
+                  Gift wrapping ({formatPrice(giftWrapFee)})
+                </label>
+                <p
+                  className="text-muted-foreground text-xs"
+                  id="giftWrap-helper"
+                >
+                  Added to the price we agree with you. Nothing is charged now.
+                </p>
+              </div>
+            </div>
+          )}
+        />
+        <div className="mt-4">
+          <label
+            className="mb-1.5 block text-sm font-medium"
+            htmlFor="giftNote"
+          >
+            Gift message
+            <span className="text-muted-foreground"> (optional)</span>
+          </label>
+          <textarea
+            className={`${fieldClass} min-h-20 resize-y py-2`}
+            id="giftNote"
+            maxLength={200}
+            {...register("giftNote")}
+            aria-describedby={
+              errors.giftNote ? "giftNote-helper giftNote-error" : "giftNote-helper"
+            }
+            aria-invalid={Boolean(errors.giftNote)}
+          />
+          <p className="text-muted-foreground mt-1.5 text-xs" id="giftNote-helper">
+            Up to 200 characters. We write it on a card with your order.
+          </p>
+          {errors.giftNote?.message && (
+            <p
+              className="text-destructive mt-1.5 flex items-start gap-1.5 text-sm"
+              id="giftNote-error"
+            >
+              <CircleAlert
+                aria-hidden="true"
+                className="mt-0.5 size-3.5 shrink-0"
+              />
+              <span>{errors.giftNote.message}</span>
+            </p>
+          )}
         </div>
       </FormSection>
 

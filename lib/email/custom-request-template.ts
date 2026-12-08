@@ -14,6 +14,8 @@ export type OwnerEmailCustomRequest = {
   neededBy: Date | null;
   budget: number | null;
   notes: string | null;
+  giftWrap?: boolean;
+  giftNote?: string | null;
 };
 
 const dateFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -54,6 +56,8 @@ export function buildOwnerCustomRequestEmail(
     ],
     ["Budget", request.budget === null ? "Not given" : rupees(request.budget)],
     ["Notes", request.notes || "None"],
+    ["Gift wrapping", request.giftWrap ? "Yes, add it to the quote" : "No"],
+    ["Gift message", request.giftNote || "None"],
     // A number only: the photos themselves never travel in an email.
     ["Photos chosen", String(options.photosChosen ?? 0)],
   ];

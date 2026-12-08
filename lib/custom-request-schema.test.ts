@@ -147,3 +147,43 @@ describe("buildCustomRequestWhatsAppMessage", () => {
     expect(message.endsWith("\n\nAttach your photo in WhatsApp before sending.")).toBe(true);
   });
 });
+
+describe("gift wrapping on a custom request", () => {
+  it("is off by default and has no message", () => {
+    const parsed = customRequestSchema.parse(valid);
+    expect(parsed.giftWrap).toBe(false);
+    expect(parsed.giftNote).toBe("");
+  });
+
+  it("accepts gift wrapping with a trimmed message of up to 200 characters", () => {
+    const parsed = customRequestSchema.parse({
+      ...valid,
+      giftWrap: true,
+      giftNote: "  Happy birthday Zara  ",
+    });
+    expect(parsed.giftWrap).toBe(true);
+    expect(parsed.giftNote).toBe("Happy birthday Zara");
+    expect(errorsFor({ giftNote: "x".repeat(200) })).toEqual({});
+    expect(errorsFor({ giftNote: "x".repeat(201) })).toEqual({
+      giftNote: "Gift message must be at most 200 characters.",
+    });
+  });
+
+  it("puts gift wrapping and the message in the WhatsApp text", () => {
+    const data = customRequestSchema.parse({
+      ...valid,
+      giftWrap: true,
+      giftNote: "Love from Ammi",
+    });
+    const message = buildCustomRequestWhatsAppMessage(data, { giftWrapFee: 100 });
+    expect(message).toMatch(/Gift wrapping: Yes, please \(Rs\s100\)/);
+    expect(message).toContain("Gift message: Love from Ammi");
+  });
+
+  it("leaves the gift lines out when not chosen", () => {
+    const message = buildCustomRequestWhatsAppMessage(customRequestSchema.parse(valid), {
+      giftWrapFee: 100,
+    });
+    expect(message).not.toMatch(/Gift/);
+  });
+});

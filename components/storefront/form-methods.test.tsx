@@ -44,7 +44,7 @@ describe("forms with personal data never fall back to GET", () => {
       />,
     ],
     ["admin login", <AdminLoginForm key="a" />],
-    ["custom order", <CustomOrderForm idempotencyKey={KEY} key="o" />],
+    ["custom order", <CustomOrderForm giftWrapFee={100} idempotencyKey={KEY} key="o" />],
   ])("%s form uses POST", (_name, element) => {
     const { container } = render(element);
     const forms = container.querySelectorAll("form");

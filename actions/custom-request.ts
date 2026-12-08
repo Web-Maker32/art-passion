@@ -81,6 +81,8 @@ export async function submitCustomRequest(
       neededBy,
       budget,
       notes,
+      giftWrap,
+      giftNote,
     } = parsed.data;
     const result = await createCustomRequest(
       {
@@ -93,6 +95,8 @@ export async function submitCustomRequest(
         neededBy,
         budget,
         notes,
+        giftWrap,
+        giftNote,
       },
       idempotencyKey,
     );

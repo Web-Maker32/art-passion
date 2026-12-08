@@ -320,3 +320,25 @@ describe("customRequestSearchWhere", () => {
     });
   });
 });
+
+describe("gift wrapping is saved with a custom request", () => {
+  it("stores the choice and the message", async () => {
+    await createCustomRequest(
+      { ...details, giftWrap: true, giftNote: "Love from Ammi" },
+      "key-gift",
+    );
+    expect(db.rows[0]).toMatchObject({ giftWrap: true, giftNote: "Love from Ammi" });
+  });
+
+  it("stores no message as null and gift wrapping as false by default", async () => {
+    await createCustomRequest(details, "key-plain");
+    expect(db.rows[0]).toMatchObject({ giftWrap: false, giftNote: null });
+  });
+
+  it("treats a changed gift choice as a different request, not a duplicate", async () => {
+    await createCustomRequest(details, "key-1");
+    const wrapped = await createCustomRequest({ ...details, giftWrap: true }, "key-2");
+    expect(wrapped.status).toBe("created");
+    expect(db.rows).toHaveLength(2);
+  });
+});

@@ -26,6 +26,7 @@ export default async function CustomOrderPage() {
       wide
     >
       <CustomOrderForm
+        giftWrapFee={siteConfig.giftWrapFee}
         idempotencyKey={idempotencyKey}
         whatsappNumber={siteConfig.whatsappNumber}
       />

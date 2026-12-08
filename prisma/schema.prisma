@@ -237,6 +237,10 @@ model CustomRequest {
   neededBy        DateTime?            @db.Date
   budget          Int?
   notes           String?
+  // Gift wrapping asked for on the custom order form. The fee is added to
+  // the quote agreed with the customer, so no amount is stored here.
+  giftWrap        Boolean              @default(false)
+  giftNote        String?
   ownerNotifiedAt DateTime?
   images          CustomRequestImage[]
 

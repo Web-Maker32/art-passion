@@ -120,6 +120,10 @@ export const customRequestFieldsSchema = z.object({
       return rupees;
     }),
   notes: optionalText(1000, "Notes"),
+  // Gift wrapping: a yes/no and an optional message for the card. The fee
+  // is added to the quote, so nothing here is a price.
+  giftWrap: z.boolean().optional().default(false),
+  giftNote: optionalText(200, "Gift message"),
 });
 
 /** What the server action accepts: the fields plus anti-spam inputs. */
@@ -149,7 +153,10 @@ export function buildCustomRequestWhatsAppMessage(
     | "neededBy"
     | "budget"
     | "notes"
+    | "giftWrap"
+    | "giftNote"
   >,
+  options: { giftWrapFee?: number } = {},
 ): string {
   const lines = [
     "Hello Art Passion! I would like to ask about a custom order.",
@@ -161,6 +168,14 @@ export function buildCustomRequestWhatsAppMessage(
   if (data.neededBy) lines.push(`Needed by: ${data.neededBy}`);
   if (data.budget !== null) lines.push(`Budget: ${formatPrice(data.budget)}`);
   if (data.notes) lines.push(`Notes: ${data.notes}`);
+  if (data.giftWrap) {
+    lines.push(
+      options.giftWrapFee
+        ? `Gift wrapping: Yes, please (${formatPrice(options.giftWrapFee)})`
+        : "Gift wrapping: Yes, please",
+    );
+  }
+  if (data.giftNote) lines.push(`Gift message: ${data.giftNote}`);
   // The message is text only: photos are attached in WhatsApp itself.
   lines.push("", CUSTOM_REQUEST_WHATSAPP_PHOTO_NOTE);
   return lines.join("\n");

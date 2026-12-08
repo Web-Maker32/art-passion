@@ -14,6 +14,8 @@ import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { SectionCard } from "@/components/admin/admin-cards";
 import { Chip } from "@/components/admin/chip";
+import { GiftWrapBlock } from "@/components/admin/gift-wrap-block";
+import { siteConfig } from "@/lib/site-config";
 import { RequestStatusBadge } from "@/components/admin/request-status-badge";
 import {
   CustomRequestStatusControl,
@@ -124,6 +126,13 @@ export default async function AdminRequestDetailPage({
               A request is not an order. No price has been agreed.
             </p>
           </SectionCard>
+
+          <GiftWrapBlock
+            for="request"
+            giftNote={request.giftNote}
+            giftWrap={request.giftWrap}
+            giftWrapFee={siteConfig.giftWrapFee}
+          />
 
           <SectionCard
             title={

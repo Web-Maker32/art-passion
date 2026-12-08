@@ -47,6 +47,8 @@ const comparableFields = {
   neededBy: true,
   budget: true,
   notes: true,
+  giftWrap: true,
+  giftNote: true,
 } as const;
 
 type StoredDetails = {
@@ -58,6 +60,8 @@ type StoredDetails = {
   neededBy: Date | null;
   budget: number | null;
   notes: string | null;
+  giftWrap: boolean;
+  giftNote: string | null;
 };
 
 function toRow(data: CustomRequestData): StoredDetails {
@@ -70,6 +74,8 @@ function toRow(data: CustomRequestData): StoredDetails {
     neededBy: data.neededBy ? new Date(`${data.neededBy}T00:00:00Z`) : null,
     budget: data.budget,
     notes: data.notes || null,
+    giftWrap: data.giftWrap,
+    giftNote: data.giftNote || null,
   };
 }
 
@@ -83,7 +89,9 @@ export function sameDetails(a: StoredDetails, b: StoredDetails): boolean {
     a.coloursSize === b.coloursSize &&
     (a.neededBy?.getTime() ?? null) === (b.neededBy?.getTime() ?? null) &&
     a.budget === b.budget &&
-    a.notes === b.notes
+    a.notes === b.notes &&
+    a.giftWrap === b.giftWrap &&
+    a.giftNote === b.giftNote
   );
 }
 
@@ -197,6 +205,7 @@ const adminListSelect = {
   quantity: true,
   neededBy: true,
   ownerNotifiedAt: true,
+  giftWrap: true,
   customerPhone: true,
   _count: { select: { images: true } },
 } as const;
@@ -318,6 +327,8 @@ export async function getAdminCustomRequest(id: string) {
       neededBy: true,
       budget: true,
       notes: true,
+      giftWrap: true,
+      giftNote: true,
       ownerNotifiedAt: true,
       images: {
         orderBy: { position: "asc" },
