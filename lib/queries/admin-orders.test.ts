@@ -21,6 +21,7 @@ import {
   ACTIVE_ORDER_STATUSES,
   ADMIN_ORDERS_PAGE_SIZE,
   ADMIN_ORDER_SEARCH_MAX_LENGTH,
+  findOrdersWithSamePaymentReference,
   getAdminOrdersSummary,
   listAdminOrders,
   TO_SHIP_STATUSES,
@@ -318,5 +319,38 @@ describe("getAdminOrdersSummary", () => {
       deliveredThisMonth: 0,
       revenueThisMonth: 0,
     });
+  });
+});
+
+describe("findOrdersWithSamePaymentReference", () => {
+  beforeEach(() => {
+    db.order.findMany.mockReset();
+  });
+
+  it("finds other orders with the same transaction ID, excluding this one", async () => {
+    db.order.findMany.mockResolvedValue([{ orderNumber: "AP-2026-0002" }]);
+
+    await expect(
+      findOrdersWithSamePaymentReference(" TEST123456 ", "AP-2026-0001"),
+    ).resolves.toEqual(["AP-2026-0002"]);
+    expect(db.order.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          paymentReference: "TEST123456",
+          orderNumber: { not: "AP-2026-0001" },
+        },
+        select: { orderNumber: true },
+      }),
+    );
+  });
+
+  it("skips the lookup when the order has no transaction ID", async () => {
+    await expect(
+      findOrdersWithSamePaymentReference(null, "AP-2026-0001"),
+    ).resolves.toEqual([]);
+    await expect(
+      findOrdersWithSamePaymentReference("  ", "AP-2026-0001"),
+    ).resolves.toEqual([]);
+    expect(db.order.findMany).not.toHaveBeenCalled();
   });
 });

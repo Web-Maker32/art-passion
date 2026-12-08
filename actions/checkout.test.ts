@@ -2,12 +2,26 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { notifyMock, createOrderMock, findOrderMock, clearCartMock, limitMock } = vi.hoisted(() => ({
+const {
+  notifyMock,
+  createOrderMock,
+  findOrderMock,
+  clearCartMock,
+  limitMock,
+  lastOrderMock,
+} = vi.hoisted(() => ({
+  lastOrderMock: vi.fn(async () => {}),
   notifyMock: vi.fn(),
   createOrderMock: vi.fn(),
   findOrderMock: vi.fn(),
   clearCartMock: vi.fn(),
-  limitMock: vi.fn(async () => ({ allowed: true, remaining: 4, resetAtMs: 0, retryAfterSeconds: 0, backend: "memory" as const })),
+  limitMock: vi.fn(async () => ({
+    allowed: true,
+    remaining: 4,
+    resetAtMs: 0,
+    retryAfterSeconds: 0,
+    backend: "memory" as const,
+  })),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -15,13 +29,18 @@ vi.mock("@/lib/cart", () => ({
   clearCartCookieAfterCheckout: clearCartMock,
   getCurrentCartIdForCheckout: vi.fn(async () => "cart_1"),
 }));
-vi.mock("@/lib/order-access", () => ({ setOrderAccessCookie: vi.fn(async () => {}) }));
+vi.mock("@/lib/order-access", () => ({
+  setOrderAccessCookie: vi.fn(async () => {}),
+  setLastOrderCookie: lastOrderMock,
+}));
 vi.mock("@/lib/rate-limit", () => ({ consumeRateLimit: limitMock }));
 vi.mock("@/lib/orders", () => ({
   createOrderFromCart: createOrderMock,
   findOrderByIdempotencyKey: findOrderMock,
 }));
-vi.mock("@/lib/email/notify-owner", () => ({ notifyOwnerOfNewOrder: notifyMock }));
+vi.mock("@/lib/email/notify-owner", () => ({
+  notifyOwnerOfNewOrder: notifyMock,
+}));
 
 import { processCheckout } from "@/actions/checkout";
 
@@ -45,7 +64,13 @@ describe("processCheckout owner notification", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     notifyMock.mockReset();
     limitMock.mockClear();
-    limitMock.mockResolvedValue({ allowed: true, remaining: 4, resetAtMs: 0, retryAfterSeconds: 0, backend: "memory" });
+    limitMock.mockResolvedValue({
+      allowed: true,
+      remaining: 4,
+      resetAtMs: 0,
+      retryAfterSeconds: 0,
+      backend: "memory",
+    });
     createOrderMock.mockReset();
     findOrderMock.mockReset();
     clearCartMock.mockReset();
@@ -66,8 +91,24 @@ describe("processCheckout owner notification", () => {
     expect(notifyMock).toHaveBeenCalledWith("AP-2026-0001");
   });
 
+  it("remembers the new order so a refreshed /checkout opens it, not the cart", async () => {
+    lastOrderMock.mockClear();
+    createOrderMock.mockResolvedValue({
+      status: "created",
+      orderNumber: "AP-2026-0001",
+      accessToken: "plain-token",
+    });
+
+    await processCheckout(validInput);
+
+    expect(lastOrderMock).toHaveBeenCalledWith("AP-2026-0001");
+  });
+
   it("does not notify for a duplicate submission", async () => {
-    createOrderMock.mockResolvedValue({ status: "duplicate", orderNumber: "AP-2026-0001" });
+    createOrderMock.mockResolvedValue({
+      status: "duplicate",
+      orderNumber: "AP-2026-0001",
+    });
 
     const result = await processCheckout(validInput);
 
@@ -91,7 +132,8 @@ describe("processCheckout owner notification", () => {
 
     expect(result).toMatchObject({
       success: false,
-      message: "Stock changed while placing the order. Review your cart and try again.",
+      message:
+        "Stock changed while placing the order. Review your cart and try again.",
     });
     expect(clearCartMock).not.toHaveBeenCalled();
   });
@@ -135,26 +177,45 @@ describe("processCheckout owner notification", () => {
   });
 
   it("rejects a tampered client price and never reaches order creation", async () => {
-    const result = await processCheckout({ ...validInput, total: 1, lineTotal: 1 });
+    const result = await processCheckout({
+      ...validInput,
+      total: 1,
+      lineTotal: 1,
+    });
 
     expect(result.success).toBe(false);
     expect(createOrderMock).not.toHaveBeenCalled();
   });
 
   it("rejects oversized text and invalid quantities before order creation", async () => {
-    const longName = await processCheckout({ ...validInput, fullName: "A".repeat(101) });
+    const longName = await processCheckout({
+      ...validInput,
+      fullName: "A".repeat(101),
+    });
     expect(longName.success).toBe(false);
 
-    const longNote = await processCheckout({ ...validInput, orderNotes: "x".repeat(501) });
+    const longNote = await processCheckout({
+      ...validInput,
+      orderNotes: "x".repeat(501),
+    });
     expect(longNote.success).toBe(false);
 
-    const badPhone = await processCheckout({ ...validInput, mobileNumber: "not-a-phone" });
+    const badPhone = await processCheckout({
+      ...validInput,
+      mobileNumber: "not-a-phone",
+    });
     expect(badPhone.success).toBe(false);
     expect(createOrderMock).not.toHaveBeenCalled();
   });
 
   it("blocks checkout with a friendly message and Retry-After when rate limited", async () => {
-    limitMock.mockResolvedValue({ allowed: false, remaining: 0, resetAtMs: 0, retryAfterSeconds: 600, backend: "memory" });
+    limitMock.mockResolvedValue({
+      allowed: false,
+      remaining: 0,
+      resetAtMs: 0,
+      retryAfterSeconds: 600,
+      backend: "memory",
+    });
 
     const result = await processCheckout(validInput);
 

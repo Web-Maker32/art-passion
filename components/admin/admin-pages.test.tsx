@@ -17,6 +17,8 @@ import {
 } from "@/components/admin/order-status-timeline";
 import { ItemThumbnail } from "@/components/admin/item-thumbnail";
 import { StatCard } from "@/components/admin/stat-card";
+import { GiftWrapBlock } from "@/components/admin/gift-wrap-block";
+import { CustomRequestCard } from "@/components/admin/custom-request-card";
 import type { DashboardSalesBucket } from "@/lib/queries/admin-dashboard";
 
 afterEach(() => cleanup());
@@ -150,5 +152,53 @@ describe("stat card", () => {
   it("links to its filter when given an href", () => {
     render(<StatCard href="/admin/orders?status=PENDING" label="Pending orders" value={3} />);
     expect(screen.getByRole("link")).toHaveAttribute("href", "/admin/orders?status=PENDING");
+  });
+});
+
+
+describe("gift wrapping on custom requests in admin", () => {
+  it("shows the request's gift choice with the fee to add to the quote", () => {
+    render(
+      <GiftWrapBlock for="request" giftNote="Love from Ammi" giftWrap giftWrapFee={100} />,
+    );
+    expect(screen.getByText("Yes, wrap it")).toBeInTheDocument();
+    expect(screen.getByText(/Rs\s100, add it to the quote/)).toBeInTheDocument();
+    expect(screen.getByText("Love from Ammi")).toBeInTheDocument();
+  });
+
+  it("keeps the order wording for orders", () => {
+    render(<GiftWrapBlock giftNote={null} giftWrap giftWrapFee={100} />);
+    expect(screen.getByText(/Rs\s100, included in the total/)).toBeInTheDocument();
+  });
+
+  it("shows nothing when there is no gift wrapping or message", () => {
+    const { container } = render(
+      <GiftWrapBlock for="request" giftNote={null} giftWrap={false} giftWrapFee={100} />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  const row = {
+    id: "r1",
+    createdAt: new Date("2026-12-03T05:00:00Z"),
+    reference: "CR-2026-ABCDEF",
+    status: "NEW" as const,
+    customerName: "Ayesha Khan",
+    customerPhone: "+923001234567",
+    itemIdea: "Felt name banner",
+    quantity: 1,
+    neededBy: null,
+    ownerNotifiedAt: new Date(),
+    _count: { images: 0 },
+  };
+
+  it("marks a request card that wants gift wrapping", () => {
+    render(<CustomRequestCard row={{ ...row, giftWrap: true }} />);
+    expect(screen.getByText("Gift wrap")).toBeInTheDocument();
+  });
+
+  it("shows no gift label otherwise", () => {
+    render(<CustomRequestCard row={row} />);
+    expect(screen.queryByText("Gift wrap")).toBeNull();
   });
 });

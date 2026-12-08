@@ -11,11 +11,14 @@ import {
   LogOut,
   Menu,
   MessageSquareText,
+  Moon,
   Plus,
   Search,
   ShoppingBag,
+  Sun,
   X,
 } from "lucide-react";
+import { useTheme } from "next-themes";
 import { cn } from "cn";
 import { adminLogout } from "@/actions/admin-login";
 import { adminBreadcrumbs, badgeText } from "@/components/admin/admin-nav";
@@ -61,10 +64,10 @@ export function AdminBreadcrumbs({ pathname }: { pathname: string }) {
             >
               {crumb.href && !last ? (
                 <Link
-                  className="hover-fine:hover:text-foreground inline-flex min-h-10 items-center rounded-sm transition-colors"
+                  className="hover-fine:hover:text-foreground inline-flex min-h-10 min-w-0 items-center rounded-sm transition-colors"
                   href={crumb.href}
                 >
-                  {crumb.label}
+                  <span className="truncate">{crumb.label}</span>
                 </Link>
               ) : (
                 <span
@@ -75,7 +78,10 @@ export function AdminBreadcrumbs({ pathname }: { pathname: string }) {
                 </span>
               )}
               {!last && (
-                <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
+                <ChevronRight
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0"
+                />
               )}
             </li>
           );
@@ -86,75 +92,94 @@ export function AdminBreadcrumbs({ pathname }: { pathname: string }) {
 }
 
 /**
- * Searches the orders list (order number, name or phone) with the same GET
- * filter the orders page already uses. On phones it is an icon that opens
- * a full-width field.
+ * The phone-only search button. It sits beside the menu button, as its own
+ * bordered button, and opens the full-width order search field.
  */
-export function HeaderOrderSearch({ maxLength }: { maxLength: number }) {
-  const [open, setOpen] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-
+export function HeaderSearchButton({
+  open,
+  onOpen,
+}: {
+  open: boolean;
+  onOpen: () => void;
+}) {
   return (
-    <>
-      <button
-        aria-controls="admin-header-search"
-        aria-expanded={open}
-        aria-label="Search orders"
-        className={cn(iconButtonClass, "md:hidden", open && "hidden")}
-        onClick={() => {
-          setOpen(true);
-          requestAnimationFrame(() => inputRef.current?.focus());
-        }}
-        type="button"
-      >
-        <Search aria-hidden="true" className="size-5" />
-      </button>
-      <form
-        action="/admin/orders"
-        className={cn(
-          "items-center gap-2",
-          open
-            ? "bg-card absolute inset-x-0 top-0 z-10 flex h-full px-3 md:static md:px-0"
-            : "hidden md:flex",
-        )}
-        id="admin-header-search"
-        method="get"
-        role="search"
-      >
-        <label className="sr-only" htmlFor="admin-header-search-input">
-          Search orders by order number, name or phone
-        </label>
-        <span className="relative block w-full md:w-64">
-          <Search
-            aria-hidden="true"
-            className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-          />
-          <input
-            autoComplete="off"
-            className={cn(adminControlClass, "h-10 pl-9 sm:h-10")}
-            id="admin-header-search-input"
-            maxLength={maxLength}
-            name="search"
-            onKeyDown={(event) => {
-              if (event.key === "Escape" && open) setOpen(false);
-            }}
-            placeholder="Order no., name or phone"
-            ref={inputRef}
-            type="search"
-          />
-        </span>
-        {open && (
-          <button
-            aria-label="Close search"
-            className={cn(iconButtonClass, "md:hidden")}
-            onClick={() => setOpen(false)}
-            type="button"
-          >
-            <X aria-hidden="true" className="size-5" />
-          </button>
-        )}
-      </form>
-    </>
+    <Button
+      aria-controls="admin-header-search"
+      aria-expanded={open}
+      aria-label="Search orders"
+      className={cn("size-10 lg:hidden", open && "hidden")}
+      onClick={onOpen}
+      size="icon"
+      type="button"
+      variant="outline"
+    >
+      <Search aria-hidden="true" className="size-5" />
+    </Button>
+  );
+}
+
+/**
+ * Searches the orders list (order number, name or phone) with the same GET
+ * filter the orders page already uses. On phones it is hidden until
+ * HeaderSearchButton opens it as a full-width field over the header.
+ */
+export function HeaderOrderSearch({
+  maxLength,
+  open,
+  onClose,
+  inputRef,
+}: {
+  maxLength: number;
+  open: boolean;
+  onClose: () => void;
+  inputRef: React.RefObject<HTMLInputElement | null>;
+}) {
+  return (
+    <form
+      action="/admin/orders"
+      className={cn(
+        "items-center gap-2",
+        open
+          ? "bg-card absolute inset-x-0 top-0 z-10 flex h-full px-3 lg:static lg:px-0"
+          : "hidden lg:flex",
+      )}
+      id="admin-header-search"
+      method="get"
+      role="search"
+    >
+      <label className="sr-only" htmlFor="admin-header-search-input">
+        Search orders by order number, name or phone
+      </label>
+      <span className="relative block w-full lg:w-64">
+        <Search
+          aria-hidden="true"
+          className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+        />
+        <input
+          autoComplete="off"
+          className={cn(adminControlClass, "h-10 pl-9 sm:h-10")}
+          id="admin-header-search-input"
+          maxLength={maxLength}
+          name="search"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && open) onClose();
+          }}
+          placeholder="Order no., name or phone"
+          ref={inputRef}
+          type="search"
+        />
+      </span>
+      {open && (
+        <button
+          aria-label="Close search"
+          className={cn(iconButtonClass, "lg:hidden")}
+          onClick={onClose}
+          type="button"
+        >
+          <X aria-hidden="true" className="size-5" />
+        </button>
+      )}
+    </form>
   );
 }
 
@@ -190,7 +215,9 @@ export function NotificationsMenu({ counts }: { counts: AdminCounts }) {
       >
         <ShoppingBag aria-hidden="true" />
         <span className="flex-1">Pending orders</span>
-        <span className="font-semibold tabular-nums">{counts.pendingOrders}</span>
+        <span className="font-semibold tabular-nums">
+          {counts.pendingOrders}
+        </span>
       </Link>
       <Link
         className={overflowMenuItemClass}
@@ -206,6 +233,7 @@ export function NotificationsMenu({ counts }: { counts: AdminCounts }) {
 }
 
 export function AccountMenu() {
+  const { resolvedTheme, setTheme } = useTheme();
   return (
     <OverflowMenu
       label="Account"
@@ -215,6 +243,17 @@ export function AccountMenu() {
       <p className="text-muted-foreground px-3 pt-2 pb-1 text-xs">
         Signed in as the owner
       </p>
+      {/* On phones the header has no room for the theme toggle, so it lives here. */}
+      <button
+        className={cn(overflowMenuItemClass, "sm:hidden")}
+        onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+        role="menuitem"
+        type="button"
+      >
+        <Sun aria-hidden="true" className="hidden dark:block" />
+        <Moon aria-hidden="true" className="dark:hidden" />
+        Toggle color theme
+      </button>
       <a
         className={overflowMenuItemClass}
         href="/"
@@ -247,6 +286,8 @@ export function AdminHeader({
   const pathname = usePathname();
   const [collapsed, toggleCollapsed] = useSidebarCollapsed();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const counts: AdminCounts = {
     pendingOrders: pendingCount,
     newRequests: newRequestCount,
@@ -265,14 +306,17 @@ export function AdminHeader({
         />
       </aside>
       <header className="border-border/80 bg-card/95 supports-[backdrop-filter]:bg-card/85 sticky top-0 z-20 border-b backdrop-blur">
-        <div className="relative flex min-h-16 items-center justify-between gap-2 px-3 sm:px-6">
+        <div className="relative flex min-h-16 items-center justify-between gap-3 px-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
+            {/* Menu and search are two separate 40px buttons with an 8px gap,
+                so each keeps its own focus ring on phones. */}
             <div className="lg:hidden">
               <Sheet onOpenChange={setDrawerOpen} open={drawerOpen}>
                 <SheetTrigger
                   render={
                     <Button
-                      aria-label="Open admin navigation"
+                      aria-label="Open menu"
+                      className="relative size-10"
                       size="icon"
                       variant="outline"
                     />
@@ -300,31 +344,38 @@ export function AdminHeader({
                 </SheetContent>
               </Sheet>
             </div>
+            <HeaderSearchButton
+              onOpen={() => {
+                setSearchOpen(true);
+                requestAnimationFrame(() => searchInputRef.current?.focus());
+              }}
+              open={searchOpen}
+            />
             <AdminBreadcrumbs pathname={pathname} />
           </div>
 
-          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-            <HeaderOrderSearch maxLength={searchMaxLength} />
+          <div className="flex shrink-0 items-center gap-2 sm:gap-1.5">
+            <HeaderOrderSearch
+              inputRef={searchInputRef}
+              maxLength={searchMaxLength}
+              onClose={() => setSearchOpen(false)}
+              open={searchOpen}
+            />
+            {/* One control: an icon-only "+" on phones, "+ New product" from 640px. */}
             <Link
               aria-label="New product"
-              className={buttonVariants({
-                className: "hidden h-10 sm:inline-flex",
-                size: "sm",
-              })}
+              className={cn(
+                buttonVariants({ size: "sm" }),
+                "size-10 px-0 sm:w-auto sm:pr-3.5 sm:pl-3",
+              )}
               href="/admin/products/new"
             >
-              <Plus aria-hidden="true" data-icon="inline-start" />
-              New product
-            </Link>
-            <Link
-              aria-label="New product"
-              className={cn(iconButtonClass, "sm:hidden")}
-              href="/admin/products/new"
-            >
-              <Plus aria-hidden="true" className="size-5" />
+              <Plus aria-hidden="true" className="size-5 sm:size-3.5" />
+              <span className="hidden sm:inline">New product</span>
             </Link>
             <NotificationsMenu counts={counts} />
-            <AdminThemeToggle className="size-10" />
+            {/* On phones the theme toggle moves into the account menu. */}
+            <AdminThemeToggle className="hidden size-10 sm:inline-flex" />
             <AccountMenu />
           </div>
         </div>

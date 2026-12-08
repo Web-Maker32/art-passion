@@ -66,10 +66,7 @@ export function parseOrderAccessCookieValue(
 
   const expected = Buffer.from(signOrderAccess(orderNumber, token), "hex");
   const actual = Buffer.from(signature, "hex");
-  if (
-    expected.length !== actual.length ||
-    !timingSafeEqual(expected, actual)
-  ) {
+  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
     return null;
   }
 
@@ -96,8 +93,7 @@ export function selectOrderAccessToken({
   if (isOrderLinkExpired(orderCreatedAt, now)) return null;
 
   const cookie = parseOrderAccessCookieValue(cookieValue ?? undefined);
-  const cookieToken =
-    cookie?.orderNumber === orderNumber ? cookie.token : null;
+  const cookieToken = cookie?.orderNumber === orderNumber ? cookie.token : null;
 
   for (const candidate of [urlToken ?? null, cookieToken]) {
     if (candidate && verifyOrderAccessToken(candidate, storedHash)) {
@@ -128,6 +124,34 @@ export async function setOrderAccessCookie(
       maxAge: cookieMaxAge,
     },
   );
+}
+
+/**
+ * Remembers the order just placed, for /checkout only. Placing an order
+ * clears the cart, and the action's refresh re-renders /checkout with an
+ * empty cart before the browser reaches the confirmation page; without this
+ * hint /checkout would send the customer to /cart. It holds only the order
+ * number: the order page still checks the access token or the /order cookie.
+ */
+const LAST_ORDER_COOKIE = "ap_last_order";
+const LAST_ORDER_MAX_AGE_SECONDS = 30 * 60;
+
+export async function setLastOrderCookie(orderNumber: string): Promise<void> {
+  if (!orderNumberPattern.test(orderNumber)) return;
+  const cookieStore = await cookies();
+  cookieStore.set(LAST_ORDER_COOKIE, orderNumber, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/checkout",
+    maxAge: LAST_ORDER_MAX_AGE_SECONDS,
+  });
+}
+
+export async function getLastOrderNumber(): Promise<string | null> {
+  const cookieStore = await cookies();
+  const value = cookieStore.get(LAST_ORDER_COOKIE)?.value;
+  return value && orderNumberPattern.test(value) ? value : null;
 }
 
 export async function getOrderAccessCookieValue(

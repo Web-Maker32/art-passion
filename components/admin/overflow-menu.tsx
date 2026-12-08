@@ -62,9 +62,10 @@ export function OverflowMenu({
     }
 
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      // Skip items hidden at this screen width (for example phone-only items).
       const items = Array.from(
         details.querySelectorAll<HTMLElement>('[role="menuitem"]'),
-      );
+      ).filter((item) => getComputedStyle(item).display !== "none");
       if (items.length === 0) return;
       event.preventDefault();
       const current = items.indexOf(document.activeElement as HTMLElement);
@@ -104,7 +105,7 @@ export function OverflowMenu({
       <div
         aria-label={label}
         className={cn(
-          "border bg-popover absolute top-full right-0 z-30 mt-1 w-52 rounded-[12px] p-1 shadow-card",
+          "bg-popover shadow-card absolute top-full right-0 z-30 mt-1 w-52 rounded-[12px] border p-1",
           menuClassName,
         )}
         onClick={(event) => {

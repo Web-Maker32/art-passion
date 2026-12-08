@@ -165,7 +165,10 @@ async function thumbnailsByVariantId(
         })
       : [];
   return new Map<string, OrderItemThumbnail>(
-    variantRows.map((variant) => [variant.id, variant.product.images[0] ?? null]),
+    variantRows.map((variant) => [
+      variant.id,
+      variant.product.images[0] ?? null,
+    ]),
   );
 }
 
@@ -326,31 +329,39 @@ export async function getAdminOrdersSummary(
   now: Date = new Date(),
 ): Promise<AdminOrdersSummary> {
   const monthStart = getKarachiMonthStart(now);
-  const [needsAction, needsActionReported, toShip, deliveredThisMonth, revenueOrders] =
-    await Promise.all([
-      prisma.order.count({ where: { status: "PENDING" } }),
-      prisma.order.count({
-        where: { status: "PENDING", paymentReportedAt: { not: null } },
-      }),
-      prisma.order.count({ where: { status: { in: TO_SHIP_STATUSES } } }),
-      prisma.order.count({
-        where: { status: "DELIVERED", deliveredAt: { gte: monthStart } },
-      }),
-      prisma.order.findMany({
-        where: {
-          createdAt: { gte: monthStart },
-          status: { in: REVENUE_STATUSES },
-        },
-        select: { total: true },
-      }),
-    ]);
+  const [
+    needsAction,
+    needsActionReported,
+    toShip,
+    deliveredThisMonth,
+    revenueOrders,
+  ] = await Promise.all([
+    prisma.order.count({ where: { status: "PENDING" } }),
+    prisma.order.count({
+      where: { status: "PENDING", paymentReportedAt: { not: null } },
+    }),
+    prisma.order.count({ where: { status: { in: TO_SHIP_STATUSES } } }),
+    prisma.order.count({
+      where: { status: "DELIVERED", deliveredAt: { gte: monthStart } },
+    }),
+    prisma.order.findMany({
+      where: {
+        createdAt: { gte: monthStart },
+        status: { in: REVENUE_STATUSES },
+      },
+      select: { total: true },
+    }),
+  ]);
 
   return {
     needsAction,
     needsActionReported,
     toShip,
     deliveredThisMonth,
-    revenueThisMonth: revenueOrders.reduce((sum, order) => sum + order.total, 0),
+    revenueThisMonth: revenueOrders.reduce(
+      (sum, order) => sum + order.total,
+      0,
+    ),
   };
 }
 
@@ -440,6 +451,29 @@ export async function getAdminOrder(
       thumbnail: item.variantId ? (images.get(item.variantId) ?? null) : null,
     })),
   };
+}
+
+/**
+ * Other orders that carry the same Easypaisa transaction ID. Duplicates are
+ * not blocked (a customer may genuinely pay two orders in one transfer, or
+ * mistype), so the order page only warns. The ID is never logged.
+ */
+export async function findOrdersWithSamePaymentReference(
+  paymentReference: string | null | undefined,
+  excludeOrderNumber: string,
+): Promise<string[]> {
+  const reference = paymentReference?.trim();
+  if (!reference) return [];
+  const orders = await prisma.order.findMany({
+    where: {
+      paymentReference: reference,
+      orderNumber: { not: excludeOrderNumber },
+    },
+    select: { orderNumber: true },
+    orderBy: { createdAt: "desc" },
+    take: 5,
+  });
+  return orders.map((order) => order.orderNumber);
 }
 
 export type AdminDashboardStats = {

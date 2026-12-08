@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Printer } from "lucide-react";
 import { requireAdmin } from "@/lib/admin-auth";
-import { getAdminOrder } from "@/lib/queries/admin-orders";
+import {
+  findOrdersWithSamePaymentReference,
+  getAdminOrder,
+} from "@/lib/queries/admin-orders";
 import { formatAdminDateTime } from "@/lib/admin-format";
 import { formatPrice } from "@/lib/format";
 import { formatPakistaniMobile } from "@/lib/phone";
@@ -17,6 +20,7 @@ import { GiftWrapBlock } from "@/components/admin/gift-wrap-block";
 import { OrderStatusTimeline } from "@/components/admin/order-status-timeline";
 import { ItemThumbnail } from "@/components/admin/item-thumbnail";
 import { CopyButton } from "@/components/ui/copy-button";
+import { DuplicatePaymentWarning } from "@/components/admin/duplicate-payment-warning";
 
 export const metadata: Metadata = {
   title: "Order details",
@@ -72,6 +76,11 @@ export default async function AdminOrderDetailPage({
       </div>
     );
   }
+
+  const samePaymentOrders = await findOrdersWithSamePaymentReference(
+    order.paymentReference,
+    order.orderNumber,
+  );
 
   const address = [
     order.addressLine1,
@@ -217,6 +226,7 @@ export default async function AdminOrderDetailPage({
                 value={order.paymentReference ?? "—"}
               />
             </dl>
+            <DuplicatePaymentWarning orderNumbers={samePaymentOrders} />
             {order.paymentReportedAt && (
               <div className="border-gold/30 bg-gold/10 mt-3 rounded-[8px] border p-3">
                 <Chip tone="gold">Customer reported payment</Chip>

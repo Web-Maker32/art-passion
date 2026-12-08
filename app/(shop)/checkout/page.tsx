@@ -11,6 +11,7 @@ import {
 } from "@/components/storefront/checkout-gift-wrap";
 import { getCart } from "@/lib/cart";
 import { buildCartWhatsAppMessage } from "@/lib/cart-whatsapp";
+import { getLastOrderNumber } from "@/lib/order-access";
 import { calculateShippingFee } from "@/lib/shipping";
 import { siteConfig } from "@/lib/site-config";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
@@ -25,6 +26,11 @@ export const instant = false;
 
 export default async function CheckoutPage() {
   const cart = await getCart();
+  if (cart.items.length === 0) {
+    // Just placed an order: the cart is empty because it became an order.
+    const lastOrder = await getLastOrderNumber();
+    if (lastOrder) redirect(`/order/${encodeURIComponent(lastOrder)}`);
+  }
   if (
     cart.items.length === 0 ||
     cart.items.some((item) => !item.available || item.message)
