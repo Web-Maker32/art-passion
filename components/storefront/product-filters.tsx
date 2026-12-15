@@ -33,9 +33,9 @@ const selectClass =
 const toolbarControlClass =
   "border-input bg-background text-foreground duration-interaction ease-interaction focus-visible:outline-ring h-11 min-w-0 rounded-lg border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2";
 
-/** "Clear" next to Apply: a quiet text button with a 44px touch target. */
+/** "Clear" next to Apply: an outlined secondary button with a 44px touch target. */
 const clearButtonClass =
-  "text-muted-foreground hover-fine:hover:text-foreground focus-visible:outline-ring duration-interaction inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 text-sm font-medium underline-offset-4 transition-colors hover-fine:hover:underline focus-visible:outline-2 focus-visible:outline-offset-2";
+  "border-input bg-background text-foreground hover-fine:hover:border-brand-gold hover-fine:hover:bg-muted focus-visible:outline-ring duration-interaction ease-interaction inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border px-3 text-sm font-medium shadow-soft transition-colors focus-visible:outline-2 focus-visible:outline-offset-2";
 
 /** Filter keys the panel owns. Sort is not one: it has its own toolbar dropdown. */
 const FILTER_KEYS = ["category", "type", "minPrice", "maxPrice", "inStock"] as const;
@@ -297,7 +297,12 @@ export function ProductFiltersPanel({
         {fields}
         <InStockField defaultChecked={filters.inStock} />
         <div className="border-border col-span-full flex items-center justify-end gap-2 border-t pt-4">
-          <button className={clearButtonClass} onClick={clearAll} type="button">
+          <button
+            className={clearButtonClass}
+            data-slot="button"
+            onClick={clearAll}
+            type="button"
+          >
             Clear
           </button>
           <Button className="h-11 px-6" type="submit">
@@ -392,7 +397,12 @@ export function ProductFiltersPanel({
               <InStockField className="col-span-2" defaultChecked={filters.inStock} />
             </div>
             <SheetFooter className="border-border flex-row items-center gap-2 border-t">
-              <button className={clearButtonClass} onClick={clearAll} type="button">
+              <button
+                className={clearButtonClass}
+                data-slot="button"
+                onClick={clearAll}
+                type="button"
+              >
                 Clear
               </button>
               <Button className="h-11 flex-1" type="submit">
