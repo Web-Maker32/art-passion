@@ -54,7 +54,11 @@ Deploys go through Vercel from the main branch. Migrations are a separate, manua
 Vercel builds read the database (catalogue pages are prerendered), so the database must be reachable during the build. A Vercel **production** build stops on purpose if `NEXT_PUBLIC_SITE_URL` is missing, not `https://`, or a local address.
 
 ### Vercel environment variables
-Required: `DATABASE_URL`, `DIRECT_URL`, `CART_COOKIE_SECRET`, `ORDER_ACCESS_SECRET`, `ADMIN_SESSION_SECRET` (each at least 32 characters), `WHATSAPP_NUMBER`, `NEXT_PUBLIC_SITE_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`.
+Required: `DATABASE_URL`, `DIRECT_URL`, `CART_COOKIE_SECRET`, `ORDER_ACCESS_SECRET`, `ADMIN_SESSION_SECRET`, `CUSTOMER_SESSION_SECRET` (each at least 32 characters), `WHATSAPP_NUMBER`, `NEXT_PUBLIC_SITE_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`.
+
+Optional: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` turn on "Continue with Google" for customers; without both the button is hidden. Register `<NEXT_PUBLIC_SITE_URL>/login/google/callback` as the redirect URI in Google Cloud.
+
+Optional: `CUSTOMER_SESSION_DAYS` (1 to 400) sets how long a customer login lasts. Not set means 400 days, the longest browsers keep a cookie. A value outside 1 to 400 stops the app at startup. Logging out always ends the login on every device.
 
 Needed before launch (the shop runs without them, but with a gap):
 - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`: without them, rate limits only count per server instance.

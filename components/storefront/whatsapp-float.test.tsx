@@ -6,7 +6,10 @@ vi.mock("next/navigation", () => ({ usePathname: pathnameMock }));
 
 import {
   coversSomething,
+  FLOAT_CLEARANCE,
   isTypingTarget,
+  restingRect,
+  samplePoints,
   WhatsAppFloat,
 } from "@/components/storefront/whatsapp-float";
 
@@ -213,5 +216,37 @@ describe("coversSomething", () => {
         float,
       ),
     ).toBe(true);
+  });
+});
+
+describe("samplePoints", () => {
+  it("looks a clear margin beyond the button, so it fades before touching a link", () => {
+    const rect = { left: 100, right: 148, top: 200, bottom: 248 };
+    const points = samplePoints(rect);
+    expect(FLOAT_CLEARANCE).toBeGreaterThanOrEqual(12);
+    expect(points).toHaveLength(9);
+    expect(points).toContainEqual([124, 224]);
+    expect(Math.min(...points.map(([x]) => x))).toBe(100 - FLOAT_CLEARANCE);
+    expect(Math.max(...points.map(([x]) => x))).toBe(148 + FLOAT_CLEARANCE);
+    expect(Math.min(...points.map(([, y]) => y))).toBe(200 - FLOAT_CLEARANCE);
+    expect(Math.max(...points.map(([, y]) => y))).toBe(248 + FLOAT_CLEARANCE);
+  });
+});
+
+describe("restingRect", () => {
+  it("measures where the button rests, ignoring its hide slide", () => {
+    const el = document.createElement("a");
+    for (const [key, value] of Object.entries({
+      offsetLeft: 311,
+      offsetTop: 748,
+      offsetWidth: 48,
+      offsetHeight: 48,
+    })) {
+      Object.defineProperty(el, key, { value });
+    }
+    // While fading out it is drawn 8px lower; that must not move the check.
+    el.getBoundingClientRect = () =>
+      ({ left: 311, right: 359, top: 756, bottom: 804 }) as DOMRect;
+    expect(restingRect(el)).toEqual({ left: 311, right: 359, top: 748, bottom: 796 });
   });
 });

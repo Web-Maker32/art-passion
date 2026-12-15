@@ -20,6 +20,11 @@ const events = {
   script_failed: "The maintenance command failed. Check its configuration.",
   script_complete: "The maintenance command completed.",
   script_started: "The maintenance command started.",
+  customer_auth_failed: "A customer sign-in, sign-up or password reset failed.",
+  customer_account_failed: "Saving a customer's account details failed.",
+  password_reset_email_disabled: "Password reset emails are not configured (RESEND_API_KEY or EMAIL_FROM missing).",
+  password_reset_email_failed: "A password reset email could not be sent.",
+  customer_google_failed: "A customer's Continue with Google sign-in failed.",
 } as const;
 
 type Event = keyof typeof events;

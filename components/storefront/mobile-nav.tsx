@@ -3,28 +3,67 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { Menu, Moon, Search, Sun } from "lucide-react";
+import { useState, useTransition } from "react";
+import {
+  LayoutDashboard,
+  Loader2,
+  LogOut,
+  Menu,
+  Moon,
+  Search,
+  ShoppingBag,
+  Sun,
+  UserRound,
+} from "lucide-react";
+import { logOut } from "@/actions/customer-auth";
 import { Button } from "@/components/ui/button";
+import {
+  firstNameOf,
+  type HeaderAccount,
+} from "@/components/storefront/account-menu";
 import {
   isNavigationLinkActive,
   navigationLinks,
 } from "@/components/storefront/navigation-links";
 import {
   Sheet,
-  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
 
-export function MobileNav() {
+/** A row in the menu: 48px tall, gold text and a light tint on hover. */
+const rowClass =
+  "text-brand-foreground hover-fine:hover:text-gold-light focus-visible:outline-gold-light duration-interaction hover-fine:hover:bg-brand-foreground/10 flex min-h-12 items-center gap-3 rounded-xl px-4 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2";
+
+const authButtonClass =
+  "press focus-visible:outline-gold-light inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2";
+
+export function MobileNav({
+  account,
+}: {
+  /** null when logged out; undefined while the header is still loading. */
+  account?: HeaderAccount;
+}) {
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
+  const [open, setOpen] = useState(false);
+  // Plain links (not a close button) so screen readers hear them as links.
+  const close = () => setOpen(false);
+  const [loggingOut, startLogOut] = useTransition();
+
+  // Close the menu once logging in or out has gone through.
+  const loggedIn = Boolean(account);
+  const [wasLoggedIn, setWasLoggedIn] = useState(loggedIn);
+  if (wasLoggedIn !== loggedIn) {
+    setWasLoggedIn(loggedIn);
+    setOpen(false);
+  }
 
   return (
-    <Sheet>
+    <Sheet onOpenChange={setOpen} open={open}>
       <SheetTrigger
         render={
           <Button
@@ -48,40 +87,94 @@ export function MobileNav() {
         </SheetHeader>
         <nav
           aria-label="Mobile navigation"
-          className="flex flex-col gap-1 px-3"
+          className="flex flex-col gap-1 overflow-y-auto px-3"
         >
-          <SheetClose
-            nativeButton={false}
-            render={
-              <Link
-                className="text-brand-foreground hover-fine:hover:text-gold-light focus-visible:outline-gold-light duration-interaction hover-fine:hover:bg-brand-foreground/10 flex min-h-12 items-center gap-3 rounded-xl px-4 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-                href="/search"
-              />
-            }
-          >
+          <Link className={rowClass} href="/search" onClick={close}>
             <Search aria-hidden="true" className="size-5" />
             Search products
-          </SheetClose>
+          </Link>
+
+          {account === null ? (
+            <div className="grid grid-cols-2 gap-3 px-1 pt-2 pb-3">
+              <Link
+                className={`${authButtonClass} bg-brand text-brand-foreground ring-brand-foreground/20 hover-fine:hover:bg-teal-600 active:bg-teal-800 ring-1 ring-inset`}
+                href="/login"
+                onClick={close}
+              >
+                Log in
+              </Link>
+              <Link
+                className={`${authButtonClass} border-gold text-gold-light hover-fine:hover:bg-gold/10 active:bg-gold/15 border`}
+                href="/signup"
+                onClick={close}
+              >
+                Sign up
+              </Link>
+            </div>
+          ) : null}
+
+          {account ? (
+            <section
+              aria-label="Your account"
+              className="border-brand-foreground/10 bg-brand-foreground/5 my-2 rounded-2xl border p-1.5"
+            >
+              <p className="font-heading text-gold-light truncate px-3 pt-2 pb-1 text-lg font-semibold">
+                Hi, {firstNameOf(account.name)}
+              </p>
+              <Link className={rowClass} href="/account?tab=details" onClick={close}>
+                <UserRound aria-hidden="true" className="size-5" />
+                My account
+              </Link>
+              <Link className={rowClass} href="/account" onClick={close}>
+                <ShoppingBag aria-hidden="true" className="size-5" />
+                My orders
+              </Link>
+              {/* Shown only when the server decided this is the owner's account. */}
+              {account.showAdminLink ? (
+                <Link
+                  className={`${rowClass} text-gold-light font-semibold`}
+                  href="/admin"
+                  onClick={close}
+                >
+                  <LayoutDashboard aria-hidden="true" className="size-5" />
+                  Go to admin
+                </Link>
+              ) : null}
+              <button
+                className={`${rowClass} w-full disabled:opacity-70`}
+                disabled={loggingOut}
+                onClick={() => startLogOut(() => logOut())}
+                type="button"
+              >
+                {loggingOut ? (
+                  <Loader2
+                    aria-hidden="true"
+                    className="size-5 animate-spin motion-reduce:animate-none"
+                  />
+                ) : (
+                  <LogOut aria-hidden="true" className="size-5" />
+                )}
+                {loggingOut ? "Logging out…" : "Log out"}
+              </button>
+            </section>
+          ) : null}
+
           {navigationLinks.map(({ href, label }) => {
             const active = isNavigationLinkActive(href, pathname);
             return (
-              <SheetClose
+              <Link
+                aria-current={active ? "page" : undefined}
+                className={`focus-visible:outline-gold-light duration-interaction flex min-h-12 items-center rounded-xl px-4 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                  active
+                    ? "text-gold-light bg-brand-foreground/10"
+                    : "text-brand-foreground hover-fine:hover:text-gold-light hover-fine:hover:bg-brand-foreground/10"
+                }`}
+                href={href}
                 key={label}
-                nativeButton={false}
-                render={
-                  <Link
-                    aria-current={active ? "page" : undefined}
-                    className={`focus-visible:outline-gold-light duration-interaction flex min-h-12 items-center rounded-xl px-4 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
-                      active
-                        ? "text-gold-light bg-brand-foreground/10"
-                        : "text-brand-foreground hover-fine:hover:text-gold-light hover-fine:hover:bg-brand-foreground/10"
-                    }`}
-                    href={href}
-                  />
-                }
+                onClick={close}
               >
                 {label}
-              </SheetClose>
+              </Link>
             );
           })}
         </nav>

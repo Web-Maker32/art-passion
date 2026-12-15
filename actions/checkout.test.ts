@@ -9,7 +9,9 @@ const {
   clearCartMock,
   limitMock,
   lastOrderMock,
+  customerMock,
 } = vi.hoisted(() => ({
+  customerMock: vi.fn(async (): Promise<{ id: string } | null> => null),
   lastOrderMock: vi.fn(async () => {}),
   notifyMock: vi.fn(),
   createOrderMock: vi.fn(),
@@ -41,6 +43,7 @@ vi.mock("@/lib/orders", () => ({
 vi.mock("@/lib/email/notify-owner", () => ({
   notifyOwnerOfNewOrder: notifyMock,
 }));
+vi.mock("@/lib/customer-auth", () => ({ getCurrentCustomer: customerMock }));
 
 import { processCheckout } from "@/actions/checkout";
 
@@ -224,6 +227,67 @@ describe("processCheckout owner notification", () => {
       message: "Please wait a moment before trying again.",
       retryAfterSeconds: 600,
     });
+    expect(createOrderMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("processCheckout and customer accounts", () => {
+  beforeEach(() => {
+    limitMock.mockResolvedValue({
+      allowed: true,
+      remaining: 4,
+      resetAtMs: 0,
+      retryAfterSeconds: 0,
+      backend: "memory",
+    });
+    findOrderMock.mockResolvedValue(null);
+    createOrderMock.mockReset();
+    createOrderMock.mockResolvedValue({
+      status: "created",
+      orderNumber: "AP-2026-0002",
+      accessToken: "plain-token",
+    });
+    customerMock.mockReset();
+  });
+
+  it("links the order to the logged-in customer from the session", async () => {
+    customerMock.mockResolvedValue({ id: "cust_1" });
+
+    const result = await processCheckout(validInput);
+
+    expect(result.success).toBe(true);
+    expect(createOrderMock).toHaveBeenCalledWith(
+      expect.objectContaining({ fullName: "Ayesha Khan" }),
+      "cart_1",
+      "cust_1",
+    );
+  });
+
+  it("places a guest order when nobody is logged in", async () => {
+    customerMock.mockResolvedValue(null);
+
+    const result = await processCheckout(validInput);
+
+    expect(result.success).toBe(true);
+    expect(createOrderMock).toHaveBeenCalledWith(expect.anything(), "cart_1", null);
+  });
+
+  it("still places a guest order if the account lookup fails", async () => {
+    customerMock.mockRejectedValue(new Error("database down"));
+
+    const result = await processCheckout(validInput);
+
+    expect(result.success).toBe(true);
+    expect(createOrderMock).toHaveBeenCalledWith(expect.anything(), "cart_1", null);
+  });
+
+  it("ignores a customer id sent in the form", async () => {
+    customerMock.mockResolvedValue(null);
+
+    const result = await processCheckout({ ...validInput, customerId: "cust_victim" });
+
+    // The checkout schema is strict, so the extra field is refused outright.
+    expect(result.success).toBe(false);
     expect(createOrderMock).not.toHaveBeenCalled();
   });
 });

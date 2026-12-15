@@ -4,6 +4,9 @@ import { cn } from "cn";
 import type { ProductCardData } from "@/lib/queries/products";
 import { ProductCard } from "@/components/storefront/product-card";
 
+/** A lone card is full width on phones, so ask for a full-width image there. */
+const LONE_CARD_SIZES = "(max-width: 640px) 100vw, (max-width: 1024px) 33vw, 25vw";
+
 export function ProductGrid({
   products,
   heading,
@@ -48,10 +51,20 @@ export function ProductGrid({
   return (
     <>
       {heading && <h2 className="sr-only">{heading}</h2>}
-      <ul className={cn("grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4", listClassName)}>
+      {/* Phones: 2 equal columns (1 below 360px). A lone product spans the
+          full width there instead of sitting in the left half. */}
+      <ul
+        className={cn(
+          "grid grid-cols-2 gap-3 max-[359px]:grid-cols-1 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4",
+          listClassName,
+        )}
+      >
         {products.map((product) => (
-          <li key={product.id}>
-            <ProductCard product={product} />
+          <li className="min-w-0 min-[360px]:max-sm:only:col-span-2" key={product.id}>
+            <ProductCard
+              imageSizes={products.length === 1 ? LONE_CARD_SIZES : undefined}
+              product={product}
+            />
           </li>
         ))}
       </ul>

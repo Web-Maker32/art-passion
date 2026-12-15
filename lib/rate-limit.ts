@@ -18,7 +18,19 @@ export const rateLimitPolicies = {
   customRequest: { limit: 5, windowMs: 900_000 },
   customRequestImage: { limit: 10, windowMs: 900_000 },
   trackOrder: { limit: 10, orderLimit: 5, windowMs: 900_000 },
+  customerLogin: { limit: 5, windowMs: 900_000 },
+  customerSignup: { limit: 5, windowMs: 3_600_000 },
+  passwordReset: { limit: 3, windowMs: 3_600_000 },
+  // Starting and finishing "Continue with Google" each count once.
+  googleLogin: { limit: 20, windowMs: 900_000 },
 } as const;
+
+/** Policies that also count attempts per email address, not only per IP. */
+const emailKeyedPolicies = new Set<RateLimitPolicy>([
+  "adminLogin",
+  "customerLogin",
+  "passwordReset",
+]);
 export type RateLimitPolicy = keyof typeof rateLimitPolicies;
 export type RateLimitResult = {
   allowed: boolean;
@@ -121,7 +133,7 @@ export async function consumeRateLimit(
 ): Promise<RateLimitResult> {
   const requestHeaders = options.requestHeaders ?? await headers();
   const identities = [`ip:${rateLimitIp(requestHeaders)}`];
-  if (policy === "adminLogin" && options.email) identities.push(`email:${options.email.trim().toLowerCase()}`);
+  if (emailKeyedPolicies.has(policy) && options.email) identities.push(`email:${options.email.trim().toLowerCase()}`);
   const results = await Promise.all(identities.map((identity) => {
     const key = `${policy}:${createHash("sha256").update(identity).digest("hex")}`;
     return checkKey(policy, key, options.peek ?? false);
@@ -142,7 +154,7 @@ export async function resetRateLimit(
 ): Promise<void> {
   const requestHeaders = options.requestHeaders ?? await headers();
   const identities = [`ip:${rateLimitIp(requestHeaders)}`];
-  if (policy === "adminLogin" && options.email) identities.push(`email:${options.email.trim().toLowerCase()}`);
+  if (emailKeyedPolicies.has(policy) && options.email) identities.push(`email:${options.email.trim().toLowerCase()}`);
   const limiter = getRemoteLimiter(policy, rateLimitPolicies[policy].limit);
   await Promise.all(identities.map(async (identity) => {
     const key = `${policy}:${createHash("sha256").update(identity).digest("hex")}`;

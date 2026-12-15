@@ -101,6 +101,8 @@ export async function findOrderByIdempotencyKey(
 export async function createOrderFromCart(
   data: CheckoutFormData,
   cartId: string | null,
+  /** The logged-in customer, if any. Guest orders pass null. */
+  customerId: string | null = null,
 ): Promise<OrderCreationResult> {
   const existing = await findOrderByIdempotencyKey(data.idempotencyKey);
   if (existing) {
@@ -207,6 +209,7 @@ export async function createOrderFromCart(
           country: "Pakistan",
           giftNote: data.giftNote || null,
           orderNotes: data.orderNotes || null,
+          customerId,
           items: {
             create: cart.items.map((item) => ({
               variantId: item.variantId,

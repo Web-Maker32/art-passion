@@ -98,12 +98,23 @@ const addressFields: FieldConfig[] = [
   },
 ];
 
+export type CheckoutPrefill = {
+  fullName: string;
+  mobileNumber: string;
+  email: string;
+  deliveryAddress: string;
+  city: string;
+  province: string;
+  postalCode: string;
+};
+
 export function CheckoutForm({
   idempotencyKey,
   whatsappHref,
   whatsappNumber,
   contactEmail,
   giftWrapFee: giftWrapFeeProp,
+  prefill,
   navigate = (url) => window.location.replace(url),
 }: {
   idempotencyKey: string;
@@ -112,6 +123,8 @@ export function CheckoutForm({
   contactEmail?: string;
   /** Whole rupees, from GIFT_WRAP_FEE on the server. */
   giftWrapFee: number;
+  /** Saved details of a logged-in customer. Guests get empty fields. */
+  prefill?: CheckoutPrefill;
   navigate?: (url: string) => void;
 }) {
   const [isPending, startTransition] = useTransition();
@@ -127,13 +140,13 @@ export function CheckoutForm({
   } = useForm<CheckoutFormInput, unknown, CheckoutFormData>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
-      fullName: "",
-      mobileNumber: "",
-      email: "",
-      deliveryAddress: "",
-      city: "",
-      province: "",
-      postalCode: "",
+      fullName: prefill?.fullName ?? "",
+      mobileNumber: prefill?.mobileNumber ?? "",
+      email: prefill?.email ?? "",
+      deliveryAddress: prefill?.deliveryAddress ?? "",
+      city: prefill?.city ?? "",
+      province: prefill?.province ?? "",
+      postalCode: prefill?.postalCode ?? "",
       giftWrap: false,
       giftNote: "",
       orderNotes: "",

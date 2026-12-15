@@ -14,6 +14,7 @@ import { Container } from "@/components/storefront/container";
 import { CopyNumberButton } from "@/components/storefront/copy-number-button";
 import {
   OrderStatusTracker,
+  orderStatusBadgeVariants,
   orderStatusLabels,
 } from "@/components/storefront/order-status-tracker";
 import { PaymentProofForm } from "@/components/storefront/payment-proof-form";
@@ -49,16 +50,6 @@ type OrderPageProps = {
   params: Promise<{ orderNumber: string }>;
   searchParams: Promise<{ token?: string | string[] }>;
 };
-
-const statusBadgeVariants = {
-  PENDING: "gold",
-  PAID: "success",
-  PROCESSING: "outline",
-  SHIPPED: "default",
-  DELIVERED: "success",
-  CANCELLED: "destructive",
-  REFUNDED: "secondary",
-} as const;
 
 export default async function OrderConfirmationPage({
   params,
@@ -334,7 +325,7 @@ export default async function OrderConfirmationPage({
           <aside className="border-silver bg-card shadow-soft h-fit rounded-2xl border p-5 lg:sticky lg:top-28">
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-heading text-xl font-semibold">Payment</h2>
-              <Badge variant={statusBadgeVariants[order.status]}>
+              <Badge variant={orderStatusBadgeVariants[order.status]}>
                 {orderStatusLabels[order.status]}
               </Badge>
             </div>

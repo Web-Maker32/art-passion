@@ -14,7 +14,9 @@ export const legalLastUpdatedIso = "2026-12-08";
  * Launch blocker on the admin checklist. Set to true only after the owner has
  * read and approved the policy text below. This is not legal advice.
  */
-export const ownerApprovedPolicyText = true;
+// Back to false on 8 December 2026: customer accounts added account wording
+// to the privacy policy, which the owner has not re-approved yet.
+export const ownerApprovedPolicyText = false;
 
 /**
  * Policy copy may mark emphasis with **double asterisks**. Pages render it as
@@ -112,7 +114,7 @@ export const policyText = {
   responseTime: "We usually reply within 2 working days.",
   records: joinPlain(retentionRules),
   cookies:
-    "We use a cookie to remember your cart and, after checkout, a cookie that lets you open your order page. Each lasts up to 30 days. Your browser also remembers whether you chose the light or dark theme. We do not use advertising or tracking cookies.",
+    "We use a cookie to remember your cart and, after checkout, a cookie that lets you open your order page. Each lasts up to 30 days. If you create an account and log in, a cookie keeps you logged in until you log out. If you use Continue with Google, another cookie keeps that sign-in secure for up to 10 minutes. Your browser also remembers whether you chose the light or dark theme, and if you close the welcome popup, it remembers that for 7 days so the popup does not keep coming back. We do not use advertising or tracking cookies.",
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -179,6 +181,12 @@ export function privacyPolicySections(): PolicySection[] {
         p(
           "When you message us on WhatsApp or by email, we keep the messages and anything you attach.",
         ),
+        p(
+          "If you create an account, we also keep your email address, your saved name, phone number and address, and a scrambled (hashed) copy of your password if you set one. We cannot see your password.",
+        ),
+        p(
+          "If you use Continue with Google, we receive your name and email address from Google, and an account number that lets us recognise you next time. We do not receive your Google password or anything else from your Google account.",
+        ),
         {
           type: "note",
           text: "You do not need an account to shop. We never ask for card details, and we never ask for your Easypaisa PIN, password or one-time code. Never share these with anyone.",
@@ -210,6 +218,7 @@ export function privacyPolicySections(): PolicySection[] {
           "**Courier:** your name, phone number and address go to our courier, PostEx, so they can deliver your parcel.",
           "**Website services:** our website host, database, image storage, email and security services store or process data for us. Some of them keep data on servers outside Pakistan. They may only use it to provide their service to us.",
           "**WhatsApp:** if you message us on WhatsApp, WhatsApp handles those messages under its own privacy policy.",
+          "**Google:** if you use Continue with Google, Google knows you logged in to our shop, under its own privacy policy.",
           "**The law:** we share information if Pakistani law requires it.",
         ]),
       ],
@@ -229,6 +238,7 @@ export function privacyPolicySections(): PolicySection[] {
           "tell you what information we hold about you;",
           "correct anything that is wrong;",
           "delete details we no longer need. We may have to keep order records for accounts and tax.",
+          "delete your account.",
         ]),
         p(
           "Message us with your order number or request number so we can find the right record. We reply within 2 working days.",

@@ -70,19 +70,55 @@ export function coversSomething(
   );
 }
 
-function samplePoints(rect: DOMRect): Array<[number, number]> {
-  const inset = 4;
-  const left = rect.left + inset;
-  const right = rect.right - inset;
-  const top = rect.top + inset;
-  const bottom = rect.bottom - inset;
+/**
+ * The button's box without its hide slide: offsetLeft/offsetTop ignore the
+ * `translate` it gets while fading out, so the spot it checks never moves.
+ */
+export function restingRect(float: HTMLElement): {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+} {
+  const left = float.offsetLeft;
+  const top = float.offsetTop;
+  return {
+    left,
+    top,
+    right: left + float.offsetWidth,
+    bottom: top + float.offsetHeight,
+  };
+}
+
+/** Empty space kept around the button, past its gold ring and pulse. */
+export const FLOAT_CLEARANCE = 12;
+
+/**
+ * The centre, corners and edge midpoints of the button, pushed out by
+ * FLOAT_CLEARANCE, so it fades before a link or button scrolling towards it
+ * (like "Explore Gift Sets") gets close, not once they already touch.
+ */
+export function samplePoints(rect: {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}): Array<[number, number]> {
+  const left = rect.left - FLOAT_CLEARANCE;
+  const right = rect.right + FLOAT_CLEARANCE;
+  const top = rect.top - FLOAT_CLEARANCE;
+  const bottom = rect.bottom + FLOAT_CLEARANCE;
   const midX = (rect.left + rect.right) / 2;
   const midY = (rect.top + rect.bottom) / 2;
   return [
     [midX, midY],
     [left, top],
+    [midX, top],
     [right, top],
+    [left, midY],
+    [right, midY],
     [left, bottom],
+    [midX, bottom],
     [right, bottom],
   ];
 }
@@ -120,7 +156,10 @@ export function WhatsAppFloat({ href }: { href: string | null }) {
         setCovering(false);
         return;
       }
-      const stacks = samplePoints(float.getBoundingClientRect()).map(
+      // Measure where the button rests, not where it is drawn: while hidden
+      // it slides down 0.5rem, and measuring that would clear the spot, show
+      // it, slide it back and hide it again in a loop.
+      const stacks = samplePoints(restingRect(float)).map(
         ([x, y]) => document.elementsFromPoint(x, y),
       );
       setCovering(coversSomething(stacks, float));

@@ -138,7 +138,7 @@ export default async function Home() {
               </div>
               <span
                 aria-hidden="true"
-                className="bg-gold-light float-slow absolute -top-5 -right-2 size-10 rotate-12 rounded-2xl opacity-80 sm:-right-4"
+                className="bg-gold-light float-slow absolute -top-5 -right-2 hidden size-10 rotate-12 rounded-2xl opacity-80 sm:-right-4 sm:block"
               />
               <span
                 aria-hidden="true"

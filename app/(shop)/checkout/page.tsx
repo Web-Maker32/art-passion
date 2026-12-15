@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { ChevronDown } from "lucide-react";
@@ -10,6 +11,8 @@ import {
   GiftWrapProvider,
 } from "@/components/storefront/checkout-gift-wrap";
 import { getCart } from "@/lib/cart";
+import { getCurrentCustomer } from "@/lib/customer-auth";
+import { checkoutPrefillFor } from "@/lib/customer-prefill";
 import { buildCartWhatsAppMessage } from "@/lib/cart-whatsapp";
 import { getLastOrderNumber } from "@/lib/order-access";
 import { calculateShippingFee } from "@/lib/shipping";
@@ -40,6 +43,7 @@ export default async function CheckoutPage() {
 
   const shipping = calculateShippingFee(cart.subtotal);
   const total = cart.subtotal + shipping;
+  const customer = await getCurrentCustomer();
   await connection();
   const idempotencyKey = randomUUID();
   const whatsappHref = buildWhatsAppLink({
@@ -56,6 +60,28 @@ export default async function CheckoutPage() {
           </h1>
           <p className="text-muted-foreground mt-2">
             Add your delivery details and place your Easypaisa order.
+          </p>
+          <p className="text-muted-foreground mt-2 text-sm">
+            {customer ? (
+              <>
+                Logged in as{" "}
+                <span className="text-foreground font-medium">
+                  {customer.name}
+                </span>
+                . This order will be saved to your account.
+              </>
+            ) : (
+              <>
+                Have an account?{" "}
+                <Link
+                  className="text-brand dark:text-gold-light inline-flex min-h-11 items-center rounded-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  href="/login?next=%2Fcheckout"
+                >
+                  Log in to fill in your details
+                </Link>{" "}
+                or continue as a guest.
+              </>
+            )}
           </p>
         </div>
 
@@ -88,6 +114,7 @@ export default async function CheckoutPage() {
               contactEmail={siteConfig.contactEmail}
               giftWrapFee={siteConfig.giftWrapFee}
               idempotencyKey={idempotencyKey}
+              prefill={customer ? checkoutPrefillFor(customer) : undefined}
               whatsappHref={whatsappHref}
               whatsappNumber={siteConfig.whatsappNumber}
             />

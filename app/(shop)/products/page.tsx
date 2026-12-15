@@ -76,7 +76,9 @@ export default async function ProductsPage({
   );
 
   return (
-    <Container className="py-10 lg:py-14">
+    // Bottom padding keeps the last cards and the page links clear of the
+    // floating WhatsApp button (48px + 16px offset + its 12px clearance).
+    <Container className="pt-10 pb-28 lg:pt-14 lg:pb-32">
       <SectionHeading
         description="Discover handmade play sets, creative kits, and gifts made with care."
         eyebrow="Handmade in Pakistan"
@@ -110,7 +112,6 @@ export default async function ProductsPage({
             : "No products are available right now"
         }
         heading="Products"
-        listClassName="pb-24 sm:pb-28"
         products={pagedProducts}
       />
       {totalPages > 1 && (

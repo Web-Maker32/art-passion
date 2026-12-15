@@ -8,7 +8,18 @@ import { ScrollReveal } from "@/components/storefront/scroll-reveal";
 
 export { isProductOutOfStock };
 
-export function ProductCard({ product }: { product: ProductCardData }) {
+/** Default image sizes: 1 column below 360px, 2 on phones, then 3 and 4. */
+const CARD_IMAGE_SIZES =
+  "(max-width: 359px) 100vw, (max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw";
+
+export function ProductCard({
+  product,
+  imageSizes = CARD_IMAGE_SIZES,
+}: {
+  product: ProductCardData;
+  /** Override when the card is wider than usual (e.g. a lone card on phones). */
+  imageSizes?: string;
+}) {
   const image = product.images[0];
   const imageSrc = getImageSrc(image?.url);
   const secondImage = product.images[1];
@@ -57,7 +68,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                 outOfStock ? "opacity-90 grayscale-[20%]" : ""
               }`}
               fill
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              sizes={imageSizes}
               src={imageSrc}
               unoptimized={isUnoptimizedImageSrc(imageSrc)}
             />
@@ -69,7 +80,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                   outOfStock ? "grayscale-[20%]" : ""
                 }`}
                 fill
-                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                sizes={imageSizes}
                 src={secondImageSrc}
                 unoptimized={isUnoptimizedImageSrc(secondImageSrc)}
               />
@@ -82,18 +93,18 @@ export function ProductCard({ product }: { product: ProductCardData }) {
               </span>
             )}
           </div>
-          <div className="flex flex-1 flex-col p-4 sm:p-5">
+          <div className="flex min-w-0 flex-1 flex-col p-3.5 sm:p-5">
             <p className="text-gold-text text-[11px] font-semibold tracking-[0.06em] uppercase">
               {product.category.name}
             </p>
             <h3
-              className="font-heading text-card-foreground mt-1.5 line-clamp-2 text-base leading-snug font-semibold sm:text-lg"
+              className="font-heading text-card-foreground mt-1.5 line-clamp-2 text-base leading-snug font-semibold [overflow-wrap:anywhere] sm:text-lg"
               title={product.title}
             >
               {product.title}
             </h3>
             {lowestPrice !== undefined && (
-              <p className="text-foreground dark:text-gold-light mt-auto pt-3 text-base font-semibold tabular-nums">
+              <p className="text-foreground dark:text-gold-light mt-auto pt-3 text-base font-semibold whitespace-nowrap tabular-nums">
                 <span className="text-muted-foreground text-xs font-medium">
                   From{" "}
                 </span>

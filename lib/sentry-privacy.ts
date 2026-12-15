@@ -32,6 +32,7 @@ const KNOWN_SEGMENTS = new Set([
   ...["track-order", "admin", "orders", "print", "new", "login", "api"],
   ...["images", "upload", "health", "webhooks", "payments"],
   ...["custom-order", "requests"],
+  ...["account", "signup", "forgot-password", "reset-password", "google", "callback"],
 ]);
 
 function isRecord(value: unknown): value is UnknownRecord {

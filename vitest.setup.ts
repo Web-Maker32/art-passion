@@ -7,6 +7,7 @@ process.env.DIRECT_URL = "postgresql://test:test@database.invalid:5432/test";
 process.env.CART_COOKIE_SECRET = "test-cart-cookie-secret-not-for-use-outside-tests";
 process.env.ORDER_ACCESS_SECRET = "test-order-access-secret-not-for-use-outside-tests";
 process.env.ADMIN_SESSION_SECRET = "test-admin-session-secret-not-for-use-outside-tests";
+process.env.CUSTOMER_SESSION_SECRET = "test-customer-session-secret-not-for-use-outside-tests";
 process.env.WHATSAPP_NUMBER = "923001234567";
 process.env.CLOUDINARY_CLOUD_NAME = "test-cloud";
 process.env.CLOUDINARY_API_KEY = "test-api-key";

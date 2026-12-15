@@ -166,11 +166,55 @@ model Order {
   stockRestoredAt   DateTime?
   userId            String?
   user              User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  // Set only when a logged-in customer places the order. Guest orders and
+  // orders placed before accounts existed stay null.
+  customerId        String?
+  customer          Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
   items             OrderItem[]
   events            OrderEvent[]
 
   @@index([status])
   @@index([createdAt])
+  @@index([customerId, createdAt])
+}
+
+// A shopper's optional account. Kept apart from User (the admin) so a
+// customer login can never reach the admin. Saved details prefill checkout.
+model Customer {
+  id             String                  @id @default(cuid())
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @default(now()) @updatedAt
+  email          String                  @unique // stored lowercased
+  // Null for customers who signed up with Google and have not set a password.
+  passwordHash   String?
+  // Google's stable account id ("sub"), once the customer uses Continue with Google.
+  googleSub      String?                 @unique
+  // When we last had proof the customer owns this email (Google or a reset link).
+  emailVerifiedAt DateTime?
+  name           String
+  phone          String?
+  addressLine1   String?
+  city           String?
+  province       String?
+  postalCode     String?
+  // Bumped on log out and password reset so older cookies stop working.
+  sessionVersion Int                     @default(0)
+  orders         Order[]
+  passwordResets CustomerPasswordReset[]
+}
+
+// A single-use password reset link. Only the SHA-256 hash of the token is
+// stored; the raw token exists only in the email.
+model CustomerPasswordReset {
+  id         String    @id @default(cuid())
+  createdAt  DateTime  @default(now())
+  customerId String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, createdAt])
 }
 
 model OrderItem {

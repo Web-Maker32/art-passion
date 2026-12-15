@@ -7,6 +7,7 @@ import {
   clearCartCookieAfterCheckout,
   getCurrentCartIdForCheckout,
 } from "@/lib/cart";
+import { getCurrentCustomer } from "@/lib/customer-auth";
 import { setLastOrderCookie, setOrderAccessCookie } from "@/lib/order-access";
 import { notifyOwnerOfNewOrder } from "@/lib/email/notify-owner";
 import { createOrderFromCart, findOrderByIdempotencyKey } from "@/lib/orders";
@@ -78,7 +79,14 @@ export async function processCheckout(
     }
 
     const cartId = await getCurrentCartIdForCheckout();
-    const result = await createOrderFromCart(parsed.data, cartId);
+    // Read from the server-side session, never from the form. A failed
+    // lookup falls back to a guest order rather than blocking checkout.
+    const customer = await getCurrentCustomer().catch(() => null);
+    const result = await createOrderFromCart(
+      parsed.data,
+      cartId,
+      customer?.id ?? null,
+    );
 
     if (result.status === "duplicate") {
       return {

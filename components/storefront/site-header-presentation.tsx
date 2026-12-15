@@ -14,6 +14,11 @@ import {
   navigationLinks,
 } from "@/components/storefront/navigation-links";
 import { MiniCart } from "@/components/storefront/mini-cart";
+import { WelcomeLoginDialog } from "@/components/storefront/welcome-login-dialog";
+import {
+  AccountMenu,
+  type HeaderAccount,
+} from "@/components/storefront/account-menu";
 import type { CartView } from "@/lib/cart-types";
 import { siteConfig } from "@/lib/site-config";
 
@@ -21,10 +26,16 @@ export function SiteHeaderPresentation({
   cart,
   deliveryFee,
   freeDeliveryThreshold,
+  account,
+  googleEnabled = false,
 }: {
   cart: CartView;
   deliveryFee: number;
   freeDeliveryThreshold: number;
+  /** null when logged out; undefined while still loading. */
+  account?: HeaderAccount;
+  /** Offer "Continue with Google" in the welcome popup. */
+  googleEnabled?: boolean;
 }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
@@ -109,17 +120,23 @@ export function SiteHeaderPresentation({
             >
               <Search aria-hidden="true" className="size-5" />
             </Link>
+            <AccountMenu account={account} />
             <MiniCart
               cart={cart}
               deliveryFee={deliveryFee}
               freeDeliveryThreshold={freeDeliveryThreshold}
             />
             <div className="lg:hidden">
-              <MobileNav />
+              <MobileNav account={account} />
             </div>
           </div>
         </Container>
       </header>
+      {/* Only once we know the visitor is logged out (not while loading). */}
+      <WelcomeLoginDialog
+        googleEnabled={googleEnabled}
+        loggedOut={account === null}
+      />
     </>
   );
 }

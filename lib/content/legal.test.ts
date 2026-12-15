@@ -65,9 +65,30 @@ const allPolicyText = [
 ].join("\n");
 
 describe("owner's final policy document (8 December 2026)", () => {
-  it("is approved and dated today", () => {
-    expect(ownerApprovedPolicyText).toBe(true);
+  it("is dated today and waits for the owner to re-approve the account wording", () => {
+    expect(ownerApprovedPolicyText).toBe(false);
     expect(legalLastUpdated).toBe("8 December 2026");
+  });
+
+  it("describes customer accounts in the owner's words", () => {
+    expect(policyText.cookies).toContain(
+      "If you create an account and log in, a cookie keeps you logged in until you log out.",
+    );
+    expect(privacyText).toContain(
+      "If you create an account, we also keep your email address, your saved name, phone number and address, and a scrambled (hashed) copy of your password if you set one. We cannot see your password.",
+    );
+    expect(privacyText).toContain(
+      "If you use Continue with Google, we receive your name and email address from Google, and an account number that lets us recognise you next time. We do not receive your Google password or anything else from your Google account.",
+    );
+    expect(privacyText).toContain(
+      "Google: if you use Continue with Google, Google knows you logged in to our shop, under its own privacy policy.",
+    );
+    expect(policyText.cookies).toContain(
+      "If you use Continue with Google, another cookie keeps that sign-in secure for up to 10 minutes.",
+    );
+    expect(privacyText).toContain("delete your account.");
+    // The owner asked for no lifetime in the account cookie line.
+    expect(policyText.cookies).not.toMatch(/logged in for/);
   });
 
   it("uses the privacy policy headings in order", () => {
@@ -303,7 +324,7 @@ describe("cookie text matches the code", () => {
     // touch the owner, so the owner's final text leaves them out.
     expect(policyText.cookies).toContain("Each lasts up to 30 days.");
     expect(policyText.cookies).toContain(
-      "Your browser also remembers whether you chose the light or dark theme.",
+      "Your browser also remembers whether you chose the light or dark theme, and if you close the welcome popup, it remembers that for 7 days",
     );
     expect(policyText.cookies).toContain(
       "We do not use advertising or tracking cookies.",
@@ -325,18 +346,23 @@ describe("cookie text matches the code", () => {
     // Cart, order link and admin session. The theme uses next-themes, which
     // keeps its choice in local storage and sets no cookie. The admin sidebar
     // keeps its collapsed/expanded choice in local storage.
+    // Plus the customer login cookie, the short Google sign-in cookie and the
+    // welcome popup, which keeps "hidden until" in local storage for 7 days.
     expect(writers).toEqual([
       "components/admin/admin-sidebar.tsx",
+      "components/storefront/welcome-login-dialog.tsx",
       "lib/admin-session.ts",
       "lib/cart.ts",
+      "lib/customer-google.ts",
+      "lib/customer-session.ts",
       "lib/order-access.ts",
     ]);
   });
 });
 
 describe("launch blockers stay visible", () => {
-  it("ticks the owner approval of the policy text", () => {
-    expect(ownerApprovedPolicyText).toBe(true);
+  it("keeps the policy approval on the launch checklist until re-approved", () => {
+    expect(ownerApprovedPolicyText).toBe(false);
     const review = buildLaunchChecklist(0).find(
       (item) => item.id === "legal-review",
     );
@@ -344,7 +370,7 @@ describe("launch blockers stay visible", () => {
       id: "legal-review",
       label:
         "Owner has read and approved the policy text. This is not legal advice.",
-      done: true,
+      done: false,
     });
   });
 

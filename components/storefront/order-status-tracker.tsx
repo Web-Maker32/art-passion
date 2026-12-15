@@ -28,6 +28,17 @@ export const orderStatusLabels: Record<OrderStatus, string> = {
   REFUNDED: "Refunded",
 };
 
+/** Badge colour per status, shared by the order page and the account pages. */
+export const orderStatusBadgeVariants = {
+  PENDING: "gold",
+  PAID: "success",
+  PROCESSING: "outline",
+  SHIPPED: "default",
+  DELIVERED: "success",
+  CANCELLED: "destructive",
+  REFUNDED: "secondary",
+} as const satisfies Record<OrderStatus, string>;
+
 /**
  * Forward-only progress tracker. Cancelled and refunded orders are terminal
  * exceptions and are shown as a separate notice instead of a step.

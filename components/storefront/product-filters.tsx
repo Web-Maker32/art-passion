@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { cn } from "cn";
 import { SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +27,18 @@ const productTypes = [
 ] as const;
 
 const selectClass =
-  "h-11 w-full rounded-lg border border-input bg-background px-3 text-foreground transition-colors duration-interaction ease-interaction focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-foreground transition-colors duration-interaction ease-interaction focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+/** The toolbar sort dropdown (mobile and desktop). */
+const toolbarControlClass =
+  "border-input bg-background text-foreground duration-interaction ease-interaction focus-visible:outline-ring h-11 min-w-0 rounded-lg border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2";
+
+/** "Clear" next to Apply: a quiet text button with a 44px touch target. */
+const clearButtonClass =
+  "text-muted-foreground hover-fine:hover:text-foreground focus-visible:outline-ring duration-interaction inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 text-sm font-medium underline-offset-4 transition-colors hover-fine:hover:underline focus-visible:outline-2 focus-visible:outline-offset-2";
+
+/** Filter keys the panel owns. Sort is not one: it has its own toolbar dropdown. */
+const FILTER_KEYS = ["category", "type", "minPrice", "maxPrice", "inStock"] as const;
 
 /** Number input with an inline "Rs" prefix, 44px tall, focus ring on the field. */
 function PriceField({
@@ -41,7 +53,7 @@ function PriceField({
   placeholder: string;
 }) {
   return (
-    <label className="grid gap-1.5 text-sm font-medium">
+    <label className="grid min-w-0 gap-1.5 text-sm font-medium">
       {label}
       <span className="border-input bg-background focus-within:outline-ring flex h-11 items-center rounded-lg border focus-within:outline-2 focus-within:outline-offset-2">
         <span aria-hidden="true" className="text-muted-foreground pl-3 text-sm">
@@ -61,26 +73,38 @@ function PriceField({
   );
 }
 
-/** Switch-styled checkbox: keeps name="inStock" so the query string is unchanged. */
-function InStockSwitch({ defaultChecked }: { defaultChecked: boolean }) {
+/**
+ * Switch-styled checkbox (name="inStock" keeps the query string unchanged),
+ * under an "Availability" caption so it lines up with the labelled fields.
+ */
+function InStockField({
+  defaultChecked,
+  className,
+}: {
+  defaultChecked: boolean;
+  className?: string;
+}) {
   return (
-    <label className="relative flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium whitespace-nowrap">
-      <input
-        className="peer sr-only"
-        defaultChecked={defaultChecked}
-        name="inStock"
-        type="checkbox"
-      />
-      <span
-        aria-hidden="true"
-        className="bg-muted-foreground/30 peer-checked:bg-brand peer-focus-visible:outline-ring duration-interaction h-6 w-11 shrink-0 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2"
-      />
-      <span
-        aria-hidden="true"
-        className="bg-brand-foreground duration-interaction pointer-events-none absolute top-1/2 left-1 size-4 -translate-y-1/2 rounded-full shadow transition-transform peer-checked:translate-x-5"
-      />
-      In stock only
-    </label>
+    <div className={cn("grid min-w-0 gap-1.5 text-sm font-medium", className)}>
+      <span aria-hidden="true">Availability</span>
+      <label className="relative flex h-11 cursor-pointer items-center gap-3 whitespace-nowrap">
+        <input
+          className="peer sr-only"
+          defaultChecked={defaultChecked}
+          name="inStock"
+          type="checkbox"
+        />
+        <span
+          aria-hidden="true"
+          className="bg-muted-foreground/30 peer-checked:bg-brand peer-focus-visible:outline-ring duration-interaction h-6 w-11 shrink-0 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2"
+        />
+        <span
+          aria-hidden="true"
+          className="bg-brand-foreground duration-interaction pointer-events-none absolute top-1/2 left-1 size-4 -translate-y-1/2 rounded-full shadow transition-transform peer-checked:translate-x-5"
+        />
+        In stock only
+      </label>
+    </div>
   );
 }
 
@@ -93,21 +117,31 @@ export function ProductFiltersPanel({
   categories: StoreCategory[];
   filters: ProductFilters;
   lockedCategory?: string;
-  /** When provided, shown next to Sort on mobile and under the form on desktop. */
+  /** When provided, shown in the toolbar beside the sort dropdown. */
   resultCount?: number;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
+  // Remount the forms when the URL changes, so Clear and removed chips also
+  // reset the fields (they are uncontrolled).
+  const formKey = searchParams.toString();
+
+  function go(nextParams: URLSearchParams) {
+    nextParams.delete("page");
+    const query = nextParams.toString();
+    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
+    // Starts from the current URL, so the toolbar sort is kept.
     const nextParams = new URLSearchParams(searchParams.toString());
 
-    for (const key of ["type", "minPrice", "maxPrice", "sort"]) {
+    for (const key of ["type", "minPrice", "maxPrice"]) {
       const value = String(formData.get(key) ?? "");
       if (value) nextParams.set(key, value);
       else nextParams.delete(key);
@@ -122,39 +156,30 @@ export function ProductFiltersPanel({
     if (formData.get("inStock") === "on") nextParams.set("inStock", "true");
     else nextParams.delete("inStock");
 
-    nextParams.delete("page");
-    const query = nextParams.toString();
     setOpen(false);
-    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    go(nextParams);
   }
 
-  // Compact toolbar sort: applies on change, preserving every other param.
+  // Toolbar sort: applies on change, preserving every other param.
   function applySort(value: string) {
     const nextParams = new URLSearchParams(searchParams.toString());
     if (value) nextParams.set("sort", value);
     else nextParams.delete("sort");
-    nextParams.delete("page");
-    const query = nextParams.toString();
-    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    go(nextParams);
   }
 
   function removeFilter(key: string) {
     const nextParams = new URLSearchParams(searchParams.toString());
     nextParams.delete(key);
-    nextParams.delete("page");
-    const query = nextParams.toString();
-    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    go(nextParams);
   }
 
+  /** Clears every filter (not the sort, and never a locked category page). */
   function clearAll() {
     const nextParams = new URLSearchParams(searchParams.toString());
-    for (const key of ["category", "type", "minPrice", "maxPrice", "inStock"]) {
-      nextParams.delete(key);
-    }
-    nextParams.delete("page");
-    const query = nextParams.toString();
+    for (const key of FILTER_KEYS) nextParams.delete(key);
     setOpen(false);
-    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    go(nextParams);
   }
 
   const activeFilters: { key: string; label: string }[] = [];
@@ -186,12 +211,18 @@ export function ProductFiltersPanel({
   }
   const activeCount = activeFilters.length;
 
-  const sortOptions = (
-    <>
+  const sortSelect = (className: string) => (
+    <select
+      aria-label="Sort by"
+      className={cn(toolbarControlClass, className)}
+      defaultValue={filters.sort}
+      key={filters.sort}
+      onChange={(event) => applySort(event.target.value)}
+    >
       <option value="newest">Newest</option>
       <option value="price-asc">Price: low to high</option>
       <option value="price-desc">Price: high to low</option>
-    </>
+    </select>
   );
 
   const resultLabel =
@@ -199,106 +230,109 @@ export function ProductFiltersPanel({
       ? null
       : `${resultCount} ${resultCount === 1 ? "piece" : "pieces"} to explore`;
 
-  return (
-    <div>
-      {/* Desktop (md+) filter form */}
-      <form
-        className="border-silver bg-card shadow-soft hidden gap-4 rounded-2xl border p-4 sm:p-5 md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
-        onSubmit={applyFilters}
-      >
-        {!lockedCategory && (
-          <label className="grid gap-1.5 text-sm font-medium">
-            Category
-            <select
-              className={selectClass}
-              defaultValue={filters.category ?? ""}
-              name="category"
-            >
-              <option value="">All categories</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.slug}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label className="grid gap-1.5 text-sm font-medium">
-          Product type
+  // The same fields in both forms; each form decides the grid around them.
+  const fields = (
+    <>
+      {!lockedCategory && (
+        <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+          Category
           <select
             className={selectClass}
-            defaultValue={filters.type ?? ""}
-            name="type"
+            defaultValue={filters.category ?? ""}
+            name="category"
           >
-            <option value="">All types</option>
-            {productTypes.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
+            <option value="">All categories</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.slug}>
+                {category.name}
               </option>
             ))}
           </select>
         </label>
-        <PriceField
-          defaultValue={filters.minPrice ?? ""}
-          label="Min price"
-          name="minPrice"
-          placeholder="Min"
-        />
-        <PriceField
-          defaultValue={filters.maxPrice ?? ""}
-          label="Max price"
-          name="maxPrice"
-          placeholder="Max"
-        />
-        <label className="grid gap-1.5 text-sm font-medium">
-          Sort by
-          <select
-            className={selectClass}
-            defaultValue={filters.sort}
-            name="sort"
-          >
-            {sortOptions}
-          </select>
-        </label>
-        <div className="flex flex-col justify-end gap-3 md:col-span-2 lg:col-span-1">
-          <InStockSwitch defaultChecked={filters.inStock} />
-          <Button className="w-full" type="submit">
+      )}
+      <label
+        className={cn(
+          "grid min-w-0 gap-1.5 text-sm font-medium",
+          // On a category page there is no Category field: let Product type
+          // take the whole first row of the 2-column drawer.
+          lockedCategory && "max-md:col-span-2",
+        )}
+      >
+        Product type
+        <select className={selectClass} defaultValue={filters.type ?? ""} name="type">
+          <option value="">All types</option>
+          {productTypes.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <PriceField
+        defaultValue={filters.minPrice ?? ""}
+        label="Min price"
+        name="minPrice"
+        placeholder="Min"
+      />
+      <PriceField
+        defaultValue={filters.maxPrice ?? ""}
+        label="Max price"
+        name="maxPrice"
+        placeholder="Max"
+      />
+    </>
+  );
+
+  return (
+    <div>
+      {/* Desktop (md+): fields in one row, Apply on its own row at the right. */}
+      <form
+        className={cn(
+          "border-silver bg-card shadow-soft hidden gap-4 rounded-2xl border p-5 md:grid md:grid-cols-2",
+          lockedCategory ? "lg:grid-cols-4" : "lg:grid-cols-5",
+        )}
+        key={`desktop-${formKey}`}
+        onSubmit={applyFilters}
+      >
+        {fields}
+        <InStockField defaultChecked={filters.inStock} />
+        <div className="border-border col-span-full flex items-center justify-end gap-2 border-t pt-4">
+          <button className={clearButtonClass} onClick={clearAll} type="button">
+            Clear
+          </button>
+          <Button className="h-11 px-6" type="submit">
             Apply filters
           </Button>
         </div>
       </form>
 
-      {/* Desktop result count */}
-      {resultLabel && (
-        <p
-          aria-live="polite"
-          className="text-muted-foreground my-5 hidden text-sm md:block"
-        >
-          {resultLabel}
-        </p>
-      )}
+      {/* Desktop toolbar: result count, and sorting in its own dropdown. */}
+      <div className="my-5 hidden items-center justify-between gap-4 md:flex">
+        {resultLabel ? (
+          <p aria-live="polite" className="text-muted-foreground text-sm">
+            {resultLabel}
+          </p>
+        ) : (
+          <span />
+        )}
+        {sortSelect("w-56")}
+      </div>
 
       {/* Mobile (below md) toolbar + drawer */}
       <Sheet onOpenChange={setOpen} open={open}>
-        <div className="md:hidden">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="mb-5 md:hidden">
+          {/* The count on its own line, then sort and Filters at half width
+              each, both starting at the left edge under the count. */}
+          <div className="grid gap-3">
             {resultLabel && (
               <p aria-live="polite" className="text-muted-foreground text-sm">
                 {resultLabel}
               </p>
             )}
-            <div className="ml-auto flex items-center gap-2">
-              <select
-                aria-label="Sort by"
-                className="border-input bg-background text-foreground duration-interaction ease-interaction focus-visible:outline-ring h-11 max-w-[10rem] rounded-lg border px-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-                defaultValue={filters.sort}
-                key={filters.sort}
-                onChange={(event) => applySort(event.target.value)}
-              >
-                {sortOptions}
-              </select>
+            <div className="grid grid-cols-2 gap-3">
+              {sortSelect("w-full")}
               <SheetTrigger
-                className="border-input bg-background text-foreground duration-interaction ease-interaction focus-visible:outline-ring inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="border-input bg-background text-foreground duration-interaction ease-interaction focus-visible:outline-ring inline-flex h-11 w-full min-w-0 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                 render={<button type="button" />}
               >
                 <SlidersHorizontal aria-hidden="true" className="size-4" />
@@ -334,7 +368,8 @@ export function ProductFiltersPanel({
 
         <SheetContent
           aria-label="Filters"
-          className="bg-background flex w-full flex-col sm:max-w-md"
+          // Full width on phones so the 2-column fields have room.
+          className="bg-background flex flex-col data-[side=right]:w-full data-[side=right]:sm:max-w-md"
           side="right"
         >
           <SheetHeader className="border-border border-b pr-12">
@@ -347,70 +382,21 @@ export function ProductFiltersPanel({
           </SheetHeader>
           <form
             className="flex min-h-0 flex-1 flex-col"
+            key={`drawer-${formKey}`}
             onSubmit={applyFilters}
           >
-            <div className="scrollbar-brand min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
-              {!lockedCategory && (
-                <label className="grid gap-1.5 text-sm font-medium">
-                  Category
-                  <select
-                    className={selectClass}
-                    defaultValue={filters.category ?? ""}
-                    name="category"
-                  >
-                    <option value="">All categories</option>
-                    {categories.map((category) => (
-                      <option key={category.id} value={category.slug}>
-                        {category.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <label className="grid gap-1.5 text-sm font-medium">
-                Product type
-                <select
-                  className={selectClass}
-                  defaultValue={filters.type ?? ""}
-                  name="type"
-                >
-                  <option value="">All types</option>
-                  {productTypes.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <PriceField
-                  defaultValue={filters.minPrice ?? ""}
-                  label="Min price"
-                  name="minPrice"
-                  placeholder="Min"
-                />
-                <PriceField
-                  defaultValue={filters.maxPrice ?? ""}
-                  label="Max price"
-                  name="maxPrice"
-                  placeholder="Max"
-                />
-              </div>
-              <InStockSwitch defaultChecked={filters.inStock} />
-              {/* Preserve the toolbar sort when applying the drawer filters. */}
-              <input defaultValue={filters.sort} name="sort" type="hidden" />
+            {/* 2 columns: Category + Product type, Min + Max price, then the
+                toggle on its own row. */}
+            <div className="scrollbar-brand grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-x-3 gap-y-5 overflow-y-auto px-4 py-4">
+              {fields}
+              <InStockField className="col-span-2" defaultChecked={filters.inStock} />
             </div>
-            <SheetFooter className="border-border border-t">
-              <Button className="w-full" type="submit">
+            <SheetFooter className="border-border flex-row items-center gap-2 border-t">
+              <button className={clearButtonClass} onClick={clearAll} type="button">
+                Clear
+              </button>
+              <Button className="h-11 flex-1" type="submit">
                 Apply filters
-              </Button>
-              <Button
-                className="w-full"
-                onClick={clearAll}
-                type="button"
-                variant="ghost"
-              >
-                Clear all
               </Button>
             </SheetFooter>
           </form>
