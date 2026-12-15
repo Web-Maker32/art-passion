@@ -8,6 +8,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Implementation standards
+
+- Follow the established patterns and shared helpers in the surrounding code. Keep changes focused on the requested behavior and update directly related tests and documentation.
+- In the App Router, use Server Components by default. Add `"use client"` only for state, event handlers, or browser APIs; keep data access and secrets on the server, and pass Client Components only the data they need.
+- Treat client input and external data as untrusted. Validate at server boundaries and enforce authentication and authorization for protected reads and mutations; never trust client-supplied prices, roles, statuses, or ownership.
+- Make schema changes through Prisma migrations. Review generated migrations for destructive changes; do not apply migrations or run scripts that modify shared or production data unless explicitly requested.
+- Add focused regression tests using the existing Vitest and Playwright patterns. Run applicable project checks (`pnpm test`, `pnpm typecheck`, `pnpm lint`, and, when warranted, `pnpm build`) and report checks that could not be run.
+
 ## UI effects
 
 - Tokens and utilities live in `app/globals.css` and must be reused instead of duplicated in components.
