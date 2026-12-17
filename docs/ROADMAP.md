@@ -3,10 +3,10 @@
 - Privacy and exchange policies written
 
 ## Before launch (now)
-1. Policies: final text into lib/content/legal.ts, set approved, add publish date
-2. Customer accounts (optional login, guest checkout kept, order history)
-3. Admin redesign: dashboard with today's orders and pending payments, quick status buttons, WhatsApp customer button (no stock features)
-4. Cancel test orders, apply migrations, commit and push
+1. Done: Policies: final text into lib/content/legal.ts, set approved, add publish date (re-approved 16 December 2026)
+2. Done: Customer accounts (optional login, guest checkout kept, order history, account deletion)
+3. Done: Admin redesign: dashboard with today's orders and pending payments, quick status buttons, WhatsApp customer button (no stock features)
+4. Done: Cancel test orders, apply migrations, commit and push
 5. Change admin password, deploy to Vercel, launch
 
 ## After launch
@@ -52,7 +52,7 @@
 - lib/content/legal.ts matches the owner's final "privacy and exchange policies" document; ownerApprovedPolicyText is true; dated 8 December 2026.
 - Privacy, terms and shipping/exchanges pages share a new layout (components/content/policy-page.tsx): date under title, table of contents, contact card. Typecheck, lint and 1051 tests pass. Not committed.
 
-## Customer accounts (roadmap item 2, started 2026-12-08)
+## Customer accounts (roadmap item 2, started 2026-12-08; committed 0b7a1fe on 2026-12-15)
 
 Plan (agreed with the owner):
 - a. Data: separate Customer and CustomerPasswordReset tables, Order.customerId (nullable, old orders untouched). Migration created, not applied. New required env CUSTOMER_SESSION_SECRET (32+ chars, also on Vercel).
@@ -63,3 +63,13 @@ Plan (agreed with the owner):
 - Reset emails use Resend. With EMAIL_FROM on onboarding@resend.dev they only reach the Resend account owner, so a verified domain is needed before launch.
 - Progress (2026-12-09): a–e built. Typecheck, lint and 1,112 tests pass. Browser-checked at 375px light and dark: login, sign-up, forgot and reset pages, header Log in icon, guest checkout hint, /account redirect to login. Logged-in account and order pages need the migration applied before they can be checked live. Not committed.
 - f. Continue with Google (2026-12-09): arctic OAuth (PKCE + state), same customer session cookie. Matching verified Google email links to the existing account; an unproven old password is removed on linking. Google-only customers can set a password in My account. Migration 20261209000000_add_customer_google_login (not applied). GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET optional; button hidden without them. Typecheck, lint, 1,158 tests and build pass. Not committed.
+- Committed and pushed in 0b7a1fe (2026-12-15). Account deletion added in the step 4 run below.
+
+## Step 4 run (2026-12-16 to 2026-12-17)
+
+- Policies: owner re-approved the account wording; ownerApprovedPolicyText is true, dated 16 December 2026. Launch checklist no longer flags the policies.
+- Account deletion: "Delete my account" on /account (password re-entry, Google-only customers just confirm). Deletes the account, saved details, reset links and Google link; orders are kept and unlinked; logs out and shows /account-deleted. No migration needed. Policy says order records are kept for 6 months.
+- Cleanup: removed unused lib/order.ts, lib/payments/ (manual provider), e2e audit scripts (audit, audit-lib, visual-spot) and the unused @dnd-kit packages; eslint and vitest ignore .claude/; .gitignore covers worktrees, Playwright output, logs, dumps and zips; .env.example lists ADMIN_PASSWORD (local only); old Claude worktree removed. OPERATIONS.md: deploys from master, the three new migrations listed, ADMIN_EMAIL added.
+- Database: the live shop data is on the Neon branch "dev" (all 18 migrations applied, schema up to date). The 9 test orders AP-2026-0001 to 0009 were deleted there after a Neon backup branch (dev-backup-2026-12-17-before-test-order-delete); the next order is AP-2026-0010. The old "production" branch is empty and 6 migrations behind; do not deploy against it. Local development now uses the Neon branch "local". A pg_dump .sql backup of dev is still to do (pg_dump 18 not installed yet).
+- New script: pnpm db:list-orders (read-only; reads the connection from the shell only).
+- Checks: typecheck, lint (0 errors), 1,203 tests and build pass. Browser-checked on the local branch at 375px and desktop, light and dark: sign up, log in/out, /account orders and order page, logged-in checkout (prefilled), guest checkout, account deletion. Fixed squashed buttons on /account-deleted at 375px.

@@ -61,3 +61,16 @@ next-env.d.ts
 
 # Local editor/scratch archives
 .qoder/
+
+# Claude Code worktrees (full local copies of the repo)
+/.claude/worktrees/
+
+# Playwright default outputs
+/test-results/
+/playwright-report/
+/blob-report/
+
+# Logs, dumps and archives
+*.log
+*.dump
+*.zip

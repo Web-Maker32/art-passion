@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import {
   customerLoginFailureDelayMs,
@@ -10,10 +11,14 @@ import {
 } from "@/lib/customer-auth";
 import {
   customerDetailsSchema,
+  deleteAccountSchema,
   fieldErrorsFrom,
   setPasswordSchema,
 } from "@/lib/customer-schema";
-import { setCustomerSessionCookie } from "@/lib/customer-session";
+import {
+  destroyCustomerSessionCookie,
+  setCustomerSessionCookie,
+} from "@/lib/customer-session";
 import { prisma } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { consumeRateLimit } from "@/lib/rate-limit";
@@ -162,4 +167,98 @@ export async function setCustomerPassword(
       message: "Your password could not be saved. Please try again.",
     };
   }
+}
+
+export type DeleteAccountResult = {
+  success: false;
+  message: string;
+  fieldErrors?: Record<string, string>;
+  loggedOut?: boolean;
+  retryAfterSeconds?: number;
+};
+
+/**
+ * Deletes the logged-in customer's own account: saved details, password,
+ * Google link and reset links. Orders are kept (we must keep order records
+ * for 6 months) but unlinked; each order keeps the name, phone and address
+ * saved on it. Every login ends because the account no longer exists. On
+ * success the visitor is logged out and sent to /account-deleted.
+ */
+export async function deleteCustomerAccount(
+  input: unknown,
+): Promise<DeleteAccountResult> {
+  try {
+    const customer = await getCurrentCustomer();
+    if (!customer) {
+      return {
+        success: false,
+        message: "Your login has ended. Log in again to delete your account.",
+        loggedOut: true,
+      };
+    }
+
+    const parsed = deleteAccountSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        message: "Confirm that you want to delete your account.",
+        fieldErrors: fieldErrorsFrom(parsed.error),
+      };
+    }
+
+    const stored = await prisma.customer.findUnique({
+      where: { id: customer.id },
+      select: { passwordHash: true },
+    });
+    if (stored?.passwordHash) {
+      // Guessing the password counts against the same login budget.
+      const limit = await consumeRateLimit("customerLogin", { email: customer.email });
+      if (!limit.allowed) {
+        return {
+          success: false,
+          message: "Too many attempts. Please wait a few minutes and try again.",
+          retryAfterSeconds: limit.retryAfterSeconds,
+        };
+      }
+      const matches =
+        parsed.data.password.length > 0 &&
+        (await bcrypt.compare(parsed.data.password, stored.passwordHash));
+      if (!matches) {
+        await delay(customerLoginFailureDelayMs);
+        return {
+          success: false,
+          message: "Check your password and try again.",
+          fieldErrors: {
+            password: parsed.data.password
+              ? "That is not your password."
+              : "Enter your password.",
+          },
+        };
+      }
+    }
+
+    // Unlink orders and remove reset links explicitly, rather than relying
+    // only on the foreign keys, then delete the account itself.
+    await prisma.$transaction([
+      prisma.order.updateMany({
+        where: { customerId: customer.id },
+        data: { customerId: null },
+      }),
+      prisma.customerPasswordReset.deleteMany({
+        where: { customerId: customer.id },
+      }),
+      prisma.customer.deleteMany({ where: { id: customer.id } }),
+    ]);
+    logger.info("customer_account_deleted");
+  } catch {
+    logger.error("customer_account_delete_failed");
+    return {
+      success: false,
+      message: "Your account could not be deleted. Please try again.",
+    };
+  }
+
+  // Outside the try: redirect() works by throwing.
+  await destroyCustomerSessionCookie();
+  redirect("/account-deleted");
 }

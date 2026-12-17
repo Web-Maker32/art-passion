@@ -36,11 +36,16 @@ For point-in-time recovery, open **Neon Console → project → Branches → sel
 - Rotate any credential that might have been exposed, then redeploy.
 
 ## Deploy
-Deploys go through Vercel from the main branch. Migrations are a separate, manual step: Vercel builds never change the database.
+Deploys go through Vercel from the `master` branch. Migrations are a separate, manual step: Vercel builds never change the database.
 
 1. **Check locally**, one at a time: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`.
 2. **Back up** the live database (see above).
-3. **Apply new migrations before the new code goes live.** Check each new migration first: one that only adds (a new table, a nullable column, an index) is safe while the current version is still running. The custom requests migration (`20261201000000_add_custom_requests`) only adds one table, one enum and its indexes. The gift wrap migration (`20261202000000_add_gift_wrap`) only adds two columns with defaults. The custom request photos migration (`20261203000000_add_custom_request_images`) only adds one table and its indexes. With the live database's direct (non-pooled) URL in `$env:DIRECT_URL` (same secure prompt as above):
+3. **Apply new migrations before the new code goes live.** Check each new migration first: one that only adds (a new table, a nullable column, an index) is safe while the current version is still running. The custom requests migration (`20261201000000_add_custom_requests`) only adds one table, one enum and its indexes. The gift wrap migration (`20261202000000_add_gift_wrap`) only adds two columns with defaults. The custom request photos migration (`20261203000000_add_custom_request_images`) only adds one table and its indexes.
+   - `20261204000000_add_custom_request_gift_wrap`: only adds two columns to custom requests, `giftWrap` (default false) and an optional `giftNote`.
+   - `20261208000000_add_customer_accounts`: only adds the `Customer` and `CustomerPasswordReset` tables, their indexes and keys, and an optional `Order.customerId`. Deleting a customer unlinks their orders, never deletes them.
+   - `20261209000000_add_customer_google_login`: only adds the optional `googleSub` (unique) and `emailVerifiedAt` columns to `Customer`, and makes `passwordHash` optional (`DROP NOT NULL` loosens a rule; no data changes).
+
+   With the live database's direct (non-pooled) URL in `$env:DIRECT_URL` (same secure prompt as above):
    ```powershell
    pnpm prisma migrate status
    pnpm db:deploy
@@ -48,7 +53,7 @@ Deploys go through Vercel from the main branch. Migrations are a separate, manua
    $env:DIRECT_URL = $null
    ```
    `migrate status` must say the database schema is up to date. Read any new `prisma/migrations/*/migration.sql` first: if it drops, renames or tightens anything (`DROP`, `RENAME`, `SET NOT NULL`, `DELETE`), plan that release separately.
-4. **Deploy** by pushing to the main branch (or promoting a checked preview in Vercel).
+4. **Deploy** by pushing to the `master` branch (or promoting a checked preview in Vercel).
 5. **Check the live site**: `/api/health` returns `{"ok":true}`; the home page, a product page, `/custom-order` and admin sign-in load; place no test orders on the live shop.
 
 Vercel builds read the database (catalogue pages are prerendered), so the database must be reachable during the build. A Vercel **production** build stops on purpose if `NEXT_PUBLIC_SITE_URL` is missing, not `https://`, or a local address.
@@ -57,6 +62,8 @@ Vercel builds read the database (catalogue pages are prerendered), so the databa
 Required: `DATABASE_URL`, `DIRECT_URL`, `CART_COOKIE_SECRET`, `ORDER_ACCESS_SECRET`, `ADMIN_SESSION_SECRET`, `CUSTOMER_SESSION_SECRET` (each at least 32 characters), `WHATSAPP_NUMBER`, `NEXT_PUBLIC_SITE_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`.
 
 Optional: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` turn on "Continue with Google" for customers; without both the button is hidden. Register `<NEXT_PUBLIC_SITE_URL>/login/google/callback` as the redirect URI in Google Cloud.
+
+Optional: `ADMIN_EMAIL` is the owner's email. A customer logged in with it (verified Google or password account) sees a "Go to admin" link; the link grants no access, /admin still needs the admin login. `ADMIN_PASSWORD` is only for local browser checks; do not set it in Vercel.
 
 Optional: `CUSTOMER_SESSION_DAYS` (1 to 400) sets how long a customer login lasts. Not set means 400 days, the longest browsers keep a cookie. A value outside 1 to 400 stops the app at startup. Logging out always ends the login on every device.
 

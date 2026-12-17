@@ -7,16 +7,17 @@ import { formatWhatsAppDisplay } from "@/lib/whatsapp";
  * and privacy pages. Update the date when the policy text changes. A fixed
  * string keeps static prerendering deterministic.
  */
-export const legalLastUpdated = "8 December 2026";
-export const legalLastUpdatedIso = "2026-12-08";
+export const legalLastUpdated = "16 December 2026";
+export const legalLastUpdatedIso = "2026-12-16";
 
 /**
  * Launch blocker on the admin checklist. Set to true only after the owner has
  * read and approved the policy text below. This is not legal advice.
  */
-// Back to false on 8 December 2026: customer accounts added account wording
-// to the privacy policy, which the owner has not re-approved yet.
-export const ownerApprovedPolicyText = false;
+// Re-approved by the owner on 16 December 2026, including the customer
+// account wording (account data, login cookie, Google login) and account
+// deletion from My account. Set back to false if the policy text changes.
+export const ownerApprovedPolicyText = true;
 
 /**
  * Policy copy may mark emphasis with **double asterisks**. Pages render it as
@@ -238,8 +239,9 @@ export function privacyPolicySections(): PolicySection[] {
           "tell you what information we hold about you;",
           "correct anything that is wrong;",
           "delete details we no longer need. We may have to keep order records for accounts and tax.",
-          "delete your account.",
+          "delete your account (from My account).",
         ]),
+        p("If you delete your account, we still keep your order records for 6 months."),
         p(
           "Message us with your order number or request number so we can find the right record. We reply within 2 working days.",
         ),

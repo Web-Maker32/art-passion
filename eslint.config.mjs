@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local tool output and Claude Code worktrees (full copies of the repo).
+    ".claude/**",
+    "generated/**",
+    "e2e/artifacts/**",
+    ".playwright-mcp/**",
   ]),
 ]);
 

@@ -66,7 +66,7 @@ describe("ProductFiltersPanel", () => {
     const clear = form.getByRole("button", { name: "Clear" });
     const apply = form.getByRole("button", { name: "Apply filters" });
     expect(clear).toHaveAttribute("data-slot", "button");
-    expect(clear).toHaveClass("shadow-none");
+    expect(clear).toHaveClass("border", "shadow-soft");
     expect(clear).not.toHaveClass("hover-fine:hover:underline");
     // Clear sits just before Apply in the same row.
     expect(clear.nextElementSibling).toBe(apply);

@@ -14,6 +14,7 @@ import {
   exchangePolicySections,
   exchangesIntro,
   legalLastUpdated,
+  legalLastUpdatedIso,
   ownerApprovedPolicyText,
   plainPolicyText,
   policyContactText,
@@ -64,10 +65,11 @@ const allPolicyText = [
   contactDetails.responseTime,
 ].join("\n");
 
-describe("owner's final policy document (8 December 2026)", () => {
-  it("is dated today and waits for the owner to re-approve the account wording", () => {
-    expect(ownerApprovedPolicyText).toBe(false);
-    expect(legalLastUpdated).toBe("8 December 2026");
+describe("owner's final policy document (re-approved 16 December 2026)", () => {
+  it("is approved by the owner and dated 16 December 2026", () => {
+    expect(ownerApprovedPolicyText).toBe(true);
+    expect(legalLastUpdated).toBe("16 December 2026");
+    expect(legalLastUpdatedIso).toBe("2026-12-16");
   });
 
   it("describes customer accounts in the owner's words", () => {
@@ -86,7 +88,10 @@ describe("owner's final policy document (8 December 2026)", () => {
     expect(policyText.cookies).toContain(
       "If you use Continue with Google, another cookie keeps that sign-in secure for up to 10 minutes.",
     );
-    expect(privacyText).toContain("delete your account.");
+    expect(privacyText).toContain("delete your account (from My account).");
+    expect(privacyText).toContain(
+      "If you delete your account, we still keep your order records for 6 months.",
+    );
     // The owner asked for no lifetime in the account cookie line.
     expect(policyText.cookies).not.toMatch(/logged in for/);
   });
@@ -361,8 +366,8 @@ describe("cookie text matches the code", () => {
 });
 
 describe("launch blockers stay visible", () => {
-  it("keeps the policy approval on the launch checklist until re-approved", () => {
-    expect(ownerApprovedPolicyText).toBe(false);
+  it("marks the policy approval done on the launch checklist once approved", () => {
+    expect(ownerApprovedPolicyText).toBe(true);
     const review = buildLaunchChecklist(0).find(
       (item) => item.id === "legal-review",
     );
@@ -370,7 +375,7 @@ describe("launch blockers stay visible", () => {
       id: "legal-review",
       label:
         "Owner has read and approved the policy text. This is not legal advice.",
-      done: false,
+      done: true,
     });
   });
 

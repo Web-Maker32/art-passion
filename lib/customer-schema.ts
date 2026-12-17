@@ -69,6 +69,24 @@ export const setPasswordSchema = z
 
 export type SetPasswordInput = z.input<typeof setPasswordSchema>;
 
+/** The word sent with every delete request, so a stray call deletes nothing. */
+export const DELETE_ACCOUNT_CONFIRMATION = "DELETE";
+
+/**
+ * Delete my account. The password is required by the server only when the
+ * account has one; Google-only customers confirm without it.
+ */
+export const deleteAccountSchema = z
+  .object({
+    confirm: z.literal(DELETE_ACCOUNT_CONFIRMATION, {
+      error: "Confirm that you want to delete your account.",
+    }),
+    password: z.string().max(200).optional().default(""),
+  })
+  .strict();
+
+export type DeleteAccountInput = z.input<typeof deleteAccountSchema>;
+
 const optionalText = (max: number) =>
   z.string().trim().max(max).optional().default("");
 

@@ -17,9 +17,6 @@ vi.mock("@/lib/order-access", () => ({
   ORDER_LINK_LIFETIME_DAYS: 30,
   selectOrderAccessToken: selectTokenMock,
 }));
-vi.mock("@/lib/payments/manual", () => ({
-  manualEasypaisaProvider: { getInstructions: () => "Send the exact total." },
-}));
 vi.mock("@/components/storefront/payment-proof-form", () => ({
   PaymentProofForm: () => null,
 }));

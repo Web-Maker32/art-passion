@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import { AccountDetailsForm } from "@/components/account/account-details-form";
+import { DeleteAccountForm } from "@/components/account/delete-account-form";
 import { FormAlert } from "@/components/account/auth-fields";
 import { LogoutButton } from "@/components/account/logout-button";
 import { OrderCard } from "@/components/account/order-card";
@@ -234,6 +235,27 @@ export default async function AccountPage({
                       </p>
                     ) : null}
                     <PasswordForm email={customer.email} hasPassword={loginMethods.hasPassword} />
+                  </CardContent>
+                </Card>
+              ) : null}
+              {loginMethods ? (
+                <Card
+                  aria-labelledby="delete-account-heading"
+                  className="ring-destructive/30 mt-6 rounded-2xl py-0"
+                  id="delete-account"
+                  role="region"
+                >
+                  <CardContent className="p-5 sm:p-7">
+                    <h2
+                      className="font-heading text-destructive text-xl font-semibold"
+                      id="delete-account-heading"
+                    >
+                      Delete my account
+                    </h2>
+                    <p className="text-muted-foreground mt-1 mb-4 text-sm">
+                      You can still shop as a guest afterwards.
+                    </p>
+                    <DeleteAccountForm email={customer.email} hasPassword={loginMethods.hasPassword} />
                   </CardContent>
                 </Card>
               ) : null}
