@@ -30,6 +30,9 @@ describe("MobileNav", () => {
     const links = menu.getAllByRole("link").map((link) => link.textContent);
     expect(links.slice(0, 3)).toEqual(["Search products", "Log in", "Sign up"]);
     expect(menu.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
+    expect(
+      menu.getByRole("link", { name: "Log in" }).querySelector("svg.lucide-circle-user-round"),
+    ).not.toBeNull();
     expect(menu.getByRole("link", { name: "Sign up" })).toHaveAttribute("href", "/signup");
     expect(menu.queryByText(/^Hi,/)).not.toBeInTheDocument();
   });
@@ -39,6 +42,7 @@ describe("MobileNav", () => {
     const { user, menu } = await openMenu();
 
     expect(menu.getByText("Hi, Ayesha")).toBeInTheDocument();
+    expect(menu.getByText("A")).toHaveAttribute("data-slot", "account-avatar");
     expect(menu.queryByRole("link", { name: "Log in" })).not.toBeInTheDocument();
     expect(menu.getByRole("link", { name: "My account" })).toHaveAttribute(
       "href",

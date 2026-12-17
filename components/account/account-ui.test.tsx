@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,7 +7,8 @@ const { logIn, logOut } = vi.hoisted(() => ({ logIn: vi.fn(), logOut: vi.fn() })
 vi.mock("@/actions/customer-auth", () => ({ logIn, logOut }));
 
 import { LoginForm } from "@/components/account/login-form";
-import { AccountMenu } from "@/components/storefront/account-menu";
+import { initialOf } from "@/components/storefront/account-avatar";
+import { AccountLink } from "@/components/storefront/account-menu";
 import { checkoutPrefillFor } from "@/lib/customer-prefill";
 
 beforeEach(() => {
@@ -15,43 +16,43 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("AccountMenu", () => {
-  it("links to the login page when logged out", () => {
-    render(<AccountMenu account={null} />);
-    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
+describe("AccountLink", () => {
+  it("shows the person icon linking to the login page when logged out", () => {
+    const { container } = render(<AccountLink account={null} />);
+    const link = screen.getByRole("link", { name: "Log in" });
+    expect(link).toHaveAttribute("href", "/login");
+    expect(container.querySelector("svg.lucide-circle-user-round")).not.toBeNull();
+    expect(container.querySelector("[data-slot=account-avatar]")).toBeNull();
   });
 
-  it("opens a menu with My account, Orders and Log out when logged in", async () => {
-    const user = userEvent.setup();
-    render(<AccountMenu account={{ name: "Ayesha Khan" }} />);
-
-    await user.click(screen.getByRole("button", { name: "Account menu" }));
-
-    expect(await screen.findByText("Ayesha")).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "My account" })).toHaveAttribute(
-      "href",
-      "/account?tab=details",
-    );
-    expect(screen.getByRole("menuitem", { name: "Orders" })).toHaveAttribute("href", "/account");
-
-    await user.click(screen.getByRole("menuitem", { name: "Log out" }));
-    await waitFor(() => expect(logOut).toHaveBeenCalledTimes(1));
+  it("shows the customer's initial linking to /account when logged in", () => {
+    render(<AccountLink account={{ name: "ayesha khan" }} />);
+    const link = screen.getByRole("link", { name: "My account" });
+    expect(link).toHaveAttribute("href", "/account");
+    expect(link).toHaveTextContent(/^A$/);
+    // The initial is decorative; the link's label names it.
+    expect(link.querySelector("[data-slot=account-avatar]")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("offers Go to admin only when the server says so", async () => {
-    const user = userEvent.setup();
-    const { unmount } = render(<AccountMenu account={{ name: "Ayesha Khan" }} />);
-    await user.click(screen.getByRole("button", { name: "Account menu" }));
-    await screen.findByText("Ayesha");
-    expect(screen.queryByRole("menuitem", { name: "Go to admin" })).not.toBeInTheDocument();
-    unmount();
+  it("shows the icon linking to /account while the account is loading", () => {
+    render(<AccountLink account={undefined} />);
+    expect(screen.getByRole("link", { name: "My account" })).toHaveAttribute("href", "/account");
+  });
+});
 
-    render(<AccountMenu account={{ name: "Owner", showAdminLink: true }} />);
-    await user.click(screen.getByRole("button", { name: "Account menu" }));
-    expect(await screen.findByRole("menuitem", { name: "Go to admin" })).toHaveAttribute(
-      "href",
-      "/admin",
-    );
+describe("initialOf", () => {
+  it("takes the first whole character of the name, upper-cased", () => {
+    expect(initialOf("ayesha khan")).toBe("A");
+    expect(initialOf("  Zara")).toBe("Z");
+    expect(initialOf("élan")).toBe("É");
+    expect(initialOf("عائشہ")).toBe("ع");
+  });
+
+  it("is empty when there is no letter to show", () => {
+    expect(initialOf("")).toBe("");
+    expect(initialOf("   ")).toBe("");
+    expect(initialOf("🙂 smile")).toBe("");
   });
 });
 

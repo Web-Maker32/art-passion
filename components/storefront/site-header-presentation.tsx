@@ -16,7 +16,7 @@ import {
 import { MiniCart } from "@/components/storefront/mini-cart";
 import { WelcomeLoginDialog } from "@/components/storefront/welcome-login-dialog";
 import {
-  AccountMenu,
+  AccountLink,
   type HeaderAccount,
 } from "@/components/storefront/account-menu";
 import type { CartView } from "@/lib/cart-types";
@@ -120,7 +120,7 @@ export function SiteHeaderPresentation({
             >
               <Search aria-hidden="true" className="size-5" />
             </Link>
-            <AccountMenu account={account} />
+            <AccountLink account={account} />
             <MiniCart
               cart={cart}
               deliveryFee={deliveryFee}

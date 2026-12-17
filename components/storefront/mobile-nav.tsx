@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useState, useTransition } from "react";
 import {
+  CircleUserRound,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import { logOut } from "@/actions/customer-auth";
 import { Button } from "@/components/ui/button";
+import { AccountAvatar } from "@/components/storefront/account-avatar";
 import {
   firstNameOf,
   type HeaderAccount,
@@ -101,6 +103,7 @@ export function MobileNav({
                 href="/login"
                 onClick={close}
               >
+                <CircleUserRound aria-hidden="true" className="mr-2 size-5" />
                 Log in
               </Link>
               <Link
@@ -118,9 +121,12 @@ export function MobileNav({
               aria-label="Your account"
               className="border-brand-foreground/10 bg-brand-foreground/5 my-2 rounded-2xl border p-1.5"
             >
-              <p className="font-heading text-gold-light truncate px-3 pt-2 pb-1 text-lg font-semibold">
-                Hi, {firstNameOf(account.name)}
-              </p>
+              <div className="flex min-w-0 items-center gap-3 px-3 pt-2 pb-1">
+                <AccountAvatar className="size-8 text-sm" name={firstNameOf(account.name)} />
+                <p className="font-heading text-gold-light min-w-0 truncate text-lg font-semibold">
+                  Hi, {firstNameOf(account.name)}
+                </p>
+              </div>
               <Link className={rowClass} href="/account?tab=details" onClick={close}>
                 <UserRound aria-hidden="true" className="size-5" />
                 My account
