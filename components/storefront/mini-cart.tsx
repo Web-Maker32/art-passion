@@ -18,7 +18,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, pluralize } from "@/lib/format";
 import type { CartView } from "@/lib/cart-types";
 
 export function MiniCart({
@@ -36,7 +36,7 @@ export function MiniCart({
   return (
     <Sheet>
       <SheetTrigger
-        aria-label={`Shopping cart, ${cart.itemCount} items`}
+        aria-label={`Shopping cart, ${pluralize(cart.itemCount, "item")}`}
         className="text-brand-foreground hover-fine:hover:text-gold-light focus-visible:outline-gold-light duration-interaction hover-fine:hover:bg-brand-foreground/10 relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
         render={<button type="button" />}
       >

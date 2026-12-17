@@ -175,7 +175,7 @@ export default async function AdminRequestsPage({
         </div>
       </form>
 
-      <StatusTabs ariaLabel="Filter requests by status" itemLabel="requests" tabs={tabs} />
+      <StatusTabs ariaLabel="Filter requests by status" itemNoun="request" tabs={tabs} />
 
       {rows.length === 0 ? (
         <TableCard>

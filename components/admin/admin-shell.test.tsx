@@ -301,6 +301,15 @@ describe("header", () => {
     ).toHaveAttribute("href", "/admin/requests?status=NEW");
   });
 
+  it("uses the singular for one pending order or request", () => {
+    render(<AdminHeader newRequestCount={1} pendingCount={1} />);
+    expect(
+      screen.getByRole("menu", {
+        name: "Notifications: 1 pending order, 1 new request",
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("says when nothing is waiting", () => {
     render(<AdminHeader newRequestCount={0} pendingCount={0} />);
     expect(

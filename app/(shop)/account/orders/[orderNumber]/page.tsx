@@ -16,7 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "cn";
 import { requireCustomer } from "@/lib/customer-auth";
 import { formatOrderDate, isoDate } from "@/lib/customer-dates";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, pluralize } from "@/lib/format";
 import { isUnoptimizedImageSrc } from "@/lib/image-src";
 import { getMyOrder } from "@/lib/queries/customer-orders";
 import { siteConfig } from "@/lib/site-config";
@@ -123,7 +123,7 @@ export default async function AccountOrderPage({
                           </p>
                           {item.leadTimeDays !== null ? (
                             <p className="text-muted-foreground text-sm">
-                              Made to order · {item.leadTimeDays} days
+                              Made to order · {pluralize(item.leadTimeDays, "day")}
                             </p>
                           ) : null}
                         </div>

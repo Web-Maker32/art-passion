@@ -35,6 +35,7 @@ import {
 } from "@/components/admin/overflow-menu";
 import { adminControlClass } from "@/components/admin/admin-controls";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { pluralize } from "@/lib/format";
 import {
   Sheet,
   SheetContent,
@@ -187,7 +188,7 @@ export function NotificationsMenu({ counts }: { counts: AdminCounts }) {
   const total = counts.pendingOrders + counts.newRequests;
   const label =
     total > 0
-      ? `Notifications: ${counts.pendingOrders} pending orders, ${counts.newRequests} new requests`
+      ? `Notifications: ${pluralize(counts.pendingOrders, "pending order")}, ${pluralize(counts.newRequests, "new request")}`
       : "Notifications: nothing waiting";
   return (
     <OverflowMenu

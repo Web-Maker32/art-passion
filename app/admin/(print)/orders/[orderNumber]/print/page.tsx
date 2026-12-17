@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/admin/print-button";
 import { requireAdmin } from "@/lib/admin-auth";
 import { formatKarachiDate } from "@/lib/admin-datetime";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, pluralize } from "@/lib/format";
 import { formatPakistaniMobile } from "@/lib/phone";
 import { getAdminOrder } from "@/lib/queries/admin-orders";
 import { siteConfig } from "@/lib/site-config";
@@ -116,7 +116,7 @@ export default async function AdminOrderPrintPage({
                     {item.productTitle}
                     {item.madeToOrder && item.leadTimeDays !== null && (
                       <span className="block text-xs">
-                        Made to order · {item.leadTimeDays} days
+                        Made to order · {pluralize(item.leadTimeDays, "day")}
                       </span>
                     )}
                   </td>

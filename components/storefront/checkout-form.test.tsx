@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { renderToString } from "react-dom/server";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -84,6 +85,31 @@ describe("CheckoutForm", () => {
     expect(
       screen.getByRole("link", { name: "Exchange policy" }),
     ).toHaveAttribute("href", "/shipping-and-returns");
+  });
+
+  it("puts a logged-in customer's details in the server HTML, so fields never flash empty", () => {
+    const prefill = {
+      fullName: "Ayesha Khan",
+      mobileNumber: "0300 1234567",
+      email: "ayesha@example.com",
+      deliveryAddress: "House 1, Street 2",
+      city: "Lahore",
+      province: "Punjab",
+      postalCode: "54000",
+    };
+    const html = renderToString(
+      <CheckoutForm
+        giftWrapFee={100}
+        idempotencyKey={idempotencyKey}
+        navigate={navigate}
+        prefill={prefill}
+        whatsappHref="https://wa.me/923001234567"
+      />,
+    );
+    for (const [field, value] of Object.entries(prefill)) {
+      // The address is a textarea: its value is the element's text.
+      expect(html).toContain(field === "deliveryAddress" ? `>${value}</textarea>` : `value="${value}"`);
+    }
   });
 
   it("submits only once when the button is double-clicked", async () => {

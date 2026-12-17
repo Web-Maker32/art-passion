@@ -130,6 +130,19 @@ export function CheckoutForm({
   const [isPending, startTransition] = useTransition();
   const giftWrapState = useGiftWrap();
   const giftWrapFee = giftWrapState?.fee ?? giftWrapFeeProp;
+  // Also passed to each field as defaultValue, so the server HTML already
+  // shows the prefilled details (react-hook-form only fills them after load).
+  const textDefaults: Record<FormField, string> = {
+    fullName: prefill?.fullName ?? "",
+    mobileNumber: prefill?.mobileNumber ?? "",
+    email: prefill?.email ?? "",
+    deliveryAddress: prefill?.deliveryAddress ?? "",
+    city: prefill?.city ?? "",
+    province: prefill?.province ?? "",
+    postalCode: prefill?.postalCode ?? "",
+    giftNote: "",
+    orderNotes: "",
+  };
   const {
     register,
     control,
@@ -140,16 +153,8 @@ export function CheckoutForm({
   } = useForm<CheckoutFormInput, unknown, CheckoutFormData>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
-      fullName: prefill?.fullName ?? "",
-      mobileNumber: prefill?.mobileNumber ?? "",
-      email: prefill?.email ?? "",
-      deliveryAddress: prefill?.deliveryAddress ?? "",
-      city: prefill?.city ?? "",
-      province: prefill?.province ?? "",
-      postalCode: prefill?.postalCode ?? "",
+      ...textDefaults,
       giftWrap: false,
-      giftNote: "",
-      orderNotes: "",
       termsAccepted: false,
       idempotencyKey,
       honeypot: "",
@@ -228,6 +233,7 @@ export function CheckoutForm({
             className="border-input placeholder:text-muted-foreground dark:bg-input/30 min-h-24 w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-base transition-colors outline-none"
             id={name}
             maxLength={500}
+            defaultValue={textDefaults[name]}
             {...register(name)}
             aria-describedby={describedBy}
             aria-invalid={Boolean(error)}
@@ -240,6 +246,7 @@ export function CheckoutForm({
             inputMode={name === "mobileNumber" ? "tel" : undefined}
             placeholder={name === "mobileNumber" ? "03XX XXXXXXX" : undefined}
             type={type}
+            defaultValue={textDefaults[name]}
             {...register(name)}
             aria-describedby={describedBy}
             aria-invalid={Boolean(error)}

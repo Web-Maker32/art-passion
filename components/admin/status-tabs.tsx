@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { pluralWord } from "@/lib/format";
 
 export type StatusTabItem = {
   value: string;
@@ -20,12 +21,12 @@ export type StatusTabItem = {
 export function StatusTabs({
   tabs,
   ariaLabel,
-  itemLabel = "orders",
+  itemNoun = "order",
 }: {
   tabs: StatusTabItem[];
   ariaLabel: string;
-  /** Screen-reader noun after each count, e.g. "orders" or "requests". */
-  itemLabel?: string;
+  /** Screen-reader noun after each count, singular ("order", "request"); made plural as needed. */
+  itemNoun?: string;
 }) {
   const navRef = useRef<HTMLElement | null>(null);
   const [overflowing, setOverflowing] = useState(false);
@@ -77,7 +78,7 @@ export function StatusTabs({
               } ${tab.count === 0 ? "opacity-50" : ""}`}
             >
               {tab.count}
-              <span className="sr-only"> {itemLabel}</span>
+              <span className="sr-only"> {pluralWord(tab.count, itemNoun)}</span>
             </span>
           </Link>
         ))}

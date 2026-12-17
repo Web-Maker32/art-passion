@@ -7,7 +7,7 @@ import {
   getAdminOrder,
 } from "@/lib/queries/admin-orders";
 import { formatAdminDateTime } from "@/lib/admin-format";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, pluralize } from "@/lib/format";
 import { formatPakistaniMobile } from "@/lib/phone";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { buttonVariants } from "@/components/ui/button";
@@ -142,7 +142,7 @@ export default async function AdminOrderDetailPage({
                     </span>
                     {item.madeToOrder && item.leadTimeDays !== null && (
                       <span className="text-muted-foreground block text-sm">
-                        Made to order · {item.leadTimeDays} days
+                        Made to order · {pluralize(item.leadTimeDays, "day")}
                       </span>
                     )}
                   </span>

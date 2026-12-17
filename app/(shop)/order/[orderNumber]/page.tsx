@@ -20,7 +20,7 @@ import {
 import { PaymentProofForm } from "@/components/storefront/payment-proof-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, pluralize } from "@/lib/format";
 import { prisma } from "@/lib/db";
 import {
   getOrderAccessCookieValue,
@@ -224,7 +224,7 @@ export default async function OrderConfirmationPage({
                       </span>
                       {item.leadTimeDays !== null && (
                         <span className="text-muted-foreground block text-sm">
-                          Made to order · {item.leadTimeDays} days
+                          Made to order · {pluralize(item.leadTimeDays, "day")}
                         </span>
                       )}
                     </span>

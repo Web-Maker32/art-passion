@@ -7,7 +7,7 @@ import { Check, MessageCircle, Palette, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { addToCart } from "@/actions/cart";
 import { Button } from "@/components/ui/button";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, pluralize } from "@/lib/format";
 import {
   isVariantAvailable,
   maxQuantityForVariant,
@@ -145,7 +145,7 @@ export function ProductPurchasePanel({
           </div>
           {madeToOrder && (
             <p className="bg-muted rounded-lg px-3 py-2 text-sm">
-              Made to order: ready in {leadTimeDays} days.
+              Made to order: ready in {pluralize(leadTimeDays, "day")}.
             </p>
           )}
           <div className="flex flex-wrap items-center gap-3">

@@ -98,7 +98,7 @@ export default async function AccountPage({
                 className={cn(
                   "focus-visible:outline-ring inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 sm:flex-none motion-reduce:transition-none",
                   active
-                    ? "bg-card text-foreground shadow-soft"
+                    ? "bg-card text-foreground shadow-soft dark:bg-gold-light dark:text-header-teal"
                     : "text-muted-foreground hover-fine:hover:text-foreground",
                 )}
                 href={id === "orders" ? "/account" : "/account?tab=details"}

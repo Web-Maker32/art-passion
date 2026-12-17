@@ -69,6 +69,7 @@ export function AccountDetailsForm({
           error={errors.name?.message}
           id="details-name"
           label="Name"
+          defaultValue={initial.name}
           {...register("name")}
         />
         <AuthField
@@ -78,6 +79,7 @@ export function AccountDetailsForm({
           inputMode="tel"
           label="Mobile number"
           placeholder="03XX XXXXXXX"
+          defaultValue={initial.phone}
           {...register("phone")}
         />
         <div className="space-y-2 sm:col-span-2">
@@ -95,6 +97,7 @@ export function AccountDetailsForm({
             error={errors.addressLine1?.message}
             id="details-address"
             label="Delivery address"
+            defaultValue={initial.addressLine1}
             {...register("addressLine1")}
           />
         </div>
@@ -103,6 +106,7 @@ export function AccountDetailsForm({
           error={errors.city?.message}
           id="details-city"
           label="City"
+          defaultValue={initial.city}
           {...register("city")}
         />
         <AuthField
@@ -110,6 +114,7 @@ export function AccountDetailsForm({
           error={errors.province?.message}
           id="details-province"
           label="Province"
+          defaultValue={initial.province}
           {...register("province")}
         />
         <AuthField
@@ -117,6 +122,7 @@ export function AccountDetailsForm({
           error={errors.postalCode?.message}
           id="details-postal"
           label="Postal code (optional)"
+          defaultValue={initial.postalCode}
           {...register("postalCode")}
         />
       </div>
