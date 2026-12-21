@@ -7,7 +7,7 @@
 2. Done: Customer accounts (optional login, guest checkout kept, order history, account deletion)
 3. Done: Admin redesign: dashboard with today's orders and pending payments, quick status buttons, WhatsApp customer button (no stock features)
 4. Done: Cancel test orders, apply migrations, commit and push
-5. Change admin password, deploy to Vercel, launch
+5. Done: Change admin password (16 December 2026), deploy to Vercel, launch (live at art-passion.vercel.app on 20 December 2026)
 
 ## After launch
 6. Launch fixes, analytics, Google Search Console
@@ -81,4 +81,16 @@ Plan (agreed with the owner):
 - Small fixes: phone menu title clears the X at 320–430px and Log in stays on one line; warning callout text at least 4.5:1 in light and dark; product share image is the first photo (Cloudinary 1200x630 JPEG) or the store image; home has og:url; safeNextPath refuses control characters ("/\t/evil.com").
 - Header clicks: only the desktop links read the current path (header-nav-links.tsx), and the info pages moved from app/(info) into app/(shop), so every storefront page shares one header and footer instead of rebuilding them when moving between Shop and About. URLs unchanged. Local production build, warm clicks from tap to new page: median 201 ms before, 106 ms after.
 - Unknown products: generateMetadata and the page call notFound(). The live site returns 404; a local `next start` returns 200 with noindex (documented Cache Components behaviour). The proxy lookup tried during this run was removed.
-- Checks: typecheck, lint (0 errors, 1 known warning), full tests and build pass. Local production build: CLS 0.000 on home, a product page, /login, /login?error=google_failed and /signup; axe shows no serious issues on home, a product page and the phone menu at 320 and 375px (one moderate "region" note on the gold bar and WhatsApp button). Not committed.
+- Checks: typecheck, lint (0 errors, 1 known warning), full tests and build pass. Local production build: CLS 0.000 on home, a product page, /login, /login?error=google_failed and /signup; axe shows no serious issues on home, a product page and the phone menu at 320 and 375px (one moderate "region" note on the gold bar and WhatsApp button). Committed and pushed in b2c9f5f; live checks after deploy passed.
+
+## Step 5: launch (2026-12-17 to 2026-12-21, live on 2026-12-20)
+
+- Admin password changed by the owner on 16 December 2026.
+- Database: the live shop uses the Neon branch "production" (the former "dev", now the default, all 18 migrations applied). The empty old branch is renamed "old-production-empty": delete it after 28 December 2026 (Neon may refuse while it is a parent branch). Backup: Neon branch "production-backup-2026-12-17". Local development uses the branch "local".
+- Hosting: Vercel Pro, functions in Singapore (sin1). Environment variables set by the owner (secrets marked Sensitive).
+- Live checks passed: admin locked, noindex on private pages, security headers, no new Sentry errors, missing products return 404. Owner hand tests passed on the live site: sign up, log out and in, forgot password, admin sign-in.
+- Still open:
+  - Resend domain: emails send from onboarding@resend.dev, so only the Resend account owner receives them. Customer emails need a verified domain (After launch item 9).
+  - Continue with Google: Google project and consent screen made; publishing and GOOGLE_CLIENT_ID/SECRET wait for a domain. The button stays hidden until then.
+  - pg_dump .sql backup of the production branch (pg_dump not installed yet).
+  - Product content: the shop has no products yet (the test product was deleted); add real products with photos. Rename the "felt hanging" category and check the Facebook link (it redirects to another page).
