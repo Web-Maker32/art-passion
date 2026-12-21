@@ -56,6 +56,8 @@ Deploys go through Vercel from the `master` branch. Migrations are a separate, m
 4. **Deploy** by pushing to the `master` branch (or promoting a checked preview in Vercel).
 5. **Check the live site**: `/api/health` returns `{"ok":true}`; the home page, a product page, `/custom-order` and admin sign-in load; place no test orders on the live shop.
 
+`pnpm build` runs `prisma generate` first, because the generated client (`generated/`) is not in git and an install that reuses cached `node_modules` skips `postinstall`. Keep it in the build script.
+
 Vercel builds read the database (catalogue pages are prerendered), so the database must be reachable during the build. A Vercel **production** build stops on purpose if `NEXT_PUBLIC_SITE_URL` is missing, not `https://`, or a local address.
 
 ### Vercel environment variables
