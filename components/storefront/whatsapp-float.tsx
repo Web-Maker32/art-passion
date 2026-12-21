@@ -52,10 +52,7 @@ function isInFixedOrStickyBar(element: Element, float: Element): boolean {
  * returned by document.elementsFromPoint), reports whether the button would
  * cover a control, or a fixed or sticky bar such as a bottom purchase bar.
  */
-export function coversSomething(
-  stacks: Element[][],
-  float: Element,
-): boolean {
+export function coversSomething(stacks: Element[][], float: Element): boolean {
   return stacks.some((stack) =>
     stack.some((element) => {
       if (element === float || float.contains(element)) return false;
@@ -159,8 +156,8 @@ export function WhatsAppFloat({ href }: { href: string | null }) {
       // Measure where the button rests, not where it is drawn: while hidden
       // it slides down 0.5rem, and measuring that would clear the spot, show
       // it, slide it back and hide it again in a loop.
-      const stacks = samplePoints(restingRect(float)).map(
-        ([x, y]) => document.elementsFromPoint(x, y),
+      const stacks = samplePoints(restingRect(float)).map(([x, y]) =>
+        document.elementsFromPoint(x, y),
       );
       setCovering(coversSomething(stacks, float));
     };
@@ -203,27 +200,31 @@ export function WhatsAppFloat({ href }: { href: string | null }) {
 
   const hidden = typing || covering;
 
+  // The aside gives the button a labelled landmark of its own; it has no
+  // layout, the link inside is fixed.
   return (
-    <a
-      aria-label="Message us on WhatsApp"
-      className="whatsapp-float group bg-brand text-brand-foreground focus-visible:outline-ring shadow-card ring-brand-gold fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 inline-flex size-12 items-center justify-center gap-2 rounded-full font-sans ring-2 focus-visible:outline-2 focus-visible:outline-offset-2 sm:w-auto sm:px-4"
-      data-hidden={hidden ? "true" : undefined}
-      href={href}
-      ref={ref}
-      rel="noopener noreferrer"
-      target="_blank"
-    >
-      <span
-        aria-hidden="true"
-        className="whatsapp-float-pulse absolute inset-0 rounded-full"
-      />
-      <MessageCircle
-        aria-hidden="true"
-        className="whatsapp-float-icon relative size-5 shrink-0"
-      />
-      <span className="relative hidden text-sm leading-none font-medium whitespace-nowrap sm:inline">
-        Message us
-      </span>
-    </a>
+    <aside aria-label="WhatsApp chat">
+      <a
+        aria-label="Message us on WhatsApp"
+        className="whatsapp-float group bg-brand text-brand-foreground focus-visible:outline-ring shadow-card ring-brand-gold fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 inline-flex size-12 items-center justify-center gap-2 rounded-full font-sans ring-2 focus-visible:outline-2 focus-visible:outline-offset-2 sm:w-auto sm:px-4"
+        data-hidden={hidden ? "true" : undefined}
+        href={href}
+        ref={ref}
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        <span
+          aria-hidden="true"
+          className="whatsapp-float-pulse absolute inset-0 rounded-full"
+        />
+        <MessageCircle
+          aria-hidden="true"
+          className="whatsapp-float-icon relative size-5 shrink-0"
+        />
+        <span className="relative hidden text-sm leading-none font-medium whitespace-nowrap sm:inline">
+          Message us
+        </span>
+      </a>
+    </aside>
   );
 }

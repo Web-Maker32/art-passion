@@ -68,6 +68,12 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Logged-in order pages: the order number must not leak to the next
+        // page (or to analytics) through the referrer.
+        source: "/account/orders/:path*",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
+      {
         source: "/track-order/:path*",
         headers: [
           { key: "Cache-Control", value: "private, no-store, max-age=0" },

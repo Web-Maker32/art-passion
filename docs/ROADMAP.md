@@ -96,3 +96,11 @@ Plan (agreed with the owner):
   - Continue with Google: Google project and consent screen made; publishing and GOOGLE_CLIENT_ID/SECRET wait for a domain. The button stays hidden until then.
   - pg_dump .sql backup of the production branch (pg_dump not installed yet).
   - Product content: the shop has no products yet (the test product was deleted); add real products with photos. Rename the "felt hanging" category and check the Facebook link (it redirects to another page).
+
+## Step 6: launch fixes, analytics, Search Console (2026-12-21)
+
+- Part A (analytics): Vercel Web Analytics and Speed Insights added on shop pages only (not /admin), no cookies; URLs cleaned before sending (no query strings, no order numbers, admin pages dropped). Owner must turn both on in Vercel. Privacy policy sentence not added: owner to decide wording (policy-checker suggested a "Visitor statistics" bullet).
+- Part B (Search Console): GOOGLE_SITE_VERIFICATION setting adds Google's verification tag. Owner to verify and submit the sitemap.
+- Part C (launch fixes): delivery bar and WhatsApp button now sit in labelled landmarks; /account/orders pages send no referrer; Sentry: no unresolved issues in the last 7 days.
+- Checks: typecheck, lint (1 old warning), 1,250 tests pass; an old flaky test (auth-pages-streaming) sometimes logs 4 "window is not defined" errors, on the original code too. Full build compiles and type-checks but could not finish here without the database. Not committed yet.
+- Item 6 stays open until the owner: turns on Web Analytics and Speed Insights in Vercel, sets GOOGLE_SITE_VERIFICATION on Vercel, verifies the site in Search Console and submits the sitemap, and decides on the privacy policy sentence.

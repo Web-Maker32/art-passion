@@ -67,6 +67,8 @@ Optional: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` turn on "Continue with G
 
 Optional: `ADMIN_EMAIL` is the owner's email. A customer logged in with it (verified Google or password account) sees a "Go to admin" link; the link grants no access, /admin still needs the admin login. `ADMIN_PASSWORD` is only for local browser checks; do not set it in Vercel.
 
+Optional: `GOOGLE_SITE_VERIFICATION` is the Google Search Console code ("HTML tag" method). The bare code or Google's whole `<meta ...>` tag both work; anything else is ignored. It is read at build time, so redeploy after setting it.
+
 Optional: `CUSTOMER_SESSION_DAYS` (1 to 400) sets how long a customer login lasts. Not set means 400 days, the longest browsers keep a cookie. A value outside 1 to 400 stops the app at startup. Logging out always ends the login on every device.
 
 Needed before launch (the shop runs without them, but with a gap):
@@ -76,6 +78,9 @@ Needed before launch (the shop runs without them, but with a gap):
 - `CONTACT_EMAIL`, `SHOP_CITY`, `INSTAGRAM_URL`, `FACEBOOK_URL`: shown on the storefront.
 
 Optional: `SHIPPING_FLAT_RATE`, `FREE_SHIPPING_THRESHOLD`, `GIFT_WRAP_FEE` (whole rupees; gift wrapping defaults to 100), `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` (source map upload at build time). `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` are only for local seeding; do not set them in Vercel.
+
+### Visitor statistics
+Vercel Web Analytics and Speed Insights run on shop pages only (never /admin) and set no cookies. Page addresses are cleaned in the browser before they are sent (`lib/analytics-url.ts`): no `?...` part and no order numbers. Both must be turned on in the Vercel project (Analytics tab and Speed Insights tab); until then their scripts return 404 and nothing is collected.
 
 ## Roll back
 1. In Vercel, open **Deployments**, pick the last good deployment and choose **Promote to Production** (instant rollback). This changes code only.

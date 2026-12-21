@@ -18,11 +18,16 @@ export function AnnouncementBar() {
   }
 
   return (
-    <div className="bg-gold text-header-teal relative z-40 border-b border-brand-deep/15">
+    // A labelled landmark, so screen reader users can find it and no page
+    // content sits outside a landmark.
+    <aside
+      aria-label="Delivery information"
+      className="bg-gold text-header-teal border-brand-deep/15 relative z-40 border-b"
+    >
       <p className="mx-auto flex min-h-9 max-w-7xl items-center justify-center gap-2 px-4 py-1.5 text-center text-xs font-semibold tracking-wide sm:text-sm">
         <Truck aria-hidden="true" className="size-4 shrink-0" />
         <span>{deliveryInfoLine}</span>
       </p>
-    </div>
+    </aside>
   );
 }

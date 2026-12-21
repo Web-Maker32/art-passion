@@ -50,4 +50,14 @@ describe("security headers", () => {
       );
     }
   });
+
+  it("sends no referrer from pages that show an order number", async () => {
+    const rules = await config.headers!();
+    for (const source of ["/order/:orderNumber*", "/account/orders/:path*"]) {
+      const values = rules.find((rule) => rule.source === source)?.headers;
+      expect(values).toEqual(
+        expect.arrayContaining([{ key: "Referrer-Policy", value: "no-referrer" }]),
+      );
+    }
+  });
 });

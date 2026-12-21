@@ -9,6 +9,7 @@ import {
   shareMetadata,
 } from "@/lib/seo/share-metadata";
 import { getSiteUrl } from "@/lib/seo/site-url";
+import { siteVerificationMetadata } from "@/lib/seo/site-verification";
 import "./globals.css";
 
 // Two self-hosted families: Geist for clean body copy, Fraunces (with its SOFT
@@ -42,6 +43,8 @@ export const metadata: Metadata = {
   },
   description: SITE_DEFAULT_DESCRIPTION,
   applicationName: siteConfig.storeName,
+  // Google Search Console code, from the GOOGLE_SITE_VERIFICATION setting.
+  ...siteVerificationMetadata(),
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

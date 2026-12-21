@@ -73,6 +73,12 @@ describe("where the float appears", () => {
     expect(label).toHaveClass("hidden", "sm:inline");
     expect(float()).toHaveAccessibleName("Message us on WhatsApp");
   });
+
+  it("sits inside a labelled landmark", () => {
+    render(<WhatsAppFloat href={HREF} />);
+    const landmark = screen.getByRole("complementary", { name: "WhatsApp chat" });
+    expect(landmark).toContainElement(float());
+  });
 });
 
 describe("stepping aside while typing", () => {
