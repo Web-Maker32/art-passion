@@ -5,8 +5,6 @@ import { FormAlert } from "@/components/account/auth-fields";
 import { AuthLink, AuthShell } from "@/components/account/auth-shell";
 import { GoogleSignIn } from "@/components/account/google-sign-in";
 import { LoginForm } from "@/components/account/login-form";
-import { PasswordHelp } from "@/components/account/password-help";
-import { canEmailCustomers } from "@/lib/email/customer-email";
 import { getCurrentCustomer, safeNextPath } from "@/lib/customer-auth";
 import {
   googleErrorMessage,
@@ -78,7 +76,6 @@ function LoginView({
   googleError: string | null;
   googleErrorTone?: "warning" | "error";
 }) {
-  const resetByEmail = canEmailCustomers();
   const signupHref =
     nextPath === "/account"
       ? "/signup"
@@ -100,12 +97,7 @@ function LoginView({
       title="Welcome back"
       welcome="Log in to see your orders and check out faster with your saved details."
     >
-      <LoginForm next={nextPath} showForgotLink={resetByEmail} />
-      {resetByEmail ? null : (
-        <div className="mt-4">
-          <PasswordHelp guestHint={false} />
-        </div>
-      )}
+      <LoginForm next={nextPath} />
       {isGoogleLoginEnabled() ? (
         <div className="mt-6">
           <GoogleSignIn next={nextPath} />

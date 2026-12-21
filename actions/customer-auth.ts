@@ -1,6 +1,5 @@
 "use server";
 
-import { after } from "next/server";
 import { redirect } from "next/navigation";
 import {
   bumpCustomerSessionVersion,
@@ -11,15 +10,8 @@ import {
   verifyCustomerCredentials,
 } from "@/lib/customer-auth";
 import {
-  createPasswordResetToken,
-  hashResetToken,
-  resetPasswordWithToken,
-} from "@/lib/customer-password-reset";
-import {
   fieldErrorsFrom,
-  forgotPasswordSchema,
   logInSchema,
-  resetPasswordSchema,
   signUpSchema,
 } from "@/lib/customer-schema";
 import {
@@ -27,8 +19,6 @@ import {
   readCustomerSession,
   setCustomerSessionCookie,
 } from "@/lib/customer-session";
-import { sendPasswordResetEmail } from "@/lib/email/send-password-reset";
-import { canEmailCustomers } from "@/lib/email/customer-email";
 import { logger } from "@/lib/logger";
 import { consumeRateLimit, resetRateLimit } from "@/lib/rate-limit";
 
@@ -86,7 +76,7 @@ export async function signUp(
         message: fieldsMessage,
         fieldErrors: {
           email:
-            "An account with this email already exists. Log in or reset your password.",
+            "An account with this email already exists. Log in, or message us on WhatsApp if you forgot your password.",
         },
       };
     }
@@ -151,94 +141,4 @@ export async function logOut(): Promise<void> {
   }
   await destroyCustomerSessionCookie();
   redirect("/");
-}
-
-/**
- * Always answers the same way, whether or not the email has an account. The
- * token and email are made after the response, so timing does not tell
- * either.
- */
-export async function requestPasswordReset(
-  input: unknown,
-): Promise<CustomerAuthResult> {
-  try {
-    const parsed = forgotPasswordSchema.safeParse(input);
-    const limit = await consumeRateLimit("passwordReset", {
-      email: parsed.success ? parsed.data.email : readEmail(input),
-    });
-    if (!limit.allowed) return tooMany(limit.retryAfterSeconds);
-
-    if (!parsed.success) {
-      return {
-        success: false,
-        message: fieldsMessage,
-        fieldErrors: fieldErrorsFrom(parsed.error),
-      };
-    }
-
-    const { email } = parsed.data;
-    // No reset links while they cannot reach customers (no verified domain).
-    if (!canEmailCustomers()) return { success: true };
-    const run = async () => {
-      try {
-        const reset = await createPasswordResetToken(email);
-        if (!reset) return;
-        await sendPasswordResetEmail({
-          to: email,
-          name: reset.name,
-          token: reset.token,
-          idempotencyKey: `password-reset/${hashResetToken(reset.token)}`,
-        });
-      } catch {
-        logger.error("customer_auth_failed");
-      }
-    };
-    try {
-      after(run);
-    } catch {
-      void run();
-    }
-    return { success: true };
-  } catch {
-    logger.error("customer_auth_failed");
-    return { success: false, message: tryAgainMessage };
-  }
-}
-
-export async function resetPassword(
-  input: unknown,
-): Promise<CustomerAuthResult> {
-  let session: { customerId: string; sessionVersion: number } | null = null;
-  try {
-    const parsed = resetPasswordSchema.safeParse(input);
-    if (!parsed.success) {
-      return {
-        success: false,
-        message: fieldsMessage,
-        fieldErrors: fieldErrorsFrom(parsed.error),
-      };
-    }
-    // Tokens are 256-bit, so this limit is abuse protection, not guessing.
-    const limit = await consumeRateLimit("passwordReset");
-    if (!limit.allowed) return tooMany(limit.retryAfterSeconds);
-
-    session = await resetPasswordWithToken(
-      parsed.data.token,
-      parsed.data.password,
-    );
-    if (!session) {
-      return {
-        success: false,
-        message:
-          "This reset link has expired or was already used. Ask for a new one.",
-      };
-    }
-  } catch {
-    logger.error("customer_auth_failed");
-    return { success: false, message: tryAgainMessage };
-  }
-
-  // The reset ended every older login; start a fresh one here.
-  await setCustomerSessionCookie(session.customerId, session.sessionVersion);
-  redirect("/account");
 }

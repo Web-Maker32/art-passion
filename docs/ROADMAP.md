@@ -56,11 +56,11 @@
 
 Plan (agreed with the owner):
 - a. Data: separate Customer and CustomerPasswordReset tables, Order.customerId (nullable, old orders untouched). Migration created, not applied. New required env CUSTOMER_SESSION_SECRET (32+ chars, also on Vercel).
-- b. Auth: bcrypt passwords, signed httpOnly cookie ap_customer_session (CUSTOMER_SESSION_DAYS, default 400 days; sessionVersion so log out and reset end every copy), rate limits on login, sign-up and reset. Admin login code untouched.
-- c. Pages: /login, /signup, /forgot-password, /reset-password, /account (Orders and Details), /account/orders/[orderNumber]. Header account menu.
+- b. Auth: bcrypt passwords, signed httpOnly cookie ap_customer_session (CUSTOMER_SESSION_DAYS, default 400 days; sessionVersion so log out and reset end every copy), rate limits on login, sign-up and reset (reset removed 21 December 2026). Admin login code untouched.
+- c. Pages: /login, /signup, /forgot-password, /reset-password (both removed 21 December 2026), /account (Orders and Details), /account/orders/[orderNumber]. Header account menu.
 - d. Checkout: guest checkout unchanged; logged-in checkout prefilled and the order linked to the account.
 - e. Privacy policy: account cookie and account data wording from the owner; ownerApprovedPolicyText back to false until re-approved.
-- Reset emails use Resend. With EMAIL_FROM on onboarding@resend.dev they only reach the Resend account owner, so a verified domain is needed before launch.
+- Reset emails used Resend (removed 21 December 2026). With EMAIL_FROM on onboarding@resend.dev they only reach the Resend account owner, so a verified domain is needed before launch.
 - Progress (2026-12-09): a–e built. Typecheck, lint and 1,112 tests pass. Browser-checked at 375px light and dark: login, sign-up, forgot and reset pages, header Log in icon, guest checkout hint, /account redirect to login. Logged-in account and order pages need the migration applied before they can be checked live. Not committed.
 - f. Continue with Google (2026-12-09): arctic OAuth (PKCE + state), same customer session cookie. Matching verified Google email links to the existing account; an unproven old password is removed on linking. Google-only customers can set a password in My account. Migration 20261209000000_add_customer_google_login (not applied). GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET optional; button hidden without them. Typecheck, lint, 1,158 tests and build pass. Not committed.
 - Committed and pushed in 0b7a1fe (2026-12-15). Account deletion added in the step 4 run below.
@@ -91,7 +91,8 @@ Plan (agreed with the owner):
 - Live checks passed: admin locked, noindex on private pages, security headers, no new Sentry errors, missing products return 404. Owner hand tests passed on the live site: sign up, log out and in, forgot password, admin sign-in.
 - Still open:
   - Resend domain: emails send from onboarding@resend.dev, so only the Resend account owner receives them. Customer emails need a verified domain (After launch item 9).
-  - The shop stays on art-passion.vercel.app for now (owner's choice, 21 December 2026). Until EMAIL_FROM uses a verified domain, "Forgot password?" is hidden and customers are pointed to WhatsApp (lib/email/customer-email.ts); it turns back on once EMAIL_FROM is changed in Vercel and the site is redeployed.
+  - The shop stays on art-passion.vercel.app for now (owner's choice, 21 December 2026).
+  - Forgot password was removed completely on 21 December 2026 at the owner's request (pages /forgot-password and /reset-password, reset actions, reset emails and their rate limit). The CustomerPasswordReset table is left in place (removing it needs a migration); account deletion still clears any old rows. Adding it back later needs a verified email domain.
   - Continue with Google: Google project and consent screen made; publishing and GOOGLE_CLIENT_ID/SECRET wait for a domain. The button stays hidden until then.
   - pg_dump .sql backup of the production branch (pg_dump not installed yet).
   - Product content: the shop has no products yet (the test product was deleted); add real products with photos. Rename the "felt hanging" category and check the Facebook link (it redirects to another page).

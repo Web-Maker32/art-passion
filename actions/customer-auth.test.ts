@@ -13,16 +13,11 @@ const m = vi.hoisted(() => ({
   setCookie: vi.fn(async () => {}),
   destroyCookie: vi.fn(async () => {}),
   readSession: vi.fn(),
-  createToken: vi.fn(),
-  resetWithToken: vi.fn(),
-  sendEmail: vi.fn(async () => true),
-  after: vi.fn((task: () => Promise<void>) => task()),
 }));
 
 const allowed = { allowed: true, remaining: 4, resetAtMs: 0, retryAfterSeconds: 0, backend: "memory" };
 const blocked = { allowed: false, remaining: 0, resetAtMs: 0, retryAfterSeconds: 600, backend: "memory" };
 
-vi.mock("next/server", () => ({ after: m.after }));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
     throw new Error(`REDIRECT:${url}`);
@@ -48,21 +43,11 @@ vi.mock("@/lib/customer-session", () => ({
   destroyCustomerSessionCookie: m.destroyCookie,
   readCustomerSession: m.readSession,
 }));
-vi.mock("@/lib/customer-password-reset", () => ({
-  createPasswordResetToken: m.createToken,
-  resetPasswordWithToken: m.resetWithToken,
-  hashResetToken: (token: string) => `hash-of-${token}`,
-}));
-vi.mock("@/lib/email/send-password-reset", () => ({ sendPasswordResetEmail: m.sendEmail }));
-const emailing = vi.hoisted(() => ({ customers: true }));
-vi.mock("@/lib/email/customer-email", () => ({ canEmailCustomers: () => emailing.customers }));
 vi.mock("@/lib/db", () => ({ prisma: {} }));
 
 import {
   logIn,
   logOut,
-  requestPasswordReset,
-  resetPassword,
   signUp,
 } from "@/actions/customer-auth";
 
@@ -138,76 +123,6 @@ describe("signUp", () => {
     expect(await signUp(input)).toMatchObject({ success: false, retryAfterSeconds: 600 });
     expect(m.limit).toHaveBeenCalledWith("customerSignup");
     expect(m.create).not.toHaveBeenCalled();
-  });
-});
-
-describe("requestPasswordReset", () => {
-  it("answers the same way for known and unknown emails", async () => {
-    m.createToken.mockResolvedValueOnce({ token: "t".repeat(64), customerId: "cust_1", name: "Ayesha" });
-    const known = await requestPasswordReset({ email: "ayesha@example.com" });
-    m.createToken.mockResolvedValueOnce(null);
-    const unknown = await requestPasswordReset({ email: "nobody@example.com" });
-
-    expect(known).toEqual({ success: true });
-    expect(unknown).toEqual({ success: true });
-    expect(m.sendEmail).toHaveBeenCalledTimes(1);
-    expect(m.sendEmail).toHaveBeenCalledWith(
-      expect.objectContaining({ to: "ayesha@example.com", token: "t".repeat(64) }),
-    );
-  });
-
-  it("makes the token and sends the email after the response", async () => {
-    m.createToken.mockResolvedValue(null);
-    await requestPasswordReset({ email: "ayesha@example.com" });
-    expect(m.after).toHaveBeenCalledTimes(1);
-  });
-
-  it("makes no reset link while customers cannot be emailed", async () => {
-    emailing.customers = false;
-    try {
-      expect(await requestPasswordReset({ email: "ayesha@example.com" })).toEqual({ success: true });
-      expect(m.createToken).not.toHaveBeenCalled();
-      expect(m.sendEmail).not.toHaveBeenCalled();
-    } finally {
-      emailing.customers = true;
-    }
-  });
-
-  it("is rate limited per IP and email", async () => {
-    m.limit.mockResolvedValue(blocked);
-    expect(await requestPasswordReset({ email: "ayesha@example.com" })).toMatchObject({
-      success: false,
-      retryAfterSeconds: 600,
-    });
-    expect(m.limit).toHaveBeenCalledWith("passwordReset", { email: "ayesha@example.com" });
-    expect(m.createToken).not.toHaveBeenCalled();
-  });
-});
-
-describe("resetPassword", () => {
-  const token = "a".repeat(64);
-
-  it("says when the link is used or expired", async () => {
-    m.resetWithToken.mockResolvedValue(null);
-    expect(await resetPassword({ token, password: "new password" })).toMatchObject({
-      success: false,
-      message: expect.stringContaining("expired or was already used"),
-    });
-    expect(m.setCookie).not.toHaveBeenCalled();
-  });
-
-  it("logs in with the new session version after a reset", async () => {
-    m.resetWithToken.mockResolvedValue({ customerId: "cust_1", sessionVersion: 5 });
-    await expect(resetPassword({ token, password: "new password" })).rejects.toThrow(
-      "REDIRECT:/account",
-    );
-    expect(m.setCookie).toHaveBeenCalledWith("cust_1", 5);
-  });
-
-  it("does not use up the rate limit on a too-short password", async () => {
-    const result = await resetPassword({ token, password: "short" });
-    expect(result.success).toBe(false);
-    expect(m.limit).not.toHaveBeenCalled();
   });
 });
 

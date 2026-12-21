@@ -46,7 +46,7 @@ export function AuthField({
   label: string;
   error?: string;
   hint?: string;
-  /** Shown at the right of the label, e.g. a "Forgot password?" link. */
+  /** Optional content at the right of the label. */
   labelAside?: ReactNode;
 }) {
   const id = useFieldId(idPrefix);

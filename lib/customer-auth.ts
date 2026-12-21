@@ -96,7 +96,7 @@ export async function verifyCustomerCredentials(input: {
 
 /**
  * The logged-in customer, or null. The cookie must be valid AND match the
- * customer's current session version, so logging out or resetting the
+ * customer's current session version, so logging out or changing the
  * password ends every older login. Cached for one request.
  */
 export const getCurrentCustomer = cache(
@@ -143,7 +143,7 @@ export function safeNextPath(value: unknown): string {
   } catch {
     return "/account";
   }
-  if (/^\/(admin|login|signup|forgot-password|reset-password)(\/|$)/.test(pathname)) {
+  if (/^\/(admin|login|signup)(\/|$)/.test(pathname)) {
     return "/account";
   }
   return value.slice(0, 300);

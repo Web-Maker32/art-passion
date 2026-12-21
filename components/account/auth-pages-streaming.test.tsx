@@ -4,9 +4,8 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { currentCustomerMock, redirectMock, tokenUsableMock } = vi.hoisted(() => ({
+const { currentCustomerMock, redirectMock } = vi.hoisted(() => ({
   currentCustomerMock: vi.fn(),
-  tokenUsableMock: vi.fn(),
   redirectMock: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT ${url}`);
   }),
@@ -24,24 +23,17 @@ vi.mock("@/lib/customer-google", () => ({
   googleErrorMessage: () => null,
   isGoogleLoginEnabled: () => true,
 }));
-vi.mock("@/lib/customer-password-reset", () => ({
-  isPasswordResetTokenUsable: tokenUsableMock,
-}));
 vi.mock("@/components/account/login-form", () => ({
   LoginForm: ({ next }: { next: string }) => <form data-next={next} />,
 }));
 vi.mock("@/components/account/signup-form", () => ({
   SignUpForm: ({ next }: { next: string }) => <form data-next={next} />,
 }));
-vi.mock("@/components/account/reset-password-form", () => ({
-  ResetPasswordForm: () => <form data-form="reset" />,
-}));
 vi.mock("@/components/account/google-sign-in", () => ({
   GoogleSignIn: ({ next }: { next: string }) => <a href={`/login/google?next=${next}`}>Google</a>,
 }));
 
 import LoginPage from "@/app/(shop)/login/page";
-import ResetPasswordPage from "@/app/(shop)/reset-password/page";
 import SignUpPage from "@/app/(shop)/signup/page";
 
 type SuspenseProps = { fallback: ReactNode; children: ReactElement };
@@ -59,7 +51,6 @@ async function renderBoth(page: ReactNode) {
 
 beforeEach(() => {
   currentCustomerMock.mockReset().mockResolvedValue(null);
-  tokenUsableMock.mockReset().mockResolvedValue(true);
   redirectMock.mockClear();
 });
 
@@ -82,15 +73,6 @@ describe("auth pages put their card in the first HTML (no layout shift)", () => 
       "Create your account",
     );
     expect(placeholder?.innerHTML).toBe(resolvedView.innerHTML);
-  });
-
-  it("reset password: the fallback shows the form card used by working links", async () => {
-    const token = "a".repeat(64);
-    const { fallbackView, resolvedView } = await renderBoth(
-      ResetPasswordPage({ searchParams: Promise.resolve({ token }) }),
-    );
-    expect(fallbackView.querySelector("[inert] section form")).not.toBeNull();
-    expect(resolvedView.querySelector("section form")).not.toBeNull();
   });
 
   it("login still redirects a logged-in customer from the streamed part", async () => {

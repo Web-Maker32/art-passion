@@ -20,7 +20,6 @@ export const rateLimitPolicies = {
   trackOrder: { limit: 10, orderLimit: 5, windowMs: 900_000 },
   customerLogin: { limit: 5, windowMs: 900_000 },
   customerSignup: { limit: 5, windowMs: 3_600_000 },
-  passwordReset: { limit: 3, windowMs: 3_600_000 },
   // Starting and finishing "Continue with Google" each count once.
   googleLogin: { limit: 20, windowMs: 900_000 },
 } as const;
@@ -29,7 +28,6 @@ export const rateLimitPolicies = {
 const emailKeyedPolicies = new Set<RateLimitPolicy>([
   "adminLogin",
   "customerLogin",
-  "passwordReset",
 ]);
 export type RateLimitPolicy = keyof typeof rateLimitPolicies;
 export type RateLimitResult = {

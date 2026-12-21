@@ -43,21 +43,13 @@ describe("consumeRateLimit (in-memory fallback without Upstash env)", () => {
     expect(blocked.backend).toBe("memory");
   });
 
-  it("limits customer logins and reset emails per email even from a new IP", async () => {
+  it("limits customer logins per email even from a new IP", async () => {
     const email = "customer@example.com";
     for (let attempt = 0; attempt < 5; attempt++) {
       await consumeRateLimit("customerLogin", { requestHeaders: headersFor(`198.51.100.${10 + attempt}`), email });
     }
     expect(
       (await consumeRateLimit("customerLogin", { requestHeaders: headersFor("198.51.100.98"), email })).allowed,
-    ).toBe(false);
-
-    const resetEmail = "reset-me@example.com";
-    for (let attempt = 0; attempt < 3; attempt++) {
-      await consumeRateLimit("passwordReset", { requestHeaders: headersFor(`198.51.100.${20 + attempt}`), email: resetEmail });
-    }
-    expect(
-      (await consumeRateLimit("passwordReset", { requestHeaders: headersFor("198.51.100.97"), email: resetEmail })).allowed,
     ).toBe(false);
   });
 

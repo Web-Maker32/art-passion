@@ -45,17 +45,6 @@ export const logInSchema = z
   })
   .strict();
 
-export const forgotPasswordSchema = z.object({ email }).strict();
-
-export const resetPasswordSchema = z
-  .object({
-    token: z
-      .string()
-      .regex(/^[a-f0-9]{64}$/i, "This reset link is not valid."),
-    password: newPassword,
-  })
-  .strict();
-
 /**
  * Set a password (Google-only customers) or change it. The current password
  * is required by the server only when the account already has one.
@@ -125,8 +114,6 @@ export const customerDetailsSchema = z
 
 export type SignUpInput = z.input<typeof signUpSchema>;
 export type LogInInput = z.input<typeof logInSchema>;
-export type ForgotPasswordInput = z.input<typeof forgotPasswordSchema>;
-export type ResetPasswordInput = z.input<typeof resetPasswordSchema>;
 export type CustomerDetailsInput = z.input<typeof customerDetailsSchema>;
 export type CustomerDetailsData = z.output<typeof customerDetailsSchema>;
 

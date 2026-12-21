@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   customerDetailsSchema,
   logInSchema,
-  resetPasswordSchema,
   signUpSchema,
 } from "@/lib/customer-schema";
 
@@ -57,12 +56,6 @@ describe("customer schemas", () => {
     expect(logInSchema.parse({ email: "a@example.com", password: " pw " }).password).toBe(" pw ");
   });
 
-  it("only accepts 64-character hex reset tokens", () => {
-    const password = "new password";
-    expect(resetPasswordSchema.safeParse({ token: "a".repeat(64), password }).success).toBe(true);
-    expect(resetPasswordSchema.safeParse({ token: "a".repeat(63), password }).success).toBe(false);
-    expect(resetPasswordSchema.safeParse({ token: "z".repeat(64), password }).success).toBe(false);
-  });
 
   it("normalises a saved phone number and allows it to be empty", () => {
     expect(customerDetailsSchema.parse({ name: "Ayesha", phone: "0300 1234567" }).phone).toBe(

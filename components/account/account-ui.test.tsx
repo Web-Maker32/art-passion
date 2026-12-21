@@ -59,7 +59,7 @@ describe("initialOf", () => {
 describe("LoginForm", () => {
   it("shows inline errors without calling the server", async () => {
     const user = userEvent.setup();
-    render(<LoginForm next="/account" showForgotLink />);
+    render(<LoginForm next="/account" />);
 
     await user.click(screen.getByRole("button", { name: "Log in" }));
 
@@ -70,7 +70,7 @@ describe("LoginForm", () => {
 
   it("shows and hides the password", async () => {
     const user = userEvent.setup();
-    render(<LoginForm next="/account" showForgotLink />);
+    render(<LoginForm next="/account" />);
     const password = screen.getByLabelText("Password");
 
     expect(password).toHaveAttribute("type", "password");
@@ -83,7 +83,7 @@ describe("LoginForm", () => {
   it("shows the server's message when the login fails", async () => {
     logIn.mockResolvedValue({ success: false, message: "That email and password do not match." });
     const user = userEvent.setup();
-    render(<LoginForm next="/checkout" showForgotLink />);
+    render(<LoginForm next="/checkout" />);
 
     await user.type(screen.getByLabelText("Email"), "ayesha@example.com");
     await user.type(screen.getByLabelText("Password"), "wrong password");
@@ -96,17 +96,9 @@ describe("LoginForm", () => {
     );
   });
 
-  it("links to forgot password", () => {
-    render(<LoginForm next="/account" showForgotLink />);
-    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute(
-      "href",
-      "/forgot-password",
-    );
-  });
-
-  it("hides forgot password while customers cannot be emailed", () => {
-    render(<LoginForm next="/account" showForgotLink={false} />);
-    expect(screen.queryByRole("link", { name: "Forgot password?" })).not.toBeInTheDocument();
+  it("has no forgot password link", () => {
+    render(<LoginForm next="/account" />);
+    expect(screen.queryByRole("link", { name: /forgot password/i })).not.toBeInTheDocument();
   });
 });
 
