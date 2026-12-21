@@ -91,6 +91,7 @@ Plan (agreed with the owner):
 - Live checks passed: admin locked, noindex on private pages, security headers, no new Sentry errors, missing products return 404. Owner hand tests passed on the live site: sign up, log out and in, forgot password, admin sign-in.
 - Still open:
   - Resend domain: emails send from onboarding@resend.dev, so only the Resend account owner receives them. Customer emails need a verified domain (After launch item 9).
+  - The shop stays on art-passion.vercel.app for now (owner's choice, 21 December 2026). Until EMAIL_FROM uses a verified domain, "Forgot password?" is hidden and customers are pointed to WhatsApp (lib/email/customer-email.ts); it turns back on once EMAIL_FROM is changed in Vercel and the site is redeployed.
   - Continue with Google: Google project and consent screen made; publishing and GOOGLE_CLIENT_ID/SECRET wait for a domain. The button stays hidden until then.
   - pg_dump .sql backup of the production branch (pg_dump not installed yet).
   - Product content: the shop has no products yet (the test product was deleted); add real products with photos. Rename the "felt hanging" category and check the Facebook link (it redirects to another page).

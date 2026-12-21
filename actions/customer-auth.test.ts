@@ -54,6 +54,8 @@ vi.mock("@/lib/customer-password-reset", () => ({
   hashResetToken: (token: string) => `hash-of-${token}`,
 }));
 vi.mock("@/lib/email/send-password-reset", () => ({ sendPasswordResetEmail: m.sendEmail }));
+const emailing = vi.hoisted(() => ({ customers: true }));
+vi.mock("@/lib/email/customer-email", () => ({ canEmailCustomers: () => emailing.customers }));
 vi.mock("@/lib/db", () => ({ prisma: {} }));
 
 import {
@@ -158,6 +160,17 @@ describe("requestPasswordReset", () => {
     m.createToken.mockResolvedValue(null);
     await requestPasswordReset({ email: "ayesha@example.com" });
     expect(m.after).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes no reset link while customers cannot be emailed", async () => {
+    emailing.customers = false;
+    try {
+      expect(await requestPasswordReset({ email: "ayesha@example.com" })).toEqual({ success: true });
+      expect(m.createToken).not.toHaveBeenCalled();
+      expect(m.sendEmail).not.toHaveBeenCalled();
+    } finally {
+      emailing.customers = true;
+    }
   });
 
   it("is rate limited per IP and email", async () => {

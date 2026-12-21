@@ -13,7 +13,14 @@ import {
 import { useAuthSubmit } from "@/components/account/use-auth-submit";
 import { logInSchema, type LogInInput } from "@/lib/customer-schema";
 
-export function LoginForm({ next }: { next: string }) {
+export function LoginForm({
+  next,
+  showForgotLink,
+}: {
+  next: string;
+  /** False while the shop cannot email customers a reset link. */
+  showForgotLink: boolean;
+}) {
   const {
     register,
     handleSubmit,
@@ -51,12 +58,14 @@ export function LoginForm({ next }: { next: string }) {
         id="login-password"
         label="Password"
         labelAside={
-          <Link
-            className="text-brand dark:text-gold-light hover-fine:hover:underline focus-visible:outline-ring rounded-sm text-sm font-medium underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
-            href="/forgot-password"
-          >
-            Forgot password?
-          </Link>
+          showForgotLink ? (
+            <Link
+              className="text-brand dark:text-gold-light hover-fine:hover:underline focus-visible:outline-ring rounded-sm text-sm font-medium underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+              href="/forgot-password"
+            >
+              Forgot password?
+            </Link>
+          ) : undefined
         }
         {...register("password")}
       />

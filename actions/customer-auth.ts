@@ -28,6 +28,7 @@ import {
   setCustomerSessionCookie,
 } from "@/lib/customer-session";
 import { sendPasswordResetEmail } from "@/lib/email/send-password-reset";
+import { canEmailCustomers } from "@/lib/email/customer-email";
 import { logger } from "@/lib/logger";
 import { consumeRateLimit, resetRateLimit } from "@/lib/rate-limit";
 
@@ -176,6 +177,8 @@ export async function requestPasswordReset(
     }
 
     const { email } = parsed.data;
+    // No reset links while they cannot reach customers (no verified domain).
+    if (!canEmailCustomers()) return { success: true };
     const run = async () => {
       try {
         const reset = await createPasswordResetToken(email);
@@ -202,7 +205,9 @@ export async function requestPasswordReset(
   }
 }
 
-export async function resetPassword(input: unknown): Promise<CustomerAuthResult> {
+export async function resetPassword(
+  input: unknown,
+): Promise<CustomerAuthResult> {
   let session: { customerId: string; sessionVersion: number } | null = null;
   try {
     const parsed = resetPasswordSchema.safeParse(input);

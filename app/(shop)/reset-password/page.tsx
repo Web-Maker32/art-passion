@@ -3,6 +3,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { FormAlert } from "@/components/account/auth-fields";
 import { AuthLink, AuthShell } from "@/components/account/auth-shell";
+import { PasswordHelp } from "@/components/account/password-help";
+import { canEmailCustomers } from "@/lib/email/customer-email";
 import { ResetPasswordForm } from "@/components/account/reset-password-form";
 import { isPasswordResetTokenUsable } from "@/lib/customer-password-reset";
 
@@ -76,9 +78,13 @@ function ResetPasswordView({ token }: { token: string | null }) {
             This reset link has expired or was already used. Links work for 1
             hour and only once.
           </FormAlert>
-          <p className="text-center text-sm">
-            <AuthLink href="/forgot-password">Send me a new link</AuthLink>
-          </p>
+          {canEmailCustomers() ? (
+            <p className="text-center text-sm">
+              <AuthLink href="/forgot-password">Send me a new link</AuthLink>
+            </p>
+          ) : (
+            <PasswordHelp />
+          )}
         </div>
       )}
     </AuthShell>
