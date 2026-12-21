@@ -36,3 +36,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Shell is Windows PowerShell: never use && between commands. Run them one at a time or separate them with ;
 - If docs/ROADMAP.md exists, read it at the start of every task and work on one phase or one lettered part only.
+- Custom subagents live in .claude/agents/. Use code-reviewer after every change, db-safety before any migration, and roadmap-keeper at the end of each task.
