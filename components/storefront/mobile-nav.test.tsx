@@ -62,6 +62,17 @@ describe("MobileNav", () => {
     expect(menu.queryByText(/^Hi,/)).not.toBeInTheDocument();
   });
 
+  it("keeps the title clear of the close button", async () => {
+    render(<MobileNav account={null} />);
+    const { menu } = await openMenu();
+    const title = menu.getByRole("heading", { name: "Explore Art Passion" });
+    // The 44px close button sits 12px from the right edge (sheet.tsx), so the
+    // header reserves 64px on the right; the title wraps on narrow phones.
+    expect(title.closest('[data-slot="sheet-header"]')).toHaveClass("pr-16");
+    expect(title).toHaveClass("text-balance");
+    expect(menu.getByRole("button", { name: "Close" })).toHaveClass("top-3", "right-3", "size-11");
+  });
+
   it("shows Go to admin only for the owner's account", async () => {
     const { unmount } = render(<MobileNav account={{ name: "Ayesha Khan" }} />);
     let { menu } = await openMenu();

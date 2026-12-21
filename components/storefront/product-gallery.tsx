@@ -57,7 +57,12 @@ export function ProductGallery({
         <DialogTrigger
           render={
             <button
-              aria-label={`Zoom image: ${selectedAlt}`}
+              // Ends with the visible "1 / 3" counter so name and text match.
+              aria-label={
+                images.length > 1
+                  ? `Zoom image: ${selectedAlt} (${selectedIndex + 1} / ${images.length})`
+                  : `Zoom image: ${selectedAlt}`
+              }
               className="relative block aspect-square w-full overflow-hidden rounded-2xl bg-muted shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               onTouchEnd={handleTouchEnd}
               onTouchStart={handleTouchStart}

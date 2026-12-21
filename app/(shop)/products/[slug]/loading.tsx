@@ -2,10 +2,12 @@ export default function ProductLoading() {
   return (
     <div
       aria-busy="true"
+      role="status"
       aria-label="Loading product"
       className="skeleton-shimmer mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12"
     >
-      <div className="h-4 w-64 max-w-full rounded bg-muted" />
+      {/* Same height as the breadcrumb (text-sm line + mb-5). */}
+      <div className="h-5 w-64 max-w-full rounded bg-muted" />
       <div className="mt-5 grid gap-8 lg:grid-cols-2 lg:gap-12">
         <div>
           <div className="aspect-square rounded-2xl bg-muted" />

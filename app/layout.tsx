@@ -3,6 +3,11 @@ import { Fraunces, Geist } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { siteConfig } from "@/lib/site-config";
+import {
+  SITE_DEFAULT_DESCRIPTION,
+  SITE_DEFAULT_TITLE,
+  shareMetadata,
+} from "@/lib/seo/share-metadata";
 import { getSiteUrl } from "@/lib/seo/site-url";
 import "./globals.css";
 
@@ -22,44 +27,21 @@ const fraunces = Fraunces({
 });
 
 // The home page description doubles as the default for any route that does not
-// set its own. Canonicals are set per page, never here, so a page cannot
-// inherit the wrong canonical URL.
-const defaultTitle = `${siteConfig.storeName} | Handmade felt play sets and art kits in Pakistan`;
-const defaultDescription =
-  "Art Passion makes handmade felt play sets, coloring kits, painting kits and gift sets in Pakistan, packed by hand and posted with care across the country.";
-
+// set its own. Canonicals and og:url are set per page, never here, so a page
+// cannot inherit the home page URL.
 export const metadata: Metadata = {
+  // No path: the layout sets no og:url, so no page inherits the home URL.
+  ...shareMetadata({
+    title: SITE_DEFAULT_TITLE,
+    description: SITE_DEFAULT_DESCRIPTION,
+  }),
   metadataBase: new URL(getSiteUrl()),
   title: {
-    default: defaultTitle,
+    default: SITE_DEFAULT_TITLE,
     template: `%s | ${siteConfig.storeName}`,
   },
-  description: defaultDescription,
+  description: SITE_DEFAULT_DESCRIPTION,
   applicationName: siteConfig.storeName,
-  openGraph: {
-    title: defaultTitle,
-    description: defaultDescription,
-    siteName: siteConfig.storeName,
-    locale: "en_PK",
-    type: "website",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "Art Passion - the passion of art",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: defaultTitle,
-    description: defaultDescription,
-    images: {
-      url: "/og-image.png",
-      alt: "Art Passion - the passion of art",
-    },
-  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

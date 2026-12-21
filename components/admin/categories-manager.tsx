@@ -265,7 +265,7 @@ export function CategoriesManager({
                     </TableCell>
                     <TableCell className="text-right align-top">
                       <Link
-                        aria-label={`View products in ${category.name}`}
+                        aria-label={`${productCountLabel(category.productCount)} in ${category.name}`}
                         className="text-foreground hover-fine:hover:underline tabular-nums underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                         href={`/admin/products?category=${category.id}`}
                       >

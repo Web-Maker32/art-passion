@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { PackageSearch } from "lucide-react";
 import { ContactHelp } from "@/components/storefront/contact-help";
 import {
@@ -44,6 +44,16 @@ export function TrackOrderForm({
   const [typedOrderNumber, setTypedOrderNumber] = useState("");
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  // Unique per instance: Next can keep a hidden copy of this page mounted.
+  const uid = useId();
+  const ids = {
+    number: `track-order-number-${uid}`,
+    numberHint: `track-order-number-hint-${uid}`,
+    phone: `track-order-phone-${uid}`,
+    phoneHint: `track-order-phone-hint-${uid}`,
+    help: `track-order-help-${uid}`,
+    message: `track-order-message-${uid}`,
+  };
   const trimmedOrderNumber = typedOrderNumber.trim();
   const helpMessage = trimmedOrderNumber
     ? `Hi, I need help with order ${trimmedOrderNumber}`
@@ -101,9 +111,9 @@ export function TrackOrderForm({
                 Enter your details
               </h2>
               <div className="space-y-2">
-                <Label htmlFor="track-order-number">Order number</Label>
+                <Label htmlFor={ids.number}>Order number</Label>
                 <Input
-                  id="track-order-number"
+                  id={ids.number}
                   name="orderNumber"
                   maxLength={32}
                   required
@@ -111,22 +121,22 @@ export function TrackOrderForm({
                   placeholder="AP-2026-0001"
                   value={typedOrderNumber}
                   onChange={(event) => setTypedOrderNumber(event.target.value)}
-                  aria-describedby="track-order-number-hint track-order-help track-order-message"
+                  aria-describedby={`${ids.numberHint} ${ids.help} ${ids.message}`}
                   className="min-h-12"
                 />
                 <p
-                  id="track-order-number-hint"
+                  id={ids.numberHint}
                   className="text-muted-foreground text-xs"
                 >
                   From your order confirmation page.
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="track-order-phone">
+                <Label htmlFor={ids.phone}>
                   Phone number used at checkout
                 </Label>
                 <Input
-                  id="track-order-phone"
+                  id={ids.phone}
                   name="phone"
                   type="tel"
                   inputMode="tel"
@@ -134,17 +144,17 @@ export function TrackOrderForm({
                   required
                   autoComplete="tel"
                   placeholder="03XX XXXXXXX"
-                  aria-describedby="track-order-phone-hint track-order-help track-order-message"
+                  aria-describedby={`${ids.phoneHint} ${ids.help} ${ids.message}`}
                   className="min-h-12"
                 />
                 <p
-                  id="track-order-phone-hint"
+                  id={ids.phoneHint}
                   className="text-muted-foreground text-xs"
                 >
                   The number you entered at checkout.
                 </p>
               </div>
-              <p id="track-order-help" className="text-muted-foreground text-sm">
+              <p id={ids.help} className="text-muted-foreground text-sm">
                 Enter both details. Phone numbers starting with 03, +92, or 92 are
                 accepted. We will not display your contact or delivery details.
               </p>
@@ -156,7 +166,8 @@ export function TrackOrderForm({
                 {pending ? "Finding your order…" : "Track my order"}
               </Button>
               <p
-                id="track-order-message"
+                id={ids.message}
+                data-track-order-message=""
                 role="status"
                 aria-live="polite"
                 className="text-foreground text-sm"

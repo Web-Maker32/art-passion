@@ -8,13 +8,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("server-only", () => ({}));
 
-import AboutPage from "@/app/(info)/about/page";
-import ContactPage from "@/app/(info)/contact/page";
-import FaqPage from "@/app/(info)/faq/page";
-import PaymentInfoPage from "@/app/(info)/payment-info/page";
-import PrivacyPolicyPage from "@/app/(info)/privacy-policy/page";
-import ShippingAndReturnsPage from "@/app/(info)/shipping-and-returns/page";
-import TermsPage from "@/app/(info)/terms/page";
+import AboutPage from "@/app/(shop)/about/page";
+import ContactPage from "@/app/(shop)/contact/page";
+import FaqPage from "@/app/(shop)/faq/page";
+import PaymentInfoPage from "@/app/(shop)/payment-info/page";
+import PrivacyPolicyPage from "@/app/(shop)/privacy-policy/page";
+import ShippingAndReturnsPage from "@/app/(shop)/shipping-and-returns/page";
+import TermsPage from "@/app/(shop)/terms/page";
 import CustomOrderPage from "@/app/(shop)/custom-order/page";
 import { SiteFooter } from "@/components/storefront/site-footer";
 
@@ -66,7 +66,7 @@ describe("no TODO(owner) text on public pages", () => {
 
   it("no public page, storefront component or content module writes one", () => {
     const roots = [
-      "app/(info)",
+      "app/(shop)",
       "app/(shop)",
       "components/content",
       "components/storefront",

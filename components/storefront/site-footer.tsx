@@ -50,16 +50,16 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
     <footer className="border-brand-gold/40 bg-brand-deep text-brand-foreground relative z-30 mt-auto border-t pb-[88px]">
       <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
         <div className="sm:col-span-2 lg:col-span-1">
+          {/* Named by its visible text: the store name and tagline. */}
           <Link
-            aria-label={`${siteConfig.storeName} home`}
             className="focus-visible:outline-gold-light inline-flex items-center gap-4 rounded-md p-2 focus-visible:outline-2 focus-visible:outline-offset-2"
             href="/"
           >
-            <Logo priority={false} size={88} variant="gold" />
+            <Logo alt="" priority={false} size={88} variant="gold" />
             <span>
               <span className="font-brand-display text-brand-gold block text-2xl leading-none font-semibold">
                 {siteConfig.storeName}
-              </span>
+              </span>{" "}
               <span className="text-brand-foreground/85 mt-1.5 block text-xs tracking-[0.08em]">
                 {siteConfig.tagline}
               </span>

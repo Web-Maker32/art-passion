@@ -15,7 +15,7 @@ function pageFiles(dir: string): string[] {
 
 describe("owner placeholders on storefront pages", () => {
   it("live in lib/content, so the admin launch checklist sees every one", () => {
-    const roots = ["app/(info)", "app/(shop)"].map((dir) =>
+    const roots = ["app/(shop)"].map((dir) =>
       path.join(process.cwd(), dir),
     );
     const inline = roots

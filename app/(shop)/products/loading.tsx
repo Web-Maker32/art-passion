@@ -2,6 +2,7 @@ export default function ProductsLoading() {
   return (
     <div
       aria-busy="true"
+      role="status"
       aria-label="Loading products"
       className="skeleton-shimmer mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8"
     >

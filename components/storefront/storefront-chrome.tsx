@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AnnouncementBar } from "@/components/storefront/announcement-bar";
 import { SiteFooter } from "@/components/storefront/site-footer";
 import { SiteHeader } from "@/components/storefront/site-header";
 import { WhatsAppFloat } from "@/components/storefront/whatsapp-float";
@@ -36,6 +37,9 @@ export function StorefrontChrome({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
+      {/* Outside the header's Suspense boundary: static, in the first HTML
+          and rendered once, so it never pops in above the page. */}
+      <AnnouncementBar />
       <SiteHeader />
       <main
         className="flex-1 scroll-mt-20 pb-[88px] sm:scroll-mt-[88px]"

@@ -34,6 +34,7 @@ import {
   buildProductJsonLd,
   trimDescription,
 } from "@/lib/seo/json-ld";
+import { pickShareImage, shareMetadata } from "@/lib/seo/share-metadata";
 import { absoluteUrl } from "@/lib/seo/site-url";
 
 const productTypeLabels: Record<string, string> = {
@@ -58,15 +59,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
-  if (!product) {
-    // Unpublished or unknown products: the page renders the 404 and is not indexed.
-    return {
-      title: "Product not found",
-      robots: { index: false, follow: false },
-    };
-  }
+  // Unpublished or unknown products render not-found.tsx; Next adds noindex.
+  if (!product) notFound();
 
-  const image = product.images[0];
   const description =
     product.shortDescription?.trim() || trimDescription(product.description);
   const path = `/products/${product.slug}`;
@@ -75,15 +70,12 @@ export async function generateMetadata({
     title: product.title,
     description,
     alternates: { canonical: path },
-    openGraph: {
-      title: product.title,
+    ...shareMetadata({
+      title: `${product.title} | ${siteConfig.storeName}`,
       description,
-      url: path,
-      type: "website",
-      ...(image
-        ? { images: [{ url: image.url, alt: image.alt || product.title }] }
-        : {}),
-    },
+      path,
+      image: pickShareImage(product.images, product.title),
+    }),
   };
 }
 

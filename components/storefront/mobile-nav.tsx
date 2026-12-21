@@ -40,7 +40,7 @@ const rowClass =
   "text-brand-foreground hover-fine:hover:text-gold-light focus-visible:outline-gold-light duration-interaction hover-fine:hover:bg-brand-foreground/10 flex min-h-12 items-center gap-3 rounded-xl px-4 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2";
 
 const authButtonClass =
-  "press focus-visible:outline-gold-light inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2";
+  "press focus-visible:outline-gold-light inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2";
 
 export function MobileNav({
   account,
@@ -82,8 +82,10 @@ export function MobileNav({
         aria-label="Main navigation"
         className="border-gold/50 bg-header-teal text-brand-foreground w-[86vw] max-w-sm"
       >
-        <SheetHeader className="pb-2">
-          <SheetTitle className="font-brand-display text-gold-light text-2xl font-semibold">
+        {/* pr-16 keeps the title clear of the 44px close button (top-3 right-3,
+            so it ends 56px from the edge); at 320px the title wraps instead. */}
+        <SheetHeader className="pr-16 pb-2">
+          <SheetTitle className="font-brand-display text-gold-light text-2xl leading-tight font-semibold text-balance">
             Explore Art Passion
           </SheetTitle>
         </SheetHeader>

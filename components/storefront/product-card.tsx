@@ -52,18 +52,15 @@ export function ProductCard({
   return (
     <ScrollReveal className="h-full">
       <article className="group border-silver bg-card shadow-card motion-safe:lift hover-fine:hover:border-brand-gold focus-within:border-brand-gold relative z-30 h-full rounded-2xl border">
+        {/* Named by its visible text (badge, category, title, price). The
+            photo has empty alt so the title is not read twice. */}
         <Link
-          aria-label={`View ${product.title}`}
           className="flex h-full flex-col rounded-2xl"
           href={`/products/${product.slug}`}
         >
           <div className="bg-muted relative aspect-square overflow-hidden rounded-t-2xl">
             <Image
-              alt={
-                imageSrc === "/placeholder.svg"
-                  ? ""
-                  : image?.alt || product.title
-              }
+              alt=""
               className={`image-zoom object-cover ${
                 outOfStock ? "opacity-90 grayscale-[20%]" : ""
               }`}

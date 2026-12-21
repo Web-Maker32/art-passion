@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { FormAlert } from "@/components/account/auth-fields";
 import { AuthLink, AuthShell } from "@/components/account/auth-shell";
 import { GoogleSignIn } from "@/components/account/google-sign-in";
@@ -16,16 +17,58 @@ export const metadata: Metadata = {
 // Reads the login cookie, so it renders at request time.
 export const instant = false;
 
-export default async function LoginPage({
+type LoginSearchParams = Promise<{
+  next?: string | string[];
+  error?: string | string[];
+}>;
+
+/**
+ * The same view with the default links is the static fallback, so the card
+ * is in the first HTML at its final size and nothing moves when the
+ * request-time part (cookie, ?next, ?error) streams in. It is inert until
+ * then, so nobody types into a form that is about to be replaced.
+ */
+export default function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[]; error?: string | string[] }>;
+  searchParams: LoginSearchParams;
 }) {
+  return (
+    <Suspense
+      fallback={
+        <div inert>
+          <LoginView googleError={null} nextPath="/account" />
+        </div>
+      }
+    >
+      <LoginContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function LoginContent({ searchParams }: { searchParams: LoginSearchParams }) {
   const { next, error } = await searchParams;
   const nextPath = safeNextPath(typeof next === "string" ? next : undefined);
   if (await getCurrentCustomer()) redirect(nextPath);
 
-  const googleError = googleErrorMessage(error);
+  return (
+    <LoginView
+      googleError={googleErrorMessage(error)}
+      googleErrorTone={error === "google_cancelled" ? "warning" : "error"}
+      nextPath={nextPath}
+    />
+  );
+}
+
+function LoginView({
+  nextPath,
+  googleError,
+  googleErrorTone = "error",
+}: {
+  nextPath: string;
+  googleError: string | null;
+  googleErrorTone?: "warning" | "error";
+}) {
   const signupHref =
     nextPath === "/account"
       ? "/signup"
@@ -47,17 +90,19 @@ export default async function LoginPage({
       title="Welcome back"
       welcome="Log in to see your orders and check out faster with your saved details."
     >
-      {googleError ? (
-        <div className="mb-6">
-          <FormAlert tone={error === "google_cancelled" ? "warning" : "error"}>
-            {googleError}
-          </FormAlert>
-        </div>
-      ) : null}
       <LoginForm next={nextPath} />
       {isGoogleLoginEnabled() ? (
         <div className="mt-6">
           <GoogleSignIn next={nextPath} />
+        </div>
+      ) : null}
+      {/* Next to the Google button it is about, and below the form, so it
+          streams in without pushing the email form down. */}
+      {googleError ? (
+        <div className="mt-6">
+          <FormAlert tone={googleErrorTone}>
+            {googleError}
+          </FormAlert>
         </div>
       ) : null}
     </AuthShell>

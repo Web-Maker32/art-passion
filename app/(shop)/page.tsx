@@ -21,13 +21,24 @@ import { SectionHeading } from "@/components/storefront/section-heading";
 import { getAllCategories } from "@/lib/queries/categories";
 import { getPublishedProducts } from "@/lib/queries/products";
 import { buildStoreJsonLd } from "@/lib/seo/json-ld";
+import {
+  SITE_DEFAULT_DESCRIPTION,
+  SITE_DEFAULT_TITLE,
+  shareMetadata,
+} from "@/lib/seo/share-metadata";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { deliveryInfoLine, siteConfig } from "@/lib/site-config";
 
 // Title and description come from the root layout defaults, which describe the
-// home page. Only the canonical has to be stated here.
+// home page. The sharing blocks are restated (a page's openGraph replaces the
+// layout's) only to add og:url, which the layout must not set.
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
+  ...shareMetadata({
+    title: SITE_DEFAULT_TITLE,
+    description: SITE_DEFAULT_DESCRIPTION,
+    path: "/",
+  }),
 };
 
 const trustPoints = [
@@ -131,6 +142,7 @@ export default async function Home() {
               <div className="bg-brand/35 stitch-border glow-gold relative z-10 mx-auto flex aspect-square items-center justify-center overflow-hidden rounded-[2.5rem] p-8 lg:aspect-[4/3] lg:p-12">
                 <Logo
                   className="h-auto w-full max-w-[260px]"
+                  highPriority
                   priority
                   size={260}
                   variant="gold"

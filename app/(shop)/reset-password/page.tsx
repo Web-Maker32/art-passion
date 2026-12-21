@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { Suspense } from "react";
 import { FormAlert } from "@/components/account/auth-fields";
 import { AuthLink, AuthShell } from "@/components/account/auth-shell";
 import { ResetPasswordForm } from "@/components/account/reset-password-form";
@@ -16,10 +17,35 @@ export const instant = false;
 
 const tokenPattern = /^[a-f0-9]{64}$/i;
 
-export default async function ResetPasswordPage({
+type ResetSearchParams = Promise<{ token?: string | string[] }>;
+
+/**
+ * The form view is the static fallback (most visitors arrive from a working
+ * email link), so the card is in the first HTML at its final size while the
+ * token is checked. Inert until the real view replaces it.
+ */
+export default function ResetPasswordPage({
   searchParams,
 }: {
-  searchParams: Promise<{ token?: string | string[] }>;
+  searchParams: ResetSearchParams;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div inert>
+          <ResetPasswordView token="" />
+        </div>
+      }
+    >
+      <ResetPasswordContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function ResetPasswordContent({
+  searchParams,
+}: {
+  searchParams: ResetSearchParams;
 }) {
   const { token } = await searchParams;
   await connection();
@@ -27,7 +53,11 @@ export default async function ResetPasswordPage({
     typeof token === "string" &&
     tokenPattern.test(token) &&
     (await isPasswordResetTokenUsable(token));
+  return <ResetPasswordView token={usable ? token : null} />;
+}
 
+/** `token` is null when the link is unusable. */
+function ResetPasswordView({ token }: { token: string | null }) {
   return (
     <AuthShell
       footer={
@@ -38,7 +68,7 @@ export default async function ResetPasswordPage({
       title="Choose a new password"
       welcome="Pick a new password for your account. You will be logged in straight after."
     >
-      {usable ? (
+      {token !== null ? (
         <ResetPasswordForm token={token} />
       ) : (
         <div className="space-y-4">

@@ -23,7 +23,9 @@ export function Callout({
       className={cn(
         "flex items-start gap-3 rounded-xl border p-4 text-sm leading-6",
         tone === "warning"
-          ? "border-destructive/30 bg-destructive/10 text-destructive"
+          ? // Plain destructive on its 10% tint is only 4.43:1 in light mode;
+            // 20% foreground lifts it to 5.65:1 (light) and 6.45:1 (dark).
+            "border-destructive/30 bg-destructive/10 text-[color-mix(in_oklch,var(--destructive),var(--foreground)_20%)]"
           : "border-gold/40 bg-gold/10 text-foreground",
         dashed && "border-dashed",
       )}

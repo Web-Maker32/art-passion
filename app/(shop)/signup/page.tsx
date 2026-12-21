@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { AuthLink, AuthShell } from "@/components/account/auth-shell";
 import { GoogleSignIn } from "@/components/account/google-sign-in";
 import { SignUpForm } from "@/components/account/signup-form";
@@ -15,15 +16,43 @@ export const metadata: Metadata = {
 
 export const instant = false;
 
-export default async function SignUpPage({
+type SignUpSearchParams = Promise<{ next?: string | string[] }>;
+
+/**
+ * The same view with the default links is the static fallback, so the card
+ * is in the first HTML at its final size and nothing moves when the
+ * request-time part (cookie, ?next) streams in. Inert until then.
+ */
+export default function SignUpPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[] }>;
+  searchParams: SignUpSearchParams;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div inert>
+          <SignUpView nextPath="/account" />
+        </div>
+      }
+    >
+      <SignUpContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function SignUpContent({
+  searchParams,
+}: {
+  searchParams: SignUpSearchParams;
 }) {
   const { next } = await searchParams;
   const nextPath = safeNextPath(typeof next === "string" ? next : undefined);
   if (await getCurrentCustomer()) redirect(nextPath);
+  return <SignUpView nextPath={nextPath} />;
+}
 
+function SignUpView({ nextPath }: { nextPath: string }) {
   const loginHref =
     nextPath === "/account"
       ? "/login"

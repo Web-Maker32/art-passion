@@ -71,6 +71,22 @@ describe("safeNextPath", () => {
       expect(safeNextPath(value)).toBe("/account");
     }
   });
+
+  it("refuses control characters that browsers strip into //evil.com", () => {
+    for (const value of ["/\t/evil.example", "/\n/evil.example", "/\r//evil.example", "/\u0000x", "/\u007f/x"]) {
+      expect(safeNextPath(value)).toBe("/account");
+    }
+  });
+
+  it("refuses dot segments that resolve to admin or auth pages", () => {
+    for (const value of ["/./admin", "/foo/../login", "/products/../../signup?x=1", "/%2e/admin"]) {
+      expect(safeNextPath(value)).toBe("/account");
+    }
+  });
+
+  it("keeps encoded same-site paths", () => {
+    expect(safeNextPath("/products?q=felt%20book")).toBe("/products?q=felt%20book");
+  });
 });
 
 describe("getCurrentCustomer", () => {

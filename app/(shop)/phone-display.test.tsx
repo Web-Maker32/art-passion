@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import ContactPage from "@/app/(info)/contact/page";
-import PaymentInfoPage from "@/app/(info)/payment-info/page";
+import ContactPage from "@/app/(shop)/contact/page";
+import PaymentInfoPage from "@/app/(shop)/payment-info/page";
 
 // Fictional numbers come from vitest.setup.ts.
 describe("phone numbers on the info pages", () => {

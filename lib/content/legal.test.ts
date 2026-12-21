@@ -174,12 +174,12 @@ describe("policy wording", () => {
     );
     expect(policyText.dispatch()).not.toContain("When tracking is available");
     for (const page of [
-      "app/(info)/shipping-and-returns/page.tsx",
-      "app/(info)/terms/page.tsx",
+      "app/(shop)/shipping-and-returns/page.tsx",
+      "app/(shop)/terms/page.tsx",
     ]) {
       expect(read(page)).toContain("{policyText.dispatch()}");
     }
-    expect(read("app/(info)/terms/page.tsx")).toContain("{policyText.refunds}");
+    expect(read("app/(shop)/terms/page.tsx")).toContain("{policyText.refunds}");
     const delivery = faqItems.find((item) => item.answer === policyText.dispatch());
     expect(delivery).toBeDefined();
   });
@@ -219,7 +219,7 @@ describe("policy wording", () => {
     expect(policyText.unavailableItems).toBe(
       "If an item you ordered becomes unavailable, we will contact you to agree on a replacement. We do not give refunds for unavailable items.",
     );
-    const terms = read("app/(info)/terms/page.tsx");
+    const terms = read("app/(shop)/terms/page.tsx");
     expect(terms).toContain("{policyText.unavailableItems}");
     expect(terms).not.toContain("replacement or a refund");
     const faq = faqItems.find(
@@ -265,7 +265,7 @@ describe("policy wording", () => {
     expect(policyText.cashOnDelivery).toBe(
       "Cash on delivery is not a checkout option. To arrange it, contact us on WhatsApp or by email before you order.",
     );
-    const terms = read("app/(info)/terms/page.tsx");
+    const terms = read("app/(shop)/terms/page.tsx");
     expect(terms).toContain("{policyText.cashOnDelivery}");
     expect(terms).toContain("{policyText.outsidePakistan}");
     expect(exchangeText).toContain(policyText.outsidePakistan);
@@ -397,15 +397,15 @@ describe("launch blockers stay visible", () => {
       .join(" | ");
     expect(labels).not.toMatch(/refund rule|wrong item/i);
     const pages =
-      read("app/(info)/terms/page.tsx") +
-      read("app/(info)/shipping-and-returns/page.tsx");
+      read("app/(shop)/terms/page.tsx") +
+      read("app/(shop)/shipping-and-returns/page.tsx");
     expect(pages).not.toMatch(/refundRule|shopErrorExchangeDelivery/);
   });
 
   it("removes the unavailable-item and legal-review notes from the pages", () => {
     const pages =
-      read("app/(info)/terms/page.tsx") +
-      read("app/(info)/privacy-policy/page.tsx");
+      read("app/(shop)/terms/page.tsx") +
+      read("app/(shop)/privacy-policy/page.tsx");
     expect(pages).not.toMatch(/ownerPolicyPlaceholders|legalReviewNote/);
   });
 });
@@ -413,7 +413,7 @@ describe("launch blockers stay visible", () => {
 describe("storefront pages and emails", () => {
   it("never mention a returns policy, return delivery or a 3-day limit", () => {
     const files = [
-      ...sourceFiles(path.join(process.cwd(), "app/(info)")),
+      ...sourceFiles(path.join(process.cwd(), "app/(shop)")),
       ...sourceFiles(path.join(process.cwd(), "app/(shop)")),
       ...sourceFiles(path.join(process.cwd(), "components/storefront")),
       ...sourceFiles(path.join(process.cwd(), "lib/email")),
@@ -429,7 +429,7 @@ describe("storefront pages and emails", () => {
   });
 
   it("removes the About page photo placeholder and adds no image for it", () => {
-    const about = read("app/(info)/about/page.tsx");
+    const about = read("app/(shop)/about/page.tsx");
     expect(about).not.toMatch(
       /feltSwatches|aboutPhoto|ownerPolicyPlaceholders/,
     );

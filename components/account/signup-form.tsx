@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { signUp } from "@/actions/customer-auth";
@@ -28,6 +29,7 @@ export function SignUpForm({ next }: { next: string }) {
     defaultValues: { name: "", email: "", password: "", honeypot: "" },
   });
   const { pending, alert, run } = useAuthSubmit(setError);
+  const honeypotId = `signup-website-${useId()}`;
 
   return (
     <form
@@ -38,8 +40,8 @@ export function SignUpForm({ next }: { next: string }) {
       onSubmit={handleSubmit((values) => run(() => signUp(values, next)))}
     >
       <div aria-hidden="true" className="absolute -left-[10000px] size-px overflow-hidden">
-        <label htmlFor="signup-website">Website</label>
-        <input autoComplete="off" id="signup-website" tabIndex={-1} {...register("honeypot")} />
+        <label htmlFor={honeypotId}>Website</label>
+        <input autoComplete="off" id={honeypotId} tabIndex={-1} {...register("honeypot")} />
       </div>
       <AuthField
         autoComplete="name"

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { Check, MessageCircle, Palette, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { addToCart } from "@/actions/cart";
@@ -41,6 +41,9 @@ export function ProductPurchasePanel({
   const [selectedId, setSelectedId] = useState(variants[0]?.id ?? "");
   const [quantity, setQuantity] = useState(1);
   const [isPending, startTransition] = useTransition();
+  // A unique radio group name: Next can keep an earlier product page mounted
+  // (hidden), and radios sharing a name would act as one group across pages.
+  const variantGroupName = `product-variant-${useId()}`;
   const selected = variants.find((variant) => variant.id === selectedId);
   const maxQuantity = selected
     ? maxQuantityForVariant({ madeToOrder, stock: selected.stock })
@@ -96,7 +99,7 @@ export function ProductPurchasePanel({
                     <input
                       checked={selectedVariant}
                       className="accent-brand"
-                      name="product-variant"
+                      name={variantGroupName}
                       onChange={() => {
                         setSelectedId(variant.id);
                         setQuantity(1);

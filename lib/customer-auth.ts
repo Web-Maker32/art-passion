@@ -129,7 +129,21 @@ export function safeNextPath(value: unknown): string {
   if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
     return "/account";
   }
-  if (/^\/(admin|login|signup|forgot-password|reset-password)(\/|$|\?)/.test(value)) {
+  // Browsers drop tabs and newlines from URLs, so "/\t/evil.com" would
+  // become "//evil.com". Refuse control characters, then confirm the path
+  // still resolves to this site.
+  if (/[\u0000-\u001f\u007f]/.test(value)) return "/account";
+  const base = "https://same-site.invalid";
+  let pathname: string;
+  try {
+    const url = new URL(value, base);
+    if (url.origin !== base) return "/account";
+    // The browser's view of the path, so "/./admin" counts as "/admin".
+    pathname = url.pathname;
+  } catch {
+    return "/account";
+  }
+  if (/^\/(admin|login|signup|forgot-password|reset-password)(\/|$)/.test(pathname)) {
     return "/account";
   }
   return value.slice(0, 300);

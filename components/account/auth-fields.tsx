@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { CircleAlert, CircleCheck, Clock, Eye, EyeOff, Loader2 } from "lucide-react";
 import { cn } from "cn";
 import { Input } from "@/components/ui/input";
@@ -25,8 +25,17 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 type InputProps = Omit<ComponentProps<"input">, "id">;
 
+/**
+ * The `id` prop is a readable prefix; useId() makes it unique, because Next
+ * keeps recently visited pages in the DOM (hidden), so two copies of the same
+ * form (e.g. /login?next=a and /login?next=b) can be in the document at once.
+ */
+function useFieldId(prefix: string) {
+  return `${prefix}-${useId()}`;
+}
+
 export function AuthField({
-  id,
+  id: idPrefix,
   label,
   error,
   hint,
@@ -40,6 +49,7 @@ export function AuthField({
   /** Shown at the right of the label, e.g. a "Forgot password?" link. */
   labelAside?: ReactNode;
 }) {
+  const id = useFieldId(idPrefix);
   const describedBy =
     [hint ? `${id}-hint` : null, error ? `${id}-error` : null]
       .filter(Boolean)
@@ -70,7 +80,7 @@ export function AuthField({
 }
 
 export function PasswordField({
-  id,
+  id: idPrefix,
   label,
   error,
   hint,
@@ -83,6 +93,7 @@ export function PasswordField({
   hint?: string;
   labelAside?: ReactNode;
 }) {
+  const id = useFieldId(idPrefix);
   const [shown, setShown] = useState(false);
   const describedBy =
     [hint ? `${id}-hint` : null, error ? `${id}-error` : null]

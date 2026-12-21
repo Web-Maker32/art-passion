@@ -29,11 +29,10 @@ export function AuthShell({
         <CardContent className="px-5 pt-7 pb-6 sm:px-8 sm:pt-9 sm:pb-8">
           <div className="flex flex-col items-center text-center">
             <Link
-              aria-label="Art Passion home"
               className="focus-visible:outline-ring rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
               href="/"
             >
-              <Logo priority size={64} variant="badge" />
+              <Logo alt="Art Passion home" priority size={64} variant="badge" />
             </Link>
             <h1 className="font-heading text-foreground mt-4 text-2xl font-bold text-balance sm:text-[1.75rem]">
               {title}

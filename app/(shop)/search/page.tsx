@@ -46,19 +46,18 @@ export default async function SearchPage({
         title="Search the collection"
       />
       <form action="/search" className="mb-8 flex max-w-2xl gap-2">
-        <label className="sr-only" htmlFor="product-search">
-          Search products
-        </label>
+        {/* No id: Next keeps earlier search pages mounted (hidden), so a
+            fixed id would be duplicated. aria-label names the field. */}
         <div className="relative min-w-0 flex-1">
           <Search
             aria-hidden="true"
             className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2"
           />
           <input
+            aria-label="Search products"
             autoComplete="off"
             className="border-input bg-background text-foreground duration-interaction ease-interaction h-12 w-full rounded-xl border pr-4 pl-11 transition-colors"
             defaultValue={query}
-            id="product-search"
             maxLength={100}
             name="q"
             placeholder="Try “felt animals” or “painting kit”"

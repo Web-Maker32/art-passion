@@ -153,14 +153,15 @@ async function submitTransactionId(page: Page, value: string): Promise<{ message
 
 async function track(page: Page, orderNumber: string, phone: string): Promise<{ message: string; body: string }> {
   await page.goto("/track-order", { waitUntil: "networkidle" });
-  await page.locator("#track-order-number").fill(orderNumber);
-  await page.locator("#track-order-phone").fill(phone);
+  // The form's ids come from useId(), so select by name and data attribute.
+  await page.locator('input[name="orderNumber"]').fill(orderNumber);
+  await page.locator('input[name="phone"]').fill(phone);
   await page.getByRole("button", { name: "Track my order" }).click();
   await page.waitForFunction(() => {
-    const text = document.querySelector("#track-order-message")?.textContent ?? "";
+    const text = document.querySelector("[data-track-order-message]")?.textContent ?? "";
     return text.length > 0 && !text.includes("Checking");
   }, undefined, { timeout: 20_000 });
-  return { message: (await page.locator("#track-order-message").innerText()).trim(), body: await page.locator("body").innerText() };
+  return { message: (await page.locator("[data-track-order-message]").innerText()).trim(), body: await page.locator("body").innerText() };
 }
 
 async function loginAdmin(page: Page): Promise<boolean> {

@@ -18,6 +18,7 @@ import {
 } from "@/lib/queries/categories";
 import { getPublishedProducts } from "@/lib/queries/products";
 import { buildBreadcrumbJsonLd } from "@/lib/seo/json-ld";
+import { pickShareImage, shareMetadata } from "@/lib/seo/share-metadata";
 import {
   parseProductFilters,
   type SearchParamsRecord,
@@ -47,7 +48,6 @@ export async function generateMetadata({
   }
 
   const products = await getPublishedProducts({ categorySlug: slug });
-  const image = products[0]?.images[0]?.url;
   const description = getCategoryMetaDescription(category);
   const path = `/categories/${category.slug}`;
 
@@ -60,24 +60,14 @@ export async function generateMetadata({
       Object.keys(rawSearchParams).length > 0
         ? { index: false, follow: true }
         : undefined,
-    openGraph: {
+    // This replaces the layout's openGraph and twitter, so a category without
+    // product photos needs the store image (and site name) stated here.
+    ...shareMetadata({
       title: `${category.name} | Art Passion`,
       description,
-      url: path,
-      type: "website",
-      // This replaces the layout's openGraph, so a category without product
-      // photos needs the store image stated here.
-      images: [
-        image
-          ? { url: image, alt: category.name }
-          : {
-              url: "/og-image.png",
-              width: 1200,
-              height: 630,
-              alt: "Art Passion - the passion of art",
-            },
-      ],
-    },
+      path,
+      image: pickShareImage(products[0]?.images ?? [], category.name),
+    }),
   };
 }
 

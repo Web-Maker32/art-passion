@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -157,6 +157,10 @@ export function CustomOrderForm({
   /** Whole rupees, from GIFT_WRAP_FEE (the same setting checkout uses). */
   giftWrapFee: number;
 }) {
+  // Unique ids: checkout uses some of the same field names (giftWrap,
+  // giftNote), and Next can keep both pages mounted (hidden) at once.
+  const uid = useId();
+  const fid = (name: string) => `custom-${name}-${uid}`;
   const [isPending, startTransition] = useTransition();
   const [reference, setReference] = useState<string | null>(null);
   const [whatsappHref, setWhatsappHref] = useState<string | null>(null);
@@ -359,13 +363,14 @@ export function CustomOrderForm({
     wide,
   }: FieldConfig) {
     const error = errors[name];
+    const id = fid(name);
     const describedBy =
-      [helper ? `${name}-helper` : null, error ? `${name}-error` : null]
+      [helper ? `${id}-helper` : null, error ? `${id}-error` : null]
         .filter(Boolean)
         .join(" ") || undefined;
     return (
       <div className={wide ? "sm:col-span-2" : undefined} key={name}>
-        <label className="mb-1.5 block text-sm font-medium" htmlFor={name}>
+        <label className="mb-1.5 block text-sm font-medium" htmlFor={id}>
           {label}
           {required ? (
             " *"
@@ -376,7 +381,7 @@ export function CustomOrderForm({
         {multiline ? (
           <textarea
             className={`${fieldClass} min-h-24 resize-y py-2`}
-            id={name}
+            id={id}
             maxLength={maxLength}
             {...register(name)}
             aria-describedby={describedBy}
@@ -386,7 +391,7 @@ export function CustomOrderForm({
           <Input
             autoComplete={autoComplete}
             className="min-h-11 rounded-lg px-3"
-            id={name}
+            id={id}
             inputMode={inputMode}
             max={name === "quantity" ? 500 : undefined}
             maxLength={maxLength}
@@ -407,7 +412,7 @@ export function CustomOrderForm({
         {helper && (
           <p
             className="text-muted-foreground mt-1.5 text-xs"
-            id={`${name}-helper`}
+            id={`${id}-helper`}
           >
             {helper}
           </p>
@@ -415,7 +420,7 @@ export function CustomOrderForm({
         {error?.message && (
           <p
             className="text-destructive mt-1.5 flex items-start gap-1.5 text-sm"
-            id={`${name}-error`}
+            id={`${id}-error`}
           >
             <CircleAlert
               aria-hidden="true"
@@ -435,10 +440,10 @@ export function CustomOrderForm({
         aria-hidden="true"
         className="absolute -left-[10000px] size-px overflow-hidden"
       >
-        <label htmlFor="custom-order-website">Website</label>
+        <label htmlFor={fid("website")}>Website</label>
         <input
           autoComplete="off"
-          id="custom-order-website"
+          id={fid("website")}
           tabIndex={-1}
           {...register("honeypot")}
         />
@@ -454,7 +459,7 @@ export function CustomOrderForm({
         </div>
       )}
 
-      <FormSection icon={User} id="custom-details-heading" title="Your details">
+      <FormSection icon={User} id={fid("details-heading")} title="Your details">
         <div className="grid gap-4 sm:grid-cols-2">
           {detailFields.map(renderField)}
         </div>
@@ -462,7 +467,7 @@ export function CustomOrderForm({
 
       <FormSection
         icon={Palette}
-        id="custom-item-heading"
+        id={fid("item-heading")}
         title="What you'd like"
       >
         <div className="grid gap-4 sm:grid-cols-2">
@@ -472,7 +477,7 @@ export function CustomOrderForm({
 
       <FormSection
         icon={Gift}
-        id="custom-gift-heading"
+        id={fid("gift-heading")}
         title="Gift wrapping (optional)"
       >
         <Controller
@@ -481,21 +486,21 @@ export function CustomOrderForm({
           render={({ field }) => (
             <div className="flex items-start gap-3">
               <Checkbox
-                aria-describedby="giftWrap-helper"
+                aria-describedby={fid("giftWrap-helper")}
                 checked={field.value === true}
-                id="giftWrap"
+                id={fid("giftWrap")}
                 name={field.name}
                 onBlur={field.onBlur}
                 onCheckedChange={(checked) => field.onChange(checked === true)}
                 ref={field.ref}
               />
               <div>
-                <label className="text-sm leading-6" htmlFor="giftWrap">
+                <label className="text-sm leading-6" htmlFor={fid("giftWrap")}>
                   Gift wrapping ({formatPrice(giftWrapFee)})
                 </label>
                 <p
                   className="text-muted-foreground text-xs"
-                  id="giftWrap-helper"
+                  id={fid("giftWrap-helper")}
                 >
                   Added to the price we agree with you. Nothing is charged now.
                 </p>
@@ -506,28 +511,33 @@ export function CustomOrderForm({
         <div className="mt-4">
           <label
             className="mb-1.5 block text-sm font-medium"
-            htmlFor="giftNote"
+            htmlFor={fid("giftNote")}
           >
             Gift message
             <span className="text-muted-foreground"> (optional)</span>
           </label>
           <textarea
             className={`${fieldClass} min-h-20 resize-y py-2`}
-            id="giftNote"
+            id={fid("giftNote")}
             maxLength={200}
             {...register("giftNote")}
             aria-describedby={
-              errors.giftNote ? "giftNote-helper giftNote-error" : "giftNote-helper"
+              errors.giftNote
+                ? `${fid("giftNote-helper")} ${fid("giftNote-error")}`
+                : fid("giftNote-helper")
             }
             aria-invalid={Boolean(errors.giftNote)}
           />
-          <p className="text-muted-foreground mt-1.5 text-xs" id="giftNote-helper">
+          <p
+            className="text-muted-foreground mt-1.5 text-xs"
+            id={fid("giftNote-helper")}
+          >
             Up to 200 characters. We write it on a card with your order.
           </p>
           {errors.giftNote?.message && (
             <p
               className="text-destructive mt-1.5 flex items-start gap-1.5 text-sm"
-              id="giftNote-error"
+              id={fid("giftNote-error")}
             >
               <CircleAlert
                 aria-hidden="true"
@@ -539,7 +549,7 @@ export function CustomOrderForm({
         </div>
       </FormSection>
 
-      <FormSection icon={ImageIcon} id="custom-photos-heading" title="Photos">
+      <FormSection icon={ImageIcon} id={fid("photos-heading")} title="Photos">
         <CustomOrderPhotos
           disabled={isPending}
           onAdd={addPhotos}
