@@ -65,11 +65,17 @@ const allPolicyText = [
   contactDetails.responseTime,
 ].join("\n");
 
-describe("owner's final policy document (re-approved 16 December 2026)", () => {
-  it("is approved by the owner and dated 16 December 2026", () => {
+describe("owner's final policy document (re-approved 22 December 2026)", () => {
+  it("is approved by the owner and dated 22 December 2026", () => {
     expect(ownerApprovedPolicyText).toBe(true);
-    expect(legalLastUpdated).toBe("16 December 2026");
-    expect(legalLastUpdatedIso).toBe("2026-12-16");
+    expect(legalLastUpdated).toBe("22 December 2026");
+    expect(legalLastUpdatedIso).toBe("2026-12-22");
+  });
+
+  it("tells shoppers about the visitor statistics", () => {
+    expect(privacyText).toContain(
+      'our website host, Vercel, counts page visits and measures how fast pages load, without using cookies. It receives the page address (with order numbers and anything after a "?" removed), the time, the site you came from, your approximate location (country, region and city), your device, browser and connection type, page speed details, and a visitor number that changes every 24 hours. We do not use this to find out who you are.',
+    );
   });
 
   it("describes customer accounts in the owner's words", () => {

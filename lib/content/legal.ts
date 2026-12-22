@@ -7,16 +7,17 @@ import { formatWhatsAppDisplay } from "@/lib/whatsapp";
  * and privacy pages. Update the date when the policy text changes. A fixed
  * string keeps static prerendering deterministic.
  */
-export const legalLastUpdated = "16 December 2026";
-export const legalLastUpdatedIso = "2026-12-16";
+export const legalLastUpdated = "22 December 2026";
+export const legalLastUpdatedIso = "2026-12-22";
 
 /**
  * Launch blocker on the admin checklist. Set to true only after the owner has
  * read and approved the policy text below. This is not legal advice.
  */
-// Re-approved by the owner on 16 December 2026, including the customer
-// account wording (account data, login cookie, Google login) and account
-// deletion from My account. Set back to false if the policy text changes.
+// Re-approved by the owner on 22 December 2026, including the customer
+// account wording (account data, login cookie, Google login), account deletion
+// from My account and visitor statistics. Set back to false if the policy text
+// changes.
 export const ownerApprovedPolicyText = true;
 
 /**
@@ -218,6 +219,7 @@ export function privacyPolicySections(): PolicySection[] {
         list([
           "**Courier:** your name, phone number and address go to our courier, PostEx, so they can deliver your parcel.",
           "**Website services:** our website host, database, image storage, email and security services store or process data for us. Some of them keep data on servers outside Pakistan. They may only use it to provide their service to us.",
+          '**Visitor statistics:** our website host, Vercel, counts page visits and measures how fast pages load, without using cookies. It receives the page address (with order numbers and anything after a "?" removed), the time, the site you came from, your approximate location (country, region and city), your device, browser and connection type, page speed details, and a visitor number that changes every 24 hours. We do not use this to find out who you are.',
           "**WhatsApp:** if you message us on WhatsApp, WhatsApp handles those messages under its own privacy policy.",
           "**Google:** if you use Continue with Google, Google knows you logged in to our shop, under its own privacy policy.",
           "**The law:** we share information if Pakistani law requires it.",

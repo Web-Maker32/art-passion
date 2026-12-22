@@ -3,14 +3,14 @@
 - Privacy and exchange policies written
 
 ## Before launch (now)
-1. Done: Policies: final text into lib/content/legal.ts, set approved, add publish date (re-approved 16 December 2026)
+1. Done: Policies: final text into lib/content/legal.ts, set approved, add publish date (re-approved 22 December 2026)
 2. Done: Customer accounts (optional login, guest checkout kept, order history, account deletion)
 3. Done: Admin redesign: dashboard with today's orders and pending payments, quick status buttons, WhatsApp customer button (no stock features)
 4. Done: Cancel test orders, apply migrations, commit and push
 5. Done: Change admin password (16 December 2026), deploy to Vercel, launch (live at art-passion.vercel.app on 20 December 2026)
 
 ## After launch
-6. Launch fixes, analytics, Google Search Console
+6. Done: Launch fixes, analytics, Google Search Console (22 December 2026)
 7. PostEx tracking link on orders, gift message at checkout
 8. Craft ideas section
 9. Domain-verified customer emails
@@ -99,8 +99,8 @@ Plan (agreed with the owner):
 
 ## Step 6: launch fixes, analytics, Search Console (2026-12-21)
 
-- Part A (analytics): Vercel Web Analytics and Speed Insights added on shop pages only (not /admin), no cookies; URLs cleaned before sending (no query strings, no order numbers, admin pages dropped). Owner must turn both on in Vercel. Privacy policy sentence not added: owner to decide wording (policy-checker suggested a "Visitor statistics" bullet).
-- Part B (Search Console): GOOGLE_SITE_VERIFICATION setting adds Google's verification tag. Owner to verify and submit the sitemap.
+- Part A (analytics): Vercel Web Analytics and Speed Insights added on shop pages only (not /admin), no cookies; URLs cleaned before sending (no query strings, no order numbers, admin pages dropped). Web Analytics is working (the owner's Vercel dashboard showed 1 visitor and 2 page views). Speed Insights: the live site sends its data and Vercel accepts it (HTTP 200); the owner has not confirmed its dashboard yet. Vercel Agent's PRs 4 and 5 to add analytics again were closed unmerged because the code was already there. Privacy policy: "Visitor statistics" line added under "Who we share it with", approved by the owner on 22 December 2026; ownerApprovedPolicyText is true.
+- Part B (Search Console): GOOGLE_SITE_VERIFICATION setting adds Google's verification tag. It is set on Vercel and the tag was checked on the live site. The owner reports that the site is verified in Search Console and sitemap.xml is submitted (2026-12-22).
 - Part C (launch fixes): delivery bar and WhatsApp button now sit in labelled landmarks; /account/orders pages send no referrer; Sentry: no unresolved issues in the last 7 days.
-- Checks: typecheck, lint (1 old warning), 1,250 tests pass; an old flaky test (auth-pages-streaming) sometimes logs 4 "window is not defined" errors, on the original code too. Full build compiles and type-checks but could not finish here without the database. Not committed yet.
-- Item 6 stays open until the owner: turns on Web Analytics and Speed Insights in Vercel, sets GOOGLE_SITE_VERIFICATION on Vercel, verifies the site in Search Console and submits the sitemap, and decides on the privacy policy sentence.
+- Checks: full build, typecheck, lint (1 old warning) and all 1,250 tests pass on the owner's computer; an old flaky test (auth-pages-streaming) sometimes logs 4 "window is not defined" errors, on the original code too. Committed and pushed in 740c48e; live on Vercel.
+- Item 6 done (2026-12-22).
