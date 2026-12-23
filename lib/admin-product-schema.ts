@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  customisationSetupSchema,
+  hasCustomisationOptions,
+} from "@/lib/customisation";
 
 /**
  * Pure, isomorphic Zod schemas and helpers for the admin product form. This
@@ -124,6 +128,22 @@ export const productFormSchema = z.object({
     .optional()
     .default([]),
   variants: z.array(variantInputSchema).max(100),
+  // Left out by a page opened before customising existed: the saved setup is
+  // then kept as it is.
+  customisable: z.boolean().optional(),
+  customisation: customisationSetupSchema.optional(),
+}).superRefine((product, context) => {
+  if (
+    product.customisable &&
+    !(product.customisation && hasCustomisationOptions(product.customisation))
+  ) {
+    context.addIssue({
+      code: "custom",
+      path: ["customisation"],
+      message:
+        "Add at least one colour, item, extra or note label, or turn customising off.",
+    });
+  }
 });
 
 export type ProductFormInput = z.input<typeof productFormSchema>;

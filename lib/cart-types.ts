@@ -1,3 +1,5 @@
+import type { CustomisationLine } from "@/lib/customisation";
+
 export type CartLine = {
   itemId: string;
   variantId: string;
@@ -6,6 +8,8 @@ export type CartLine = {
   imageUrl: string | null;
   imageAlt: string;
   variantLabel: string;
+  /** Customise choices to show under the variant; empty for a standard item. */
+  customisation: CustomisationLine[];
   quantity: number;
   unitPrice: number;
   stock: number;

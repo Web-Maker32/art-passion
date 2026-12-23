@@ -2,25 +2,30 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+type CartItemFixture = {
+  variantId: string;
+  quantity: number;
+  unitPrice: number;
+  variant: {
+    id: string;
+    label: string;
+    price: number;
+    stock: number;
+    product: {
+      title: string;
+      status: string;
+      madeToOrder: boolean;
+      leadTimeDays: number;
+      customisable?: boolean;
+      customisation?: unknown;
+    };
+  };
+};
+
 type CartFixture = {
   id: string;
-  items: Array<{
-    variantId: string;
-    quantity: number;
-    unitPrice: number;
-    variant: {
-      id: string;
-      label: string;
-      price: number;
-      stock: number;
-      product: {
-        title: string;
-        status: string;
-        madeToOrder: boolean;
-        leadTimeDays: number;
-      };
-    };
-  }>;
+  items: CartItemFixture[];
+  customisedItems: Array<CartItemFixture & { choices: unknown }>;
 };
 
 type CreatedOrder = {
@@ -43,6 +48,7 @@ type CreatedOrder = {
       unitPrice: number;
       quantity: number;
       leadTimeDays: number | null;
+      customisation?: unknown;
     }>;
   };
 };
@@ -63,6 +69,7 @@ type TransactionMock = {
     }) => Promise<{ count: number }>;
   };
   cartItem: { deleteMany: () => Promise<{ count: number }> };
+  customisedCartItem: { deleteMany: () => Promise<{ count: number }> };
 };
 
 const { database } = vi.hoisted(() => ({
@@ -145,6 +152,12 @@ vi.mock("@/lib/db", () => ({
               return { count: 1 };
             }),
           },
+          customisedCartItem: {
+            deleteMany: vi.fn(async () => {
+              if (working.cart) working.cart.customisedItems = [];
+              return { count: 1 };
+            }),
+          },
         };
 
         try {
@@ -200,6 +213,7 @@ function createCart({
 } = {}): CartFixture {
   return {
     id: "cart-1",
+    customisedItems: [],
     items: [
       {
         variantId: "variant-1",
@@ -406,7 +420,7 @@ describe("order creation", () => {
   });
 
   it("rejects an empty cart", async () => {
-    database.cart = { id: "cart-1", items: [] };
+    database.cart = { id: "cart-1", items: [], customisedItems: [] };
 
     const result = await createOrderFromCart(checkoutData, "cart-1");
 
@@ -466,5 +480,145 @@ describe("order creation", () => {
     expect(database.orderRows[0]?.items.create[0]?.leadTimeDays).toBe(12);
     expect(database.orderRows[0]?.items.create[0]?.madeToOrder).toBe(true);
     expect(database.orderRows[0]?.items.create[0]?.variantId).toBe("variant-1");
+  });
+});
+
+describe("order creation with customised items", () => {
+  const setup = {
+    colours: ["Red"],
+    items: [{ name: "Bag", removable: true, swaps: ["Box"] }],
+    extras: [
+      { name: "Card", price: 150 },
+      { name: "Ribbon", price: 50 },
+    ],
+    noteLabel: "Name to add",
+  };
+  const choices = {
+    colour: "Red",
+    items: [{ name: "Bag", swap: "Box" }],
+    extras: ["Card", "Ribbon"],
+    note: "Ali",
+  };
+
+  function customisedLine({
+    quantity = 1,
+    price = 1000,
+    chosen = choices,
+  }: { quantity?: number; price?: number; chosen?: unknown } = {}) {
+    const [line] = createCart({ currentPrice: price }).items;
+    Object.assign(line!.variant.product, {
+      customisable: true,
+      customisation: setup,
+    });
+    // A wrong saved price: it must never be charged.
+    return { ...line!, quantity, unitPrice: 1, choices: chosen };
+  }
+
+  beforeEach(() => {
+    database.orderRows = [];
+    database.cart = { id: "cart-1", items: [], customisedItems: [] };
+    database.variants = new Map([["variant-1", 5]]);
+    database.counter = 0;
+    database.serial = Promise.resolve();
+  });
+
+  it("charges database prices and keeps a copy of the choices", async () => {
+    database.cart!.customisedItems = [customisedLine({ quantity: 2 })];
+
+    const result = await createOrderFromCart(checkoutData, "cart-1");
+
+    expect(result.status).toBe("created");
+    const order = database.orderRows[0]!;
+    expect(order.subtotal).toBe(2 * (1000 + 150 + 50));
+    expect(order.total).toBe(2400 + 350);
+    expect(order.items.create).toHaveLength(1);
+    expect(order.items.create[0]).toMatchObject({
+      unitPrice: 1200,
+      quantity: 2,
+      customisation: {
+        basePrice: 1000,
+        colour: "Red",
+        items: [{ name: "Bag", swap: "Box" }],
+        extras: [
+          { name: "Card", price: 150 },
+          { name: "Ribbon", price: 50 },
+        ],
+        note: { label: "Name to add", text: "Ali" },
+      },
+    });
+    expect(database.variants.get("variant-1")).toBe(3);
+  });
+
+  it("stores no customisation on a standard item and clears both kinds of line", async () => {
+    database.cart!.items = createCart().items;
+    database.cart!.customisedItems = [customisedLine()];
+
+    const result = await createOrderFromCart(checkoutData, "cart-1");
+
+    expect(result.status).toBe("created");
+    const [standard, customised] = database.orderRows[0]!.items.create;
+    expect(standard).not.toHaveProperty("customisation");
+    expect(standard?.unitPrice).toBe(1000);
+    expect(customised?.customisation).toBeDefined();
+    expect(database.orderRows[0]?.subtotal).toBe(2 * 1000 + 1200);
+    expect(database.variants.get("variant-1")).toBe(2);
+    expect(database.cart).toMatchObject({ items: [], customisedItems: [] });
+  });
+
+  it.each([
+    ["an option that is gone", { ...choices, extras: ["Gold leaf"] }],
+    ["choices that cannot be read", null],
+  ])("sends the customer back to review %s", async (_name, chosen) => {
+    database.cart!.customisedItems = [customisedLine({ chosen })];
+
+    expect(await createOrderFromCart(checkoutData, "cart-1")).toEqual({
+      status: "rejected",
+      reason: "review",
+    });
+    expect(database.orderRows).toHaveLength(0);
+    expect(database.variants.get("variant-1")).toBe(5);
+    expect(database.cart?.customisedItems).toHaveLength(1);
+  });
+
+  it("sends the customer back to review when customising was switched off", async () => {
+    const line = customisedLine();
+    line.variant.product.customisable = false;
+    database.cart!.customisedItems = [line];
+
+    expect(await createOrderFromCart(checkoutData, "cart-1")).toEqual({
+      status: "rejected",
+      reason: "review",
+    });
+    expect(database.orderRows).toHaveLength(0);
+  });
+
+  it("rejects two lines that together need more than the stock", async () => {
+    // Each line alone fits the stock of 5.
+    database.cart!.customisedItems = [
+      customisedLine({ quantity: 3 }),
+      customisedLine({ quantity: 3, chosen: { ...choices, note: "Sara" } }),
+    ];
+
+    expect(await createOrderFromCart(checkoutData, "cart-1")).toEqual({
+      status: "rejected",
+      reason: "review",
+    });
+    expect(database.orderRows).toHaveLength(0);
+    expect(database.variants.get("variant-1")).toBe(5);
+  });
+
+  it("counts extras towards free delivery", async () => {
+    // Rs 4,800 without the extras would still pay for delivery.
+    database.cart!.customisedItems = [
+      customisedLine({ price: 2400, quantity: 2 }),
+    ];
+
+    await createOrderFromCart(checkoutData, "cart-1");
+
+    expect(database.orderRows[0]).toMatchObject({
+      subtotal: 5200,
+      shipping: 0,
+      total: 5200,
+    });
   });
 });

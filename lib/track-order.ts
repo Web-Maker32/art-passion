@@ -2,6 +2,10 @@ import "server-only";
 
 import { timingSafeEqual } from "node:crypto";
 import { io } from "next/cache";
+import {
+  publicCustomisationLines,
+  readCustomisationSummary,
+} from "@/lib/customisation";
 import { prisma } from "@/lib/db";
 import { normalizePakistaniPhone } from "@/lib/phone";
 import { trackOrderSchema, type TrackedOrder } from "@/lib/track-order-schema";
@@ -30,7 +34,12 @@ export async function findTrackedOrder(
       deliveredAt: true,
       cancelledAt: true,
       items: {
-        select: { productTitle: true, variantLabel: true, quantity: true },
+        select: {
+          productTitle: true,
+          variantLabel: true,
+          quantity: true,
+          customisation: true,
+        },
       },
       events: {
         where: { toStatus: { not: null } },
@@ -77,10 +86,15 @@ export async function findTrackedOrder(
     courierName: order.courierName,
     trackingNumber: order.trackingNumber,
     timestamps,
-    items: order.items.map(({ productTitle, variantLabel, quantity }) => ({
-      productTitle,
-      variantLabel,
-      quantity,
-    })),
+    items: order.items.map(
+      ({ productTitle, variantLabel, quantity, customisation }) => ({
+        productTitle,
+        variantLabel,
+        quantity,
+        customisation: publicCustomisationLines(
+          readCustomisationSummary(customisation),
+        ),
+      }),
+    ),
   };
 }

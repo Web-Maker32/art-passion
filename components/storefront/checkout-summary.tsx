@@ -2,6 +2,7 @@ import Image from "next/image";
 import { isUnoptimizedImageSrc } from "@/lib/image-src";
 import Link from "next/link";
 import { CheckoutTotalRows } from "@/components/storefront/checkout-gift-wrap";
+import { CustomisationList } from "@/components/storefront/customisation-list";
 import { FreeDeliveryProgress } from "@/components/storefront/free-delivery-progress";
 import { Button } from "@/components/ui/button";
 import type { CartView } from "@/lib/cart-types";
@@ -45,6 +46,7 @@ export function CheckoutSummary({
               <p className="text-muted-foreground mt-0.5 text-xs">
                 {item.variantLabel} · Qty {item.quantity}
               </p>
+              <CustomisationList className="text-xs" lines={item.customisation} />
             </div>
             <p className="shrink-0 text-sm font-semibold">
               {formatPrice(item.lineTotal)}

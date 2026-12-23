@@ -6,6 +6,7 @@ import { useId, useState, useTransition } from "react";
 import { Check, MessageCircle, Palette, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { addToCart } from "@/actions/cart";
+import { ProductCustomiser } from "@/components/storefront/product-customiser";
 import { Button } from "@/components/ui/button";
 import { formatPrice, pluralize } from "@/lib/format";
 import {
@@ -13,6 +14,12 @@ import {
   maxQuantityForVariant,
   variantStockLabel,
 } from "@/lib/availability";
+import {
+  emptyCustomisationChoices,
+  hasCustomisationChoices,
+  resolveCustomisation,
+  type CustomisationSetup,
+} from "@/lib/customisation";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 
 type PurchaseVariant = {
@@ -29,6 +36,7 @@ export function ProductPurchasePanel({
   variants,
   madeToOrder,
   leadTimeDays,
+  customisation = null,
 }: {
   productTitle: string;
   productUrl: string;
@@ -36,10 +44,13 @@ export function ProductPurchasePanel({
   variants: PurchaseVariant[];
   madeToOrder: boolean;
   leadTimeDays: number;
+  /** The options to offer, or null when the product cannot be customised. */
+  customisation?: CustomisationSetup | null;
 }) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState(variants[0]?.id ?? "");
   const [quantity, setQuantity] = useState(1);
+  const [choices, setChoices] = useState(emptyCustomisationChoices);
   const [isPending, startTransition] = useTransition();
   // A unique radio group name: Next can keep an earlier product page mounted
   // (hidden), and radios sharing a name would act as one group across pages.
@@ -54,6 +65,16 @@ export function ProductPurchasePanel({
   const selectedAvailable = selected
     ? isVariantAvailable({ madeToOrder, stock: selected.stock })
     : false;
+  const customised =
+    customisation !== null &&
+    selectedAvailable &&
+    hasCustomisationChoices(choices);
+  // A preview only: the server works out the price again from the database.
+  const unitPrice = selected
+    ? ((customised
+        ? resolveCustomisation(customisation, choices, selected.price)?.unitPrice
+        : undefined) ?? selected.price)
+    : 0;
   const message = [
     `Hello Art Passion! I have a question about ${productTitle}.`,
     selected ? `Variant: ${selected.label}.` : "",
@@ -98,7 +119,7 @@ export function ProductPurchasePanel({
                   <span className="flex items-center gap-2">
                     <input
                       checked={selectedVariant}
-                      className="accent-brand"
+                      className="accent-brand dark:accent-gold-light"
                       name={variantGroupName}
                       onChange={() => {
                         setSelectedId(variant.id);
@@ -130,8 +151,17 @@ export function ProductPurchasePanel({
       {selected && (
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="font-heading text-foreground dark:text-gold-light text-2xl font-bold tabular-nums">
-              {formatPrice(selected.price)}
+            <p
+              aria-atomic="true"
+              aria-live="polite"
+              className="font-heading text-foreground dark:text-gold-light text-2xl font-bold tabular-nums"
+            >
+              {formatPrice(unitPrice)}
+              {unitPrice !== selected.price && (
+                <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">
+                  includes {formatPrice(unitPrice - selected.price)} of extras
+                </span>
+              )}
             </p>
             <p
               aria-live="polite"
@@ -150,6 +180,13 @@ export function ProductPurchasePanel({
             <p className="bg-muted rounded-lg px-3 py-2 text-sm">
               Made to order: ready in {pluralize(leadTimeDays, "day")}.
             </p>
+          )}
+          {customisation && selectedAvailable && (
+            <ProductCustomiser
+              choices={choices}
+              onChange={setChoices}
+              setup={customisation}
+            />
           )}
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm font-semibold">Quantity</span>
@@ -188,6 +225,7 @@ export function ProductPurchasePanel({
                 const result = await addToCart({
                   variantId: selected.id,
                   quantity,
+                  ...(customised ? { choices } : {}),
                 });
                 if (result.ok) {
                   toast.success(result.message, {

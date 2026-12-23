@@ -182,6 +182,8 @@ export const adminProductEditSelect = {
   leadTimeDays: true,
   materials: true,
   tags: true,
+  customisable: true,
+  customisation: true,
   variants: {
     orderBy: { price: "asc" },
     select: { id: true, label: true, sku: true, price: true, stock: true },

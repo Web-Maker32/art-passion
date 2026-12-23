@@ -1,18 +1,26 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("@/actions/cart", () => ({ addToCart: vi.fn() }));
 
+import { addToCart } from "@/actions/cart";
 import { ProductPurchasePanel } from "@/components/storefront/product-purchase-panel";
+import { emptyCartView } from "@/lib/cart-types";
+import type { CustomisationSetup } from "@/lib/customisation";
 
 const variant = { id: "variant-1", label: "Large", price: 1800, stock: 3 };
 
-function panel(variants: (typeof variant)[]) {
+function panel(
+  variants: (typeof variant)[],
+  customisation?: CustomisationSetup | null,
+) {
   return (
     <ProductPurchasePanel
+      customisation={customisation}
       leadTimeDays={0}
       madeToOrder={false}
       productTitle="Felt Rose Kit"
@@ -90,5 +98,87 @@ describe("ProductPurchasePanel custom order link", () => {
   it("is not shown while the item can be added to the cart", () => {
     render(panel([variant]));
     expect(customLink()).toBeNull();
+  });
+});
+
+describe("ProductPurchasePanel Customise section", () => {
+  const setup: CustomisationSetup = {
+    colours: ["Red", "Blue"],
+    items: [{ name: "Cotton bag", removable: true, swaps: ["Gift box"] }],
+    extras: [
+      { name: "Greeting card", price: 150 },
+      { name: "Ribbon", price: 0 },
+    ],
+    noteLabel: "Name to add",
+  };
+
+  beforeEach(() => {
+    vi.mocked(addToCart).mockReset();
+    vi.mocked(addToCart).mockResolvedValue({
+      ok: true,
+      message: "Added to cart.",
+      cart: emptyCartView(),
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("is not shown when the product cannot be customised", () => {
+    render(panel([variant], null));
+    expect(screen.queryByText(/customise/i)).toBeNull();
+  });
+
+  it("updates the price as extras are ticked and unticked", async () => {
+    const user = userEvent.setup();
+    render(panel([variant], setup));
+    expect(screen.getByText("Customise (optional)")).toBeInTheDocument();
+    expect(screen.queryByText(/of extras/)).toBeNull();
+
+    await user.click(screen.getByLabelText(/Greeting card/));
+    const note = screen.getByText(/of extras/);
+    expect(note).toHaveTextContent(/includes Rs\s150 of extras/);
+    expect(note.parentElement).toHaveTextContent(/^Rs\s1,950/);
+
+    await user.click(screen.getByLabelText(/Greeting card/));
+    expect(screen.queryByText(/of extras/)).toBeNull();
+  });
+
+  it("sends only the names of the choices, never a price", async () => {
+    const user = userEvent.setup();
+    render(panel([variant], setup));
+
+    await user.click(screen.getByLabelText("Red"));
+    await user.selectOptions(
+      screen.getByLabelText("Cotton bag"),
+      "Swap for Gift box",
+    );
+    await user.click(screen.getByLabelText(/Greeting card/));
+    await user.type(screen.getByLabelText("Name to add"), "Ali");
+    await user.click(screen.getByRole("button", { name: /add to cart/i }));
+
+    await waitFor(() => expect(addToCart).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(addToCart).mock.calls[0]?.[0]).toEqual({
+      variantId: "variant-1",
+      quantity: 1,
+      choices: {
+        colour: "Red",
+        items: [{ name: "Cotton bag", swap: "Gift box" }],
+        extras: ["Greeting card"],
+        note: "Ali",
+      },
+    });
+  });
+
+  it("sends no choices key when nothing was chosen", async () => {
+    const user = userEvent.setup();
+    render(panel([variant], setup));
+    await user.click(screen.getByRole("button", { name: /add to cart/i }));
+
+    await waitFor(() => expect(addToCart).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(addToCart).mock.calls[0]?.[0]).not.toHaveProperty(
+      "choices",
+    );
   });
 });

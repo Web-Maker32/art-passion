@@ -405,6 +405,7 @@ export const adminOrderDetailSelect = {
       variantLabel: true,
       unitPrice: true,
       quantity: true,
+      customisation: true,
       leadTimeDays: true,
       madeToOrder: true,
       variantId: true,

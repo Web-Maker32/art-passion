@@ -80,6 +80,10 @@ model Product {
   tags             String[]
   madeToOrder      Boolean        @default(false)
   leadTimeDays     Int
+  // "Customise (optional)" on the product page. The setup (colours, items,
+  // extras, note) is validated by lib/customisation.ts and is kept while off.
+  customisable     Boolean        @default(false)
+  customisation    Json?
   status           ProductStatus  @default(DRAFT)
   category         Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   images           ProductImage[]
@@ -108,6 +112,8 @@ model Variant {
   stock     Int
   product   Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
   cartItems CartItem[]
+
+  customisedCartItems CustomisedCartItem[]
 }
 
 model Cart {
@@ -116,6 +122,8 @@ model Cart {
   userId String?    @unique
   user   User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
   items  CartItem[]
+
+  customisedItems CustomisedCartItem[]
 }
 
 model CartItem {
@@ -128,6 +136,24 @@ model CartItem {
   variant   Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
 
   @@unique([cartId, variantId])
+}
+
+// A cart line with Customise choices. Standard lines stay in CartItem. The
+// same choices share one line: choicesKey is a hash of the choices.
+model CustomisedCartItem {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  cartId     String
+  variantId  String
+  choicesKey String
+  choices    Json
+  quantity   Int
+  unitPrice  Int // whole rupees, for comparison only; never charged
+  cart       Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant    Variant  @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, variantId, choicesKey])
+  @@index([variantId])
 }
 
 model Order {
@@ -227,6 +253,9 @@ model OrderItem {
   unitPrice    Int
   quantity     Int
   leadTimeDays Int?
+  // The chosen names and prices, copied when the order is placed. unitPrice
+  // already includes the extras. Null for standard items and older orders.
+  customisation Json?
   order        Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
 }
 

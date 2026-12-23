@@ -65,11 +65,11 @@ const allPolicyText = [
   contactDetails.responseTime,
 ].join("\n");
 
-describe("owner's final policy document (re-approved 22 December 2026)", () => {
-  it("is approved by the owner and dated 22 December 2026", () => {
+describe("owner's final policy document (re-approved 23 December 2026)", () => {
+  it("is approved by the owner and dated 23 December 2026", () => {
     expect(ownerApprovedPolicyText).toBe(true);
-    expect(legalLastUpdated).toBe("22 December 2026");
-    expect(legalLastUpdatedIso).toBe("2026-12-22");
+    expect(legalLastUpdated).toBe("23 December 2026");
+    expect(legalLastUpdatedIso).toBe("2026-12-23");
   });
 
   it("tells shoppers about the visitor statistics", () => {
@@ -198,6 +198,12 @@ describe("policy wording", () => {
     );
   });
 
+  it("says that Customise choices are saved from the cart onwards", () => {
+    expect(sectionText(privacyPolicySections())).toContain(
+      "If you add a customised item to your cart, we save your choices, including any name or note, before you order.",
+    );
+  });
+
   it("has no return window, return delivery or 3-day damage limit anywhere", () => {
     const withoutTheNoReturnsLine = allPolicyText.replaceAll(
       "We do not accept returns.",
@@ -259,7 +265,7 @@ describe("policy wording", () => {
 
   it("keeps the rules carried over from the 7 December draft", () => {
     expect(policyText.exchanges).toContain(
-      "Personalised custom items cannot be exchanged, unless we sent the wrong item.",
+      "Personalised items cannot be exchanged, unless we sent the wrong item. This covers custom orders and any product you changed with Customise. An item that does not match the choices on your order counts as a wrong item.",
     );
     expect(policyText.exchanges).toContain("unused and in its original packing");
     expect(policyText.customItems).toContain(

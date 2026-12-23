@@ -7,17 +7,17 @@ import { formatWhatsAppDisplay } from "@/lib/whatsapp";
  * and privacy pages. Update the date when the policy text changes. A fixed
  * string keeps static prerendering deterministic.
  */
-export const legalLastUpdated = "22 December 2026";
-export const legalLastUpdatedIso = "2026-12-22";
+export const legalLastUpdated = "23 December 2026";
+export const legalLastUpdatedIso = "2026-12-23";
 
 /**
  * Launch blocker on the admin checklist. Set to true only after the owner has
  * read and approved the policy text below. This is not legal advice.
  */
-// Re-approved by the owner on 22 December 2026, including the customer
+// Re-approved by the owner on 23 December 2026, including the customer
 // account wording (account data, login cookie, Google login), account deletion
-// from My account and visitor statistics. Set back to false if the policy text
-// changes.
+// from My account, visitor statistics and Customise choices. Set back to false
+// if the policy text changes.
 export const ownerApprovedPolicyText = true;
 
 /**
@@ -66,7 +66,7 @@ export const exchangesIntro =
   "Every Art Passion item is made by hand and checked by hand before it is packed. Before we send your order, we send you a photo of your item on WhatsApp or by email. We do not accept returns. We only exchange items, within 7 days of delivery, and we always put right our own mistakes.";
 
 const exchangeRules = [
-  "You can ask for an exchange within **7 days of delivery**, for ready-made and made-to-order items. Personalised custom items cannot be exchanged, unless we sent the wrong item.",
+  "You can ask for an exchange within **7 days of delivery**, for ready-made and made-to-order items. Personalised items cannot be exchanged, unless we sent the wrong item. This covers custom orders and any product you changed with Customise. An item that does not match the choices on your order counts as a wrong item.",
   "The item must be unused and in its original packing.",
   "**Message us before you send anything back.** Parcels sent without contacting us first may not be accepted.",
   "If you choose to exchange an item, you pay the delivery.",
@@ -175,8 +175,12 @@ export function privacyPolicySections(): PolicySection[] {
           "your email address, if you give one;",
           "your delivery address and any delivery notes;",
           "what you ordered, the total, whether you chose gift wrapping, and any gift message;",
+          "your Customise choices, including any name or note;",
           "your Easypaisa transaction ID, and the payment screenshot you send us on WhatsApp or by email.",
         ]),
+        p(
+          "If you add a customised item to your cart, we save your choices, including any name or note, before you order.",
+        ),
         p(
           "When you send a custom order request, we also collect your idea, quantity, colours, size, date, budget, notes and up to 3 photos. Hidden details in photos, such as location, are removed when they are saved.",
         ),

@@ -91,6 +91,7 @@ async function loadOwnerEmailOrder(orderNumber: string): Promise<OwnerEmailOrder
           variantLabel: true,
           unitPrice: true,
           quantity: true,
+          customisation: true,
         },
         orderBy: { id: "asc" },
       },

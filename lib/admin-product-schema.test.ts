@@ -137,6 +137,34 @@ describe("productFormSchema", () => {
     expect(productFormSchema.safeParse({ ...valid, type: "TOY" }).success).toBe(false);
   });
 
+  it("needs at least one option when customising is on", () => {
+    const empty = { colours: [], items: [], extras: [], noteLabel: "" };
+    const on = { ...valid, customisable: true };
+    expect(productFormSchema.safeParse(on).success).toBe(false);
+    const parsed = productFormSchema.safeParse({ ...on, customisation: empty });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0]?.path).toEqual(["customisation"]);
+    expect(
+      productFormSchema.safeParse({
+        ...on,
+        customisation: { ...empty, colours: ["Red"] },
+      }).success,
+    ).toBe(true);
+    expect(
+      productFormSchema.safeParse({
+        ...valid,
+        customisable: false,
+        customisation: empty,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("leaves omitted customising fields undefined, so saved values are kept", () => {
+    const parsed = productFormSchema.parse(valid);
+    expect(parsed.customisable).toBeUndefined();
+    expect(parsed.customisation).toBeUndefined();
+  });
+
   it("rejects a lead time outside 1..365 days", () => {
     expect(productFormSchema.safeParse({ ...valid, leadTimeDays: 0 }).success).toBe(false);
     expect(productFormSchema.safeParse({ ...valid, leadTimeDays: 400 }).success).toBe(

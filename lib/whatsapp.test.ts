@@ -20,6 +20,7 @@ const cart: CartView = {
       imageUrl: null,
       imageAlt: "Felt play set",
       variantLabel: "Rainbow",
+      customisation: [],
       quantity: 2,
       unitPrice: 1250,
       stock: 4,
@@ -43,6 +44,28 @@ describe("buildCartOrderWhatsAppMessage", () => {
     expect(message).toContain("Felt play set (Rainbow) × 2");
     expect(message).toContain("2,500");
     expect(message).toContain("Subtotal:");
+  });
+
+  it("lists the Customise choices under their item", () => {
+    const [item] = cart.items;
+    const message = buildCartOrderWhatsAppMessage({
+      ...cart,
+      items: [
+        {
+          ...item,
+          customisation: [
+            { label: "Colour", value: "Red" },
+            { label: "Name to add", value: "Ali" },
+          ],
+        },
+      ],
+    });
+    const lines = message.split("\n");
+    const start = lines.findIndex((line) => line.includes("Felt play set"));
+    expect(lines.slice(start + 1, start + 3)).toEqual([
+      "  Colour: Red",
+      "  Name to add: Ali",
+    ]);
   });
 });
 

@@ -1,4 +1,10 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -189,5 +195,131 @@ describe("AdminProductForm", { timeout: 30_000 }, () => {
       ),
     );
     expect(saveAdminProduct).not.toHaveBeenCalled();
+  });
+
+  async function turnOnCustomise() {
+    const user = userEvent.setup();
+    render(
+      <AdminProductForm
+        canDelete
+        categories={categories}
+        orderedVariantIds={[]}
+        product={existingProduct()}
+      />,
+    );
+    expect(screen.queryByLabelText(/Colours to choose/)).toBeNull();
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: "Customers can customise this product",
+      }),
+    );
+    return user;
+  }
+
+  // Variants have a price field with the same label.
+  const extraPrice = () =>
+    within(screen.getByLabelText("Extra 1").closest("li")!).getByLabelText(
+      /^Price \(Rs\)/,
+    );
+
+  it("saves the Customise options once they are turned on", async () => {
+    const user = await turnOnCustomise();
+    await user.type(
+      screen.getByLabelText(/Colours to choose/),
+      "Red{enter}Sky blue",
+    );
+    await user.click(screen.getByRole("button", { name: "Add extra" }));
+    await user.type(screen.getByLabelText("Extra 1"), "Greeting card");
+    const price = extraPrice();
+    await user.clear(price);
+    await user.type(price, "150");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(saveAdminProduct).toHaveBeenCalledTimes(1));
+    expect(saveAdminProduct.mock.calls[0][0]).toMatchObject({
+      customisable: true,
+      customisation: {
+        colours: ["Red", "Sky blue"],
+        items: [],
+        extras: [{ name: "Greeting card", price: 150 }],
+        noteLabel: "",
+      },
+    });
+  });
+
+  it("does not save an extra whose price was left empty", async () => {
+    const user = await turnOnCustomise();
+    await user.click(screen.getByRole("button", { name: "Add extra" }));
+    await user.type(screen.getByLabelText("Extra 1"), "Greeting card");
+    await user.clear(extraPrice());
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Enter a price, or 0 if it is free.",
+    );
+    expect(saveAdminProduct).not.toHaveBeenCalled();
+  });
+
+  it("does not save when Customise is on without any options", async () => {
+    const user = await turnOnCustomise();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Add at least one colour, item, extra or note label",
+    );
+    expect(saveAdminProduct).not.toHaveBeenCalled();
+  });
+
+  it("does not copy an included item that was already typed", async () => {
+    const user = await turnOnCustomise();
+    const included = screen.getByLabelText(/What.s included/);
+    await user.clear(included);
+    await user.type(included, "Cotton bag, Felt");
+    await user.click(screen.getByRole("button", { name: "Add item" }));
+    await user.type(screen.getByLabelText("Item 1"), "cotton bag");
+    await user.click(
+      screen.getByRole("button", { name: /Copy from What.s included/ }),
+    );
+
+    expect(screen.getByLabelText("Item 1")).toHaveValue("cotton bag");
+    expect(screen.getByLabelText("Item 2")).toHaveValue("Felt");
+    expect(screen.queryByLabelText("Item 3")).toBeNull();
+  });
+
+  it("saves after blank rows are left behind and Customise is turned off", async () => {
+    const user = await turnOnCustomise();
+    await user.click(screen.getByRole("button", { name: "Add item" }));
+    await user.click(screen.getByRole("button", { name: "Add extra" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a name.");
+
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: "Customers can customise this product",
+      }),
+    );
+    expect(screen.queryByLabelText(/Colours to choose/)).toBeNull();
+    await user.type(screen.getByLabelText("Title"), " two");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(saveAdminProduct).toHaveBeenCalledTimes(1));
+    expect(saveAdminProduct.mock.calls[0][0]).toMatchObject({
+      customisable: false,
+      customisation: { items: [], extras: [] },
+    });
+  });
+
+  it("clears the swap message once the item can be removed", async () => {
+    const user = await turnOnCustomise();
+    await user.click(screen.getByRole("button", { name: "Add item" }));
+    await user.type(screen.getByLabelText("Item 1"), "Cotton bag");
+    const removable = screen.getByRole("checkbox", { name: /Can be removed/ });
+    await user.click(removable);
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    const message = /or add at least one swap/;
+    expect((await screen.findAllByText(message)).length).toBeGreaterThan(0);
+
+    await user.click(removable);
+    await waitFor(() => expect(screen.queryByText(message)).toBeNull());
   });
 });

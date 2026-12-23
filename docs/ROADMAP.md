@@ -104,3 +104,15 @@ Plan (agreed with the owner):
 - Part C (launch fixes): delivery bar and WhatsApp button now sit in labelled landmarks; /account/orders pages send no referrer; Sentry: no unresolved issues in the last 7 days.
 - Checks: full build, typecheck, lint (1 old warning) and all 1,250 tests pass on the owner's computer; an old flaky test (auth-pages-streaming) sometimes logs 4 "window is not defined" errors, on the original code too. Committed and pushed in 740c48e; live on Vercel.
 - Item 6 done (2026-12-22).
+
+## More customisation (2026-12-23)
+
+- Part A (customise a product before adding it to the cart): built, reviewed, tested by the owner and committed on 2026-12-23. Not pushed.
+  - Admin can turn on Customise per product (off by default): colours, items to swap or remove, extras with a price, and an optional short note.
+  - Choices show in the cart, checkout, order pages, owner email, tracking (the note's words are hidden) and admin orders and print. The same choices raise the quantity; different choices are separate lines.
+  - Prices are worked out on the server; choices and prices are copied onto the order. Approved exchange and privacy wording added; policy dated 23 December 2026. Lint (1 old warning), typecheck, all tests and build pass.
+- Migration 20261222165842_add_product_customisation only adds to the database. Applied to the Neon branch "local" only; it must be applied to live before this code is pushed.
+- Part B (richer Custom order page): plan approved, in progress.
+- Still to do:
+  - Owner: approve the Part B diff, then back up live, apply the migrations to live, and push.
+  - Do not lock older custom-order photos by script until the owner says OK.

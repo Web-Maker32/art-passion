@@ -2,8 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/admin/print-button";
+import { CustomisationList } from "@/components/storefront/customisation-list";
 import { requireAdmin } from "@/lib/admin-auth";
 import { formatKarachiDate } from "@/lib/admin-datetime";
+import {
+  customisationLines,
+  readCustomisationSummary,
+} from "@/lib/customisation";
 import { formatPrice, pluralize } from "@/lib/format";
 import { formatPakistaniMobile } from "@/lib/phone";
 import { getAdminOrder } from "@/lib/queries/admin-orders";
@@ -119,6 +124,12 @@ export default async function AdminOrderPrintPage({
                         Made to order · {pluralize(item.leadTimeDays, "day")}
                       </span>
                     )}
+                    <CustomisationList
+                      className="text-black"
+                      lines={customisationLines(
+                        readCustomisationSummary(item.customisation),
+                      )}
+                    />
                   </td>
                   <td className="py-2 pr-3">{item.variantLabel}</td>
                   <td className="py-2 text-right font-semibold">{item.quantity}</td>

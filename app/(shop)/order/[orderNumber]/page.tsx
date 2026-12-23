@@ -18,8 +18,13 @@ import {
   orderStatusLabels,
 } from "@/components/storefront/order-status-tracker";
 import { PaymentProofForm } from "@/components/storefront/payment-proof-form";
+import { CustomisationList } from "@/components/storefront/customisation-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  customisationLines,
+  readCustomisationSummary,
+} from "@/lib/customisation";
 import { formatPrice, pluralize } from "@/lib/format";
 import { prisma } from "@/lib/db";
 import {
@@ -215,19 +220,24 @@ export default async function OrderConfirmationPage({
               <ul className="border-silver mt-4 divide-y border-y">
                 {order.items.map((item) => (
                   <li className="flex justify-between gap-4 py-4" key={item.id}>
-                    <span className="min-w-0">
+                    <div className="min-w-0">
                       <span className="block font-medium">
                         {item.productTitle}
                       </span>
                       <span className="text-muted-foreground text-sm">
                         {item.variantLabel} · Qty {item.quantity}
                       </span>
+                      <CustomisationList
+                        lines={customisationLines(
+                          readCustomisationSummary(item.customisation),
+                        )}
+                      />
                       {item.leadTimeDays !== null && (
                         <span className="text-muted-foreground block text-sm">
                           Made to order · {pluralize(item.leadTimeDays, "day")}
                         </span>
                       )}
-                    </span>
+                    </div>
                     <span className="shrink-0 font-semibold">
                       {formatPrice(item.unitPrice * item.quantity)}
                     </span>

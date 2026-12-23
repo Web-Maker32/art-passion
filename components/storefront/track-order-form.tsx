@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { PackageSearch } from "lucide-react";
 import { ContactHelp } from "@/components/storefront/contact-help";
+import { CustomisationList } from "@/components/storefront/customisation-list";
 import {
   OrderStatusTracker,
   orderStatusLabels,
@@ -239,6 +240,7 @@ export function TrackOrderForm({
                       <p className="text-muted-foreground text-sm">
                         {item.variantLabel} · Quantity {item.quantity}
                       </p>
+                      <CustomisationList lines={item.customisation} />
                     </li>
                   ))}
                 </ul>

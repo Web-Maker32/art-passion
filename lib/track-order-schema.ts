@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { OrderStatus } from "@/generated/prisma/client";
+import type { CustomisationLine } from "@/lib/customisation";
 import { normalizePakistaniPhone } from "@/lib/phone";
 
 export const TRACK_ORDER_NOT_FOUND =
@@ -45,6 +46,8 @@ export type TrackedOrder = {
   items: Array<{
     productTitle: string;
     variantLabel: string;
+    /** Never the words of a personal note, only that one was added. */
+    customisation: CustomisationLine[];
     quantity: number;
   }>;
 };

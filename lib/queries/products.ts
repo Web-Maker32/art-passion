@@ -40,6 +40,8 @@ const productDetailSelect = {
   materials: true,
   tags: true,
   leadTimeDays: true,
+  customisable: true,
+  customisation: true,
   images: {
     orderBy: [{ isPrimary: "desc" }, { position: "asc" }],
     select: { id: true, url: true, alt: true, position: true },

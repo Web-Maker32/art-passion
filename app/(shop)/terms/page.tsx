@@ -104,7 +104,7 @@ const sections: PolicyPageSection[] = [
   },
   {
     id: "custom-items",
-    heading: "Custom and personalised items",
+    heading: "Custom orders",
     content: <p>{policyText.customItems}</p>,
   },
   {

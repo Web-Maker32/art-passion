@@ -12,11 +12,14 @@ import {
   updateItem,
 } from "@/lib/cart";
 import { emptyCartView, type CartActionResult } from "@/lib/cart-types";
+import { customisationChoicesSchema } from "@/lib/customisation";
 
 const addSchema = z
   .object({
     variantId: z.string().min(1).max(128),
     quantity: z.number().int().min(1).max(20),
+    // Names of the chosen options only. The server looks up every price.
+    choices: customisationChoicesSchema.optional(),
   })
   .strict();
 
@@ -83,15 +86,20 @@ async function runAction(
 export async function addToCart(input: unknown): Promise<CartActionResult> {
   const parsed = addSchema.safeParse(input);
   if (!parsed.success) {
+    const choicesInvalid = parsed.error.issues.some(
+      (issue) => issue.path[0] === "choices",
+    );
     return runAction("add", async () => ({
       ok: false,
-      message: "Choose a valid product variant and quantity.",
+      message: choicesInvalid
+        ? "Check your Customise choices. Use plain text in the note."
+        : "Choose a valid product variant and quantity.",
       cart: await safeGetCart(),
     }));
   }
 
   return runAction("add", () =>
-    addItem(parsed.data.variantId, parsed.data.quantity),
+    addItem(parsed.data.variantId, parsed.data.quantity, parsed.data.choices),
   );
 }
 

@@ -3,6 +3,11 @@ import "server-only";
 import { io } from "next/cache";
 import type { OrderStatus } from "@/generated/prisma/client";
 import { getCurrentCustomer } from "@/lib/customer-auth";
+import {
+  customisationLines,
+  readCustomisationSummary,
+  type CustomisationLine,
+} from "@/lib/customisation";
 import { prisma } from "@/lib/db";
 
 /**
@@ -53,6 +58,7 @@ export type CustomerOrderItem = {
   productTitle: string;
   productSlug: string | null;
   variantLabel: string;
+  customisation: CustomisationLine[];
   quantity: number;
   unitPrice: number;
   leadTimeDays: number | null;
@@ -160,6 +166,9 @@ export async function getMyOrder(
         productTitle: item.productTitle,
         productSlug: product?.status === "PUBLISHED" ? product.slug : null,
         variantLabel: item.variantLabel,
+        customisation: customisationLines(
+          readCustomisationSummary(item.customisation),
+        ),
         quantity: item.quantity,
         unitPrice: item.unitPrice,
         leadTimeDays: item.leadTimeDays,

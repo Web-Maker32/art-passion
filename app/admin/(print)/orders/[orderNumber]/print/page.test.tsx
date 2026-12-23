@@ -129,6 +129,33 @@ describe("packing slip page", () => {
     expect(html).toContain("&lt;b&gt;Love&lt;/b&gt; &amp; hugs");
   });
 
+  it("prints the Customise choices, and nothing extra for an old item", async () => {
+    const print = async (customisation: unknown) => {
+      requireAdminMock.mockResolvedValueOnce("admin-1");
+      getAdminOrderMock.mockResolvedValueOnce({
+        ...order,
+        items: [{ ...order.items[0], customisation }],
+      });
+      return renderPage("AP-2026-0007");
+    };
+
+    const old = await print(null);
+    expect(old).toContain("Felt Rose Kit");
+    expect(old).not.toContain('aria-label="Customised"');
+
+    const customised = await print({
+      basePrice: 1800,
+      colour: null,
+      items: [{ name: "Cotton bag", swap: null }],
+      extras: [],
+      note: { label: "Name to add", text: "<b>Ali</b>" },
+    });
+    expect(customised).toContain('aria-label="Customised"');
+    expect(customised).toContain("Leave out");
+    expect(customised).toContain("Cotton bag");
+    expect(customised).toContain("&lt;b&gt;Ali&lt;/b&gt;");
+  });
+
   it("prints an order without gift wrapping as before", async () => {
     requireAdminMock.mockResolvedValueOnce("admin-1");
     getAdminOrderMock.mockResolvedValueOnce({ ...order, giftWrap: false, giftWrapFee: 0 });

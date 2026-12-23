@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { cn } from "cn";
 import { CartCountBadge } from "@/components/storefront/cart-count-badge";
+import { CustomisationList } from "@/components/storefront/customisation-list";
 import { FreeDeliveryProgress } from "@/components/storefront/free-delivery-progress";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -89,6 +90,10 @@ export function MiniCart({
                       </span>
                     )}
                   </p>
+                  <CustomisationList
+                    className="text-xs"
+                    lines={item.customisation}
+                  />
                   {item.message && (
                     <p className="text-gold-text dark:text-gold-light mt-1 text-xs font-medium">
                       {item.message}

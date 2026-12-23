@@ -149,6 +149,53 @@ describe("buildOwnerNewOrderEmail", () => {
     );
   });
 
+  it("shows the Customise choices in both versions and escapes them", () => {
+    const [first, second] = order.items;
+    const customised = buildOwnerNewOrderEmail(
+      {
+        ...order,
+        items: [
+          {
+            ...first,
+            customisation: {
+              basePrice: 3050,
+              colour: "Red",
+              items: [{ name: "Bag", swap: "Box" }],
+              extras: [{ name: "Card", price: 150 }],
+              note: { label: "Name to add", text: '<img src=x> & "Ali"' },
+            },
+          },
+          second,
+        ],
+      },
+      { adminOrderUrl },
+    );
+    for (const line of [
+      "Colour: Red",
+      "Swap: Box instead of Bag",
+      "Extra: Card (+Rs 150)",
+    ]) {
+      expect(customised.html).toContain(line);
+      expect(customised.text).toContain(line);
+    }
+    expect(customised.html).not.toContain("<img");
+    expect(customised.html).toContain(
+      "Name to add: &lt;img src=x&gt; &amp; &quot;Ali&quot;",
+    );
+    expect(customised.text).toContain('Name to add: <img src=x> & "Ali"');
+  });
+
+  it("leaves an older item without customisation unchanged", () => {
+    const older = buildOwnerNewOrderEmail(
+      {
+        ...order,
+        items: order.items.map((item) => ({ ...item, customisation: null })),
+      },
+      { adminOrderUrl },
+    );
+    expect(older).toEqual(message);
+  });
+
   it("never contains an access token", () => {
     for (const body of [message.html, message.text, message.subject]) {
       expect(body).not.toMatch(/accessToken/i);

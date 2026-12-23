@@ -8,6 +8,7 @@ import {
 } from "@/components/storefront/cart-controls";
 import { ContactHelp } from "@/components/storefront/contact-help";
 import { Container } from "@/components/storefront/container";
+import { CustomisationList } from "@/components/storefront/customisation-list";
 import { FreeDeliveryProgress } from "@/components/storefront/free-delivery-progress";
 import { Button } from "@/components/ui/button";
 import { getCart } from "@/lib/cart";
@@ -96,7 +97,7 @@ export default async function CartPage() {
                 </Link>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1 basis-40">
                       <h2 className="font-heading text-lg font-semibold">
                         <Link
                           className="focus-visible:outline-ring hover-fine:hover:text-brand dark:hover-fine:hover:text-gold-light rounded-sm hover-fine:hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -114,6 +115,7 @@ export default async function CartPage() {
                           </span>
                         )}
                       </p>
+                      <CustomisationList lines={item.customisation} />
                     </div>
                     <div className="text-right">
                       <p className="text-muted-foreground text-sm">
@@ -142,9 +144,16 @@ export default async function CartPage() {
                       editable={item.editable}
                       itemId={item.itemId}
                       maxQuantity={item.maxQuantity}
+                      // The only message an available line can carry.
+                      priceChanged={item.available && item.message !== null}
                       productTitle={item.productTitle}
                       quantity={item.quantity}
-                      variantLabel={item.variantLabel}
+                      variantLabel={[
+                        item.variantLabel,
+                        ...item.customisation.map(
+                          ({ label, value }) => `${label}: ${value}`,
+                        ),
+                      ].join(", ")}
                     />
                   </div>
                 </div>

@@ -8,10 +8,10 @@ type WhatsAppLinkOptions = {
 };
 
 export function buildCartOrderWhatsAppMessage(cart: CartView): string {
-  const lines = cart.items.map(
-    (item) =>
-      `- ${item.productTitle} (${item.variantLabel}) × ${item.quantity}: ${formatPrice(item.lineTotal)}${item.message ? ` — ${item.message}` : ""}`,
-  );
+  const lines = cart.items.flatMap((item) => [
+    `- ${item.productTitle} (${item.variantLabel}) × ${item.quantity}: ${formatPrice(item.lineTotal)}${item.message ? ` — ${item.message}` : ""}`,
+    ...item.customisation.map(({ label, value }) => `  ${label}: ${value}`),
+  ]);
 
   return [
     "Hello Art Passion! I would like to order:",

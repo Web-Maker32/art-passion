@@ -27,6 +27,8 @@ import {
   type ProductFormInput,
 } from "@/lib/admin-product-schema";
 import type { AdminProductEdit } from "@/lib/queries/admin-products";
+import { readCustomisationSetup } from "@/lib/customisation";
+import { ProductCustomisationFields } from "@/components/admin/product-customisation-fields";
 import { ProductImageManager } from "@/components/admin/product-image-manager";
 import { useUnsavedChangesWarning } from "@/components/admin/use-unsaved-changes";
 import { SectionCard } from "@/components/admin/admin-cards";
@@ -97,8 +99,18 @@ export function buildProductFormDefaults(
         loadedStock: variant.stock,
         sku: variant.sku ?? "",
       })) ?? [],
+    customisable: product?.customisable ?? false,
+    customisation: readCustomisationSetup(product?.customisation),
   };
 }
+
+const listErrorNames: Record<string, string> = {
+  variants: "Variant",
+  colours: "Colour",
+  items: "Item",
+  swaps: "Swap",
+  extras: "Extra",
+};
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
@@ -117,7 +129,7 @@ function collectErrorMessages(errors: object, prefix = ""): string[] {
       return [prefix ? `${prefix}: ${error.message}` : error.message];
     }
     if (Array.isArray(error)) {
-      const name = key === "variants" ? "Variant" : key;
+      const name = listErrorNames[key] ?? key;
       return error.flatMap((item, index) =>
         item ? collectErrorMessages({ item }, `${name} ${index + 1}`) : [],
       );
@@ -206,6 +218,8 @@ export function AdminProductForm({
         setError("slug", { type: "server", message });
       } else if (field.startsWith("variants")) {
         setError("variants", { type: "server", message });
+      } else if (field.startsWith("customis")) {
+        setError("customisation", { type: "server", message });
       }
     }
   }
@@ -674,6 +688,17 @@ export function AdminProductForm({
           </div>
         </div>
       </SectionCard>
+
+      {/* Customise */}
+      <ProductCustomisationFields
+        busy={busy}
+        clearErrors={form.clearErrors}
+        control={control}
+        errors={errors.customisation}
+        getValues={form.getValues}
+        register={register}
+        whatsIncludedText={whatsIncludedText}
+      />
 
       {/* Images */}
       {product ? (

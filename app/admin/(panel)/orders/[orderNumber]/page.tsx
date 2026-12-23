@@ -7,6 +7,10 @@ import {
   getAdminOrder,
 } from "@/lib/queries/admin-orders";
 import { formatAdminDateTime } from "@/lib/admin-format";
+import {
+  customisationLines,
+  readCustomisationSummary,
+} from "@/lib/customisation";
 import { formatPrice, pluralize } from "@/lib/format";
 import { formatPakistaniMobile } from "@/lib/phone";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
@@ -19,6 +23,7 @@ import { Chip } from "@/components/admin/chip";
 import { GiftWrapBlock } from "@/components/admin/gift-wrap-block";
 import { OrderStatusTimeline } from "@/components/admin/order-status-timeline";
 import { ItemThumbnail } from "@/components/admin/item-thumbnail";
+import { CustomisationList } from "@/components/storefront/customisation-list";
 import { CopyButton } from "@/components/ui/copy-button";
 import { DuplicatePaymentWarning } from "@/components/admin/duplicate-payment-warning";
 
@@ -133,19 +138,24 @@ export default async function AdminOrderDetailPage({
                     alt={item.thumbnail?.alt || item.productTitle}
                     url={item.thumbnail?.url}
                   />
-                  <span className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1">
                     <span className="block font-medium">
                       {item.productTitle}
                     </span>
                     <span className="text-muted-foreground text-sm">
                       {item.variantLabel} · Qty {item.quantity}
                     </span>
+                    <CustomisationList
+                      lines={customisationLines(
+                        readCustomisationSummary(item.customisation),
+                      )}
+                    />
                     {item.madeToOrder && item.leadTimeDays !== null && (
                       <span className="text-muted-foreground block text-sm">
                         Made to order · {pluralize(item.leadTimeDays, "day")}
                       </span>
                     )}
-                  </span>
+                  </div>
                   <span className="shrink-0 font-semibold tabular-nums">
                     {formatPrice(item.unitPrice * item.quantity)}
                   </span>

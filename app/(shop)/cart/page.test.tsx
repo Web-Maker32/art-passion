@@ -32,6 +32,7 @@ const item: CartView["items"][number] = {
   imageUrl: null,
   imageAlt: "Felt Rose Kit",
   variantLabel: "Large",
+  customisation: [],
   quantity: 1,
   unitPrice: 1800,
   stock: 3,

@@ -1,3 +1,4 @@
+import { customisationLines, readCustomisationSummary } from "@/lib/customisation";
 import { formatPrice } from "@/lib/format";
 import { formatPakistaniMobile } from "@/lib/phone";
 
@@ -6,6 +7,8 @@ export type OwnerEmailOrderItem = {
   variantLabel: string;
   quantity: number;
   unitPrice: number;
+  /** The saved choices; missing or null for standard items and older orders. */
+  customisation?: unknown;
 };
 
 /**
@@ -101,6 +104,10 @@ export function buildOwnerNewOrderEmail(
   const lines = order.items.map((item) => ({
     ...item,
     lineTotal: item.unitPrice * item.quantity,
+    choices: customisationLines(readCustomisationSummary(item.customisation)).map(
+      // The same plain space as every other amount in the email.
+      ({ label, value }) => `${label}: ${value.replace(/\u00a0/g, " ")}`,
+    ),
   }));
   const addressLines = [
     order.addressLine1,
@@ -123,7 +130,12 @@ export function buildOwnerNewOrderEmail(
             <tr>
               <td style="padding: 8px 16px 8px 0; color: #111827; font-size: 14px; border-top: 1px solid #e5e7eb;">
                 ${escapeHtml(item.productTitle)}<br />
-                <span style="color: #6b7280; font-size: 13px;">${escapeHtml(item.variantLabel)}</span>
+                <span style="color: #6b7280; font-size: 13px;">${escapeHtml(item.variantLabel)}</span>${item.choices
+                  .map(
+                    (choice) => `<br />
+                <span style="color: #111827; font-size: 13px;">${escapeHtml(choice)}</span>`,
+                  )
+                  .join("")}
               </td>
               <td style="padding: 8px 16px 8px 0; color: #111827; font-size: 14px; text-align: center; border-top: 1px solid #e5e7eb;">${item.quantity}</td>
               <td style="padding: 8px 0; color: #111827; font-size: 14px; text-align: right; border-top: 1px solid #e5e7eb;">${escapeHtml(rupees(item.lineTotal))}</td>
@@ -215,10 +227,10 @@ ${notesHtml}
     `  Address: ${addressLines.join(", ")}`,
     "",
     "Items",
-    ...lines.map(
-      (item) =>
-        `  ${item.quantity} x ${item.productTitle} (${item.variantLabel}) - ${rupees(item.unitPrice)} each, line total ${rupees(item.lineTotal)}`,
-    ),
+    ...lines.flatMap((item) => [
+      `  ${item.quantity} x ${item.productTitle} (${item.variantLabel}) - ${rupees(item.unitPrice)} each, line total ${rupees(item.lineTotal)}`,
+      ...item.choices.map((choice) => `    ${choice}`),
+    ]),
     "",
     `Subtotal: ${rupees(order.subtotal)}`,
     `Delivery: ${rupees(order.shipping)}`,

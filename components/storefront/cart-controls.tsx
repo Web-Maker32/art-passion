@@ -19,6 +19,7 @@ export function CartItemControls({
   maxQuantity,
   available,
   editable,
+  priceChanged = false,
 }: {
   itemId: string;
   productTitle: string;
@@ -27,6 +28,8 @@ export function CartItemControls({
   maxQuantity: number;
   available: boolean;
   editable: boolean;
+  /** Offers a way to accept the new price without changing the quantity. */
+  priceChanged?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -53,6 +56,18 @@ export function CartItemControls({
 
   return (
     <div className="flex flex-wrap items-center gap-3">
+      {priceChanged && (
+        <Button
+          aria-label={`Accept new price of ${productTitle}, ${variantLabel}`}
+          className="min-h-11 px-3"
+          disabled={pending}
+          onClick={() => changeQuantity(quantity)}
+          type="button"
+          variant="outline"
+        >
+          Accept new price
+        </Button>
+      )}
       <div className="flex items-center rounded-lg border border-input">
         <button
           aria-label={`Decrease quantity of ${productTitle}, ${variantLabel}`}
@@ -82,6 +97,7 @@ export function CartItemControls({
         </button>
       </div>
       <Button
+        aria-label={`Remove ${productTitle}, ${variantLabel}`}
         disabled={pending}
         onClick={remove}
         type="button"

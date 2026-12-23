@@ -80,6 +80,7 @@ vi.mock("@/lib/db", () => ({
         db.events.push("db-delete");
         return { id: where.id };
       }),
+      create: vi.fn(async () => ({ id: "copy-1" })),
     },
     variant: {
       findFirst: vi.fn(async () => null),
@@ -98,8 +99,10 @@ vi.mock("@/lib/queries/admin-products", () => ({
   getAdminProduct: queriesMock.getAdminProduct,
 }));
 
+import { prisma } from "@/lib/db";
 import {
   deleteProduct,
+  duplicateProduct,
   saveProduct,
   stockConflictMessage,
   updateVariantStock,
@@ -355,5 +358,62 @@ describe("updateVariantStock (inline editor)", () => {
     db.variantRow = { id: "v1", product: { madeToOrder: false } };
     db.variantStockUpdateCount = 0;
     expect(await updateVariantStock("v1", 4, 5)).toEqual({ status: "conflict" });
+  });
+});
+
+describe("Customise setup", () => {
+  const customisation = {
+    colours: ["Red"],
+    items: [],
+    extras: [{ name: "Card", price: 150 }],
+    noteLabel: "",
+  };
+
+  async function savedData(overrides: Partial<ProductFormData>) {
+    db.product = { id: "p1", categoryId: "c1", variants: [{ id: "v1" }], images: [] };
+    expect((await saveProduct(formData(overrides), "p1")).status).toBe("saved");
+    const update = db.txCalls.find((entry) => entry.op === "product.update");
+    return (update?.args as { data: Record<string, unknown> }).data;
+  }
+
+  it("saves the setup sent by the form", async () => {
+    expect(await savedData({ customisable: true, customisation })).toMatchObject({
+      customisable: true,
+      customisation,
+    });
+  });
+
+  it("leaves the saved setup alone when the form did not send it", async () => {
+    // Prisma skips undefined fields.
+    const data = await savedData({});
+    expect(data.title).toBe("Felt Set");
+    expect(data.customisable).toBeUndefined();
+    expect(data.customisation).toBeUndefined();
+  });
+
+  it("copies the setup to a duplicate", async () => {
+    vi.mocked(prisma.product.findUnique)
+      .mockResolvedValueOnce({
+        title: "Felt Set",
+        slug: "felt-set",
+        customisable: true,
+        customisation,
+        variants: [{ label: "S", price: 100, stock: 1 }],
+      } as never)
+      .mockResolvedValueOnce(null);
+
+    const result = await duplicateProduct("p1");
+
+    expect(result).toMatchObject({ status: "saved", productId: "copy-1" });
+    expect(vi.mocked(prisma.product.create).mock.calls[0]?.[0].data).toMatchObject({
+      status: "DRAFT",
+      customisable: true,
+      customisation,
+    });
+    const query = vi.mocked(prisma.product.findUnique).mock.calls[0]?.[0];
+    expect(query?.select).toMatchObject({
+      customisable: true,
+      customisation: true,
+    });
   });
 });

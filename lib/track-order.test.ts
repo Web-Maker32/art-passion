@@ -115,7 +115,12 @@ describe("tracking validation and lookup", () => {
       ].sort(),
     );
     expect(order?.items).toEqual([
-      { productTitle: "Felt set", variantLabel: "Blue", quantity: 2 },
+      {
+        productTitle: "Felt set",
+        variantLabel: "Blue",
+        quantity: 2,
+        customisation: [],
+      },
     ]);
     expect(order?.timestamps.map((entry) => entry.status)).toEqual([
       "PENDING",
@@ -127,6 +132,29 @@ describe("tracking validation and lookup", () => {
     const query = vi.mocked(prisma.order.findUnique).mock.calls[0][0];
     expect(query?.select).not.toHaveProperty("accessTokenHash");
     expect(query?.select).not.toHaveProperty("id");
+  });
+  it("shows the choices but never the words of a personal note", async () => {
+    vi.mocked(prisma.order.findUnique).mockResolvedValue({
+      ...record,
+      items: [
+        {
+          ...record.items[0],
+          customisation: {
+            basePrice: 1000,
+            colour: "Red",
+            items: [],
+            extras: [],
+            note: { label: "Name to add", text: "Secret Ayesha" },
+          },
+        },
+      ],
+    } as never);
+    const order = await findTrackedOrder(input);
+    expect(order?.items[0]?.customisation).toEqual([
+      { label: "Colour", value: "Red" },
+      { label: "Personal note", value: "Added" },
+    ]);
+    expect(JSON.stringify(order)).not.toContain("Secret Ayesha");
   });
   it("uses normalized legacy stored phones", async () => {
     vi.mocked(prisma.order.findUnique).mockResolvedValue({

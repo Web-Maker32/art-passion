@@ -173,6 +173,9 @@ function productData(
     leadTimeDays: data.leadTimeDays,
     materials: data.materials,
     tags: data.tags,
+    // Undefined leaves the saved values alone.
+    customisable: data.customisable,
+    customisation: data.customisation,
   };
 }
 
@@ -373,7 +376,7 @@ export async function deleteProduct(
     .map((image) => image.publicId)
     .filter((id): id is string => Boolean(id));
 
-  // CartItem cascades from Variant; images and variants cascade from Product.
+  // Cart lines cascade from Variant; images and variants cascade from Product.
   await prisma.product.delete({ where: { id: productId } });
 
   // Only after the database delete succeeded do we touch remote storage. If the
@@ -467,6 +470,8 @@ export async function duplicateProduct(
       leadTimeDays: true,
       materials: true,
       tags: true,
+      customisable: true,
+      customisation: true,
       variants: { select: { label: true, price: true, stock: true } },
     },
   });
@@ -494,6 +499,8 @@ export async function duplicateProduct(
       leadTimeDays: source.leadTimeDays,
       materials: source.materials,
       tags: source.tags,
+      customisable: source.customisable,
+      customisation: source.customisation ?? undefined,
       variants: {
         create: source.variants.map(({ label, price, stock }) => ({
           label,

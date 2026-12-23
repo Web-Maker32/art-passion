@@ -5,31 +5,49 @@ import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { addQuantityWithinLimits, buildCartView } from "@/lib/cart-domain";
-import { isVariantAvailable, maxQuantityForVariant } from "@/lib/availability";
+import {
+  addQuantityWithinLimits,
+  buildCartView,
+  maxQuantityBesideOtherLines,
+} from "@/lib/cart-domain";
+import { isVariantAvailable } from "@/lib/availability";
+import {
+  activeCustomisation,
+  hasCustomisationChoices,
+  readCustomisationChoices,
+  resolveCustomisation,
+  type CustomisationChoices,
+} from "@/lib/customisation";
 import { emptyCartView } from "@/lib/cart-types";
 import type { CartActionResult, CartView } from "@/lib/cart-types";
 
 const cartCookieName = "ap_cart";
 const cartCookieMaxAge = 60 * 60 * 24 * 30;
 
-const cartInclude = {
-  items: {
+/** Keeps one cart from growing without limit through different choices. */
+export const MAX_CUSTOMISED_LINES = 30;
+
+const variantInclude = {
+  variant: {
     include: {
-      variant: {
+      product: {
         include: {
-          product: {
-            include: {
-              images: {
-                orderBy: { position: "asc" },
-                take: 1,
-                select: { url: true, alt: true },
-              },
-            },
+          images: {
+            orderBy: { position: "asc" },
+            take: 1,
+            select: { url: true, alt: true },
           },
         },
       },
     },
+  },
+} satisfies Prisma.CartItemInclude;
+
+const cartInclude = {
+  items: { include: variantInclude },
+  customisedItems: {
+    include: variantInclude,
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   },
 } satisfies Prisma.CartInclude;
 
@@ -72,7 +90,7 @@ function createSignedToken(): { token: string; value: string } {
 function toCartView(cart: CartRecord) {
   // unitPrice is only a comparison snapshot; Phase 4 checkout must recalculate
   // totals from current database prices and never use this field for charging.
-  return buildCartView(cart.id, cart.items);
+  return buildCartView(cart.id, [...cart.items, ...cart.customisedItems]);
 }
 
 async function readCart(token: string): Promise<CartRecord | null> {
@@ -89,6 +107,41 @@ async function lockCart(
   await transaction.$queryRaw<Array<{ id: string }>>`
     SELECT "id" FROM "Cart" WHERE "id" = ${cartId} FOR UPDATE
   `;
+}
+
+/**
+ * Equal choices give equal keys, so they share one cart line. Sorted, so the
+ * key stays the same when the admin reorders the product's options.
+ */
+export function customisationKey(choices: CustomisationChoices): string {
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        choices.colour,
+        choices.items.map(({ name, swap }) => JSON.stringify([name, swap])).sort(),
+        [...choices.extras].sort(),
+        choices.note,
+      ]),
+    )
+    .digest("hex");
+}
+
+/** How many of one variant the cart holds, over standard and customised lines. */
+async function variantQuantityInCart(
+  transaction: Prisma.TransactionClient,
+  cartId: string,
+  variantId: string,
+): Promise<number> {
+  const where = { cartId, variantId };
+  const standard = await transaction.cartItem.aggregate({
+    where,
+    _sum: { quantity: true },
+  });
+  const customised = await transaction.customisedCartItem.aggregate({
+    where,
+    _sum: { quantity: true },
+  });
+  return (standard._sum.quantity ?? 0) + (customised._sum.quantity ?? 0);
 }
 
 export async function getCart(): Promise<CartView> {
@@ -123,6 +176,7 @@ export async function clearCartCookieAfterCheckout(): Promise<void> {
 export async function addItem(
   variantId: string,
   requestedQuantity: number,
+  requestedChoices?: CustomisationChoices,
 ): Promise<CartActionResult> {
   if (!variantId || !Number.isInteger(requestedQuantity) || requestedQuantity < 1 || requestedQuantity > 20) {
     return { ok: false, message: "Choose a quantity from 1 to 20.", cart: await getCart() };
@@ -141,7 +195,14 @@ export async function addItem(
         id: true,
         price: true,
         stock: true,
-        product: { select: { status: true, madeToOrder: true } },
+        product: {
+          select: {
+            status: true,
+            madeToOrder: true,
+            customisable: true,
+            customisation: true,
+          },
+        },
       },
     });
     if (!variant || variant.product.status !== "PUBLISHED") {
@@ -155,6 +216,23 @@ export async function addItem(
       return { ok: false, message: "This variant is out of stock." };
     }
 
+    // Opening Customise without choosing anything buys the standard product.
+    const customised =
+      requestedChoices && hasCustomisationChoices(requestedChoices)
+        ? resolveCustomisation(
+            activeCustomisation(variant.product),
+            requestedChoices,
+            variant.price,
+          )
+        : undefined;
+    if (customised === null) {
+      return {
+        ok: false,
+        message:
+          "The Customise options have changed. Refresh the page and choose again.",
+      };
+    }
+
     const cart = await transaction.cart.upsert({
       where: { token: hashToken(signed.token) },
       update: {},
@@ -163,34 +241,79 @@ export async function addItem(
     });
     await lockCart(transaction, cart.id);
 
-    const previous = await transaction.cartItem.findUnique({
-      where: {
-        cartId_variantId: { cartId: cart.id, variantId: variant.id },
+    const standardWhere = {
+      cartId_variantId: { cartId: cart.id, variantId: variant.id },
+    };
+    const customisedWhere = customised && {
+      cartId_variantId_choicesKey: {
+        cartId: cart.id,
+        variantId: variant.id,
+        choicesKey: customisationKey(customised.choices),
       },
-      select: { quantity: true },
-    });
+    };
+    const previous = customisedWhere
+      ? await transaction.customisedCartItem.findUnique({
+          where: customisedWhere,
+          select: { quantity: true },
+        })
+      : await transaction.cartItem.findUnique({
+          where: standardWhere,
+          select: { quantity: true },
+        });
+    const previousQuantity = previous?.quantity ?? 0;
+    const otherLinesQuantity =
+      (await variantQuantityInCart(transaction, cart.id, variant.id)) -
+      previousQuantity;
     const { quantity, clamped } = addQuantityWithinLimits(
-      previous?.quantity ?? 0,
+      previousQuantity,
       requestedQuantity,
-      variant.stock,
+      variant.stock - otherLinesQuantity,
       variant.product.madeToOrder,
     );
     if (quantity < 1) {
-      return { ok: false, message: `Only ${variant.stock} in stock.` };
+      return {
+        ok: false,
+        message:
+          otherLinesQuantity > 0
+            ? `Only ${variant.stock} in stock, and your cart already has ${otherLinesQuantity}.`
+            : `Only ${variant.stock} in stock.`,
+      };
     }
 
-    await transaction.cartItem.upsert({
-      where: {
-        cartId_variantId: { cartId: cart.id, variantId: variant.id },
-      },
-      update: { quantity, unitPrice: variant.price },
-      create: {
-        cartId: cart.id,
-        variantId: variant.id,
-        quantity,
-        unitPrice: variant.price,
-      },
-    });
+    if (customised && customisedWhere) {
+      if (!previous) {
+        const lines = await transaction.customisedCartItem.count({
+          where: { cartId: cart.id },
+        });
+        if (lines >= MAX_CUSTOMISED_LINES) {
+          return {
+            ok: false,
+            message: `Your cart can hold up to ${MAX_CUSTOMISED_LINES} different customised items.`,
+          };
+        }
+      }
+      await transaction.customisedCartItem.upsert({
+        where: customisedWhere,
+        update: { quantity, unitPrice: customised.unitPrice },
+        create: {
+          ...customisedWhere.cartId_variantId_choicesKey,
+          choices: customised.choices,
+          quantity,
+          unitPrice: customised.unitPrice,
+        },
+      });
+    } else {
+      await transaction.cartItem.upsert({
+        where: standardWhere,
+        update: { quantity, unitPrice: variant.price },
+        create: {
+          cartId: cart.id,
+          variantId: variant.id,
+          quantity,
+          unitPrice: variant.price,
+        },
+      });
+    }
 
     return {
       ok: true,
@@ -235,22 +358,36 @@ export async function updateItem(
     if (!cart) return { ok: false, message: "Your cart could not be found." };
     await lockCart(transaction, cart.id);
 
-    const item = await transaction.cartItem.findFirst({
+    const lineQuery = {
       where: { id: itemId, cartId: cart.id },
       include: {
         variant: {
           select: {
             price: true,
             stock: true,
-            product: { select: { status: true, madeToOrder: true } },
+            product: {
+              select: {
+                status: true,
+                madeToOrder: true,
+                customisable: true,
+                customisation: true,
+              },
+            },
           },
         },
       },
-    });
+    } as const;
+    const standardItem = await transaction.cartItem.findFirst(lineQuery);
+    const customisedItem = standardItem
+      ? null
+      : await transaction.customisedCartItem.findFirst(lineQuery);
+    const item = standardItem ?? customisedItem;
     if (!item) return { ok: false, message: "This cart item no longer exists." };
 
     if (requestedQuantity === 0) {
-      await transaction.cartItem.delete({ where: { id: item.id } });
+      const where = { id: itemId, cartId: cart.id };
+      if (customisedItem) await transaction.customisedCartItem.deleteMany({ where });
+      else await transaction.cartItem.deleteMany({ where });
       return { ok: true, message: "Item removed from cart." };
     }
 
@@ -264,17 +401,47 @@ export async function updateItem(
       return { ok: false, message: "This item is no longer available." };
     }
 
+    let unitPrice = item.variant.price;
+    if (customisedItem) {
+      const choices = readCustomisationChoices(customisedItem.choices);
+      const resolved =
+        choices &&
+        resolveCustomisation(
+          activeCustomisation(item.variant.product),
+          choices,
+          item.variant.price,
+        );
+      if (!resolved) {
+        return {
+          ok: false,
+          message:
+            "The options for this item have changed. Remove it, then choose again on the product page.",
+        };
+      }
+      unitPrice = resolved.unitPrice;
+    }
+
+    const otherLinesQuantity =
+      (await variantQuantityInCart(transaction, cart.id, item.variantId)) -
+      item.quantity;
+    // At least 1, so a line can always be reduced even while other lines of the
+    // same variant take all the stock. The cart page still blocks checkout.
     const quantity = Math.min(
       requestedQuantity,
-      maxQuantityForVariant({
-        madeToOrder: item.variant.product.madeToOrder,
-        stock: item.variant.stock,
-      }),
+      Math.max(
+        1,
+        maxQuantityBesideOtherLines(
+          {
+            madeToOrder: item.variant.product.madeToOrder,
+            stock: item.variant.stock,
+          },
+          otherLinesQuantity,
+        ),
+      ),
     );
-    await transaction.cartItem.update({
-      where: { id: item.id },
-      data: { quantity, unitPrice: item.variant.price },
-    });
+    const change = { where: { id: item.id }, data: { quantity, unitPrice } };
+    if (customisedItem) await transaction.customisedCartItem.update(change);
+    else await transaction.cartItem.update(change);
 
     return {
       ok: true,
@@ -307,10 +474,10 @@ export async function removeItem(itemId: string): Promise<CartActionResult> {
     if (!cart) return { ok: false, message: "Your cart could not be found." };
     await lockCart(transaction, cart.id);
 
-    const result = await transaction.cartItem.deleteMany({
-      where: { id: itemId, cartId: cart.id },
-    });
-    return result.count
+    const where = { id: itemId, cartId: cart.id };
+    const standard = await transaction.cartItem.deleteMany({ where });
+    const customised = await transaction.customisedCartItem.deleteMany({ where });
+    return standard.count + customised.count > 0
       ? { ok: true, message: "Item removed from cart." }
       : { ok: false, message: "This cart item no longer exists." };
   });
@@ -333,6 +500,9 @@ export async function clearCart(): Promise<CartActionResult> {
     if (!cart) return { ok: true, message: "Your cart is already empty." };
     await lockCart(transaction, cart.id);
     await transaction.cartItem.deleteMany({ where: { cartId: cart.id } });
+    await transaction.customisedCartItem.deleteMany({
+      where: { cartId: cart.id },
+    });
     return { ok: true, message: "Cart cleared." };
   });
 

@@ -22,6 +22,7 @@ import { ProductGallery } from "@/components/storefront/product-gallery";
 import { ProductGrid } from "@/components/storefront/product-grid";
 import { ProductPurchasePanel } from "@/components/storefront/product-purchase-panel";
 import { SectionHeading } from "@/components/storefront/section-heading";
+import { activeCustomisation } from "@/lib/customisation";
 import { formatPrice } from "@/lib/format";
 import { deliveryInfoLine, siteConfig } from "@/lib/site-config";
 import {
@@ -142,6 +143,7 @@ export default async function ProductPage({
           )}
           <div className="mt-6">
             <ProductPurchasePanel
+              customisation={activeCustomisation(product)}
               leadTimeDays={product.leadTimeDays}
               madeToOrder={product.madeToOrder}
               productTitle={product.title}

@@ -6,6 +6,7 @@ import { ArrowLeft, MapPin, MessageCircle, NotebookPen, Truck } from "lucide-rea
 import { Callout } from "@/components/content/callout";
 import { OrderTimeline } from "@/components/account/order-timeline";
 import { Container } from "@/components/storefront/container";
+import { CustomisationList } from "@/components/storefront/customisation-list";
 import {
   orderStatusBadgeVariants,
   orderStatusLabels,
@@ -121,6 +122,7 @@ export default async function AccountOrderPage({
                           <p className="text-muted-foreground text-sm">
                             {item.variantLabel} · Qty {item.quantity}
                           </p>
+                          <CustomisationList lines={item.customisation} />
                           {item.leadTimeDays !== null ? (
                             <p className="text-muted-foreground text-sm">
                               Made to order · {pluralize(item.leadTimeDays, "day")}

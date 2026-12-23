@@ -44,6 +44,7 @@ Deploys go through Vercel from the `master` branch. Migrations are a separate, m
    - `20261204000000_add_custom_request_gift_wrap`: only adds two columns to custom requests, `giftWrap` (default false) and an optional `giftNote`.
    - `20261208000000_add_customer_accounts`: only adds the `Customer` and `CustomerPasswordReset` tables, their indexes and keys, and an optional `Order.customerId`. Deleting a customer unlinks their orders, never deletes them.
    - `20261209000000_add_customer_google_login`: only adds the optional `googleSub` (unique) and `emailVerifiedAt` columns to `Customer`, and makes `passwordHash` optional (`DROP NOT NULL` loosens a rule; no data changes).
+   - `20261222165842_add_product_customisation`: only adds the `CustomisedCartItem` table, `Product.customisable` (default false) and `Product.customisation`, and an optional `OrderItem.customisation`. Apply it before the new code goes live: the cart, checkout and product pages read these.
 
    With the live database's direct (non-pooled) URL in `$env:DIRECT_URL` (same secure prompt as above):
    ```powershell
