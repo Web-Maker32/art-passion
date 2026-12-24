@@ -107,17 +107,17 @@ Plan (agreed with the owner):
 
 ## More customisation (2026-12-23)
 
-- Part A (customise a product before adding it to the cart): built, reviewed, tested by the owner and committed on 2026-12-23. Not pushed.
+- Part A (customise a product before adding it to the cart): built, reviewed, tested by the owner and committed on 2026-12-23. Live since 2026-12-24.
   - Admin can turn on Customise per product (off by default): colours, items to swap or remove, extras with a price, and an optional short note.
   - Choices show in the cart, checkout, order pages, owner email, tracking (the note's words are hidden) and admin orders and print. The same choices raise the quantity; different choices are separate lines.
   - Prices are worked out on the server; choices and prices are copied onto the order. Approved exchange and privacy wording added; policy dated 23 December 2026. Lint (1 old warning), typecheck, all tests and build pass.
-- Migration 20261222165842_add_product_customisation only adds to the database. Applied to the Neon branch "local" only; it must be applied to live before this code is pushed.
-- Part B (richer Custom order page): built, reviewed, tested by the owner and committed on 2026-12-24. Not pushed.
+- Migration 20261222165842_add_product_customisation only adds to the database. Applied to "local" and to live (2026-12-24).
+- Part B (richer Custom order page): built, reviewed, tested by the owner and committed on 2026-12-24. Live since 2026-12-24.
   - The form has four steps (idea, details, extras, contact and summary). Only the product type, idea, name and mobile are required. Every choice shows in admin, the owner email and the WhatsApp text. No automatic price.
   - Admin has a "Custom order lists" page for product types, themes, colours and sizes.
   - New photos are private and open only in admin.
   - Checks: typecheck, lint (1 old warning) and all 1,453 tests pass.
-- Migration 20261223120000_add_custom_request_details only adds to the database. Applied to the Neon branch "local" only; it must be applied to live before this code is pushed.
+- Migration 20261223120000_add_custom_request_details only adds to the database. Applied to "local" and to live (2026-12-24).
 - Still to do:
-  - When the owner says to start: back up live, apply both migrations to live, then push.
+  - Owner: check the admin pages on live, and test Customise once a real product is added. Live backup: Neon branch production-backup-2026-12-24.
   - Do not run the script that locks older custom-order photos until the owner says OK (0 photos to lock on 2026-12-24).
