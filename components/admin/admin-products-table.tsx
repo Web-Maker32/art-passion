@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ExternalLink } from "lucide-react";
+import { ChevronDown, ExternalLink, MoreHorizontal } from "lucide-react";
 import { cn } from "cn";
 import type { AdminProductListRow } from "@/lib/queries/admin-products";
 import { formatPrice } from "@/lib/format";
@@ -10,15 +10,18 @@ import { getStockDisplay, type StockDisplay } from "@/lib/admin-display";
 import { ProductStatusBadge } from "@/components/admin/product-status-badge";
 import { VariantQuickStock } from "@/components/admin/variant-quick-stock";
 import { ItemThumbnail } from "@/components/admin/item-thumbnail";
-import { DuplicateProductButton } from "@/components/admin/duplicate-product-button";
+import { useDuplicateProduct } from "@/components/admin/use-duplicate-product";
 import { Chip } from "@/components/admin/chip";
 import { TableCard } from "@/components/admin/admin-cards";
 import { AdminEmptyState } from "@/components/admin/admin-empty-state";
-import {
-  OverflowMenu,
-  overflowMenuItemClass,
-} from "@/components/admin/overflow-menu";
 import { buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLinkItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -153,7 +156,15 @@ function StockLabel({ product }: { product: AdminProductListRow }) {
   );
 }
 
+const rowMenuItemClass =
+  "min-h-11 cursor-pointer gap-2.5 rounded-[8px] px-3 font-medium focus:bg-muted focus:text-foreground focus:**:text-foreground sm:min-h-10 pointer-coarse:min-h-11";
+
+/**
+ * Edit plus a "..." menu. The menu renders in a portal, so the table's scroll
+ * area cannot clip it, and it opens upwards when there is no room below.
+ */
 function RowActions({ product }: { product: AdminProductListRow }) {
+  const { duplicate, isPending } = useDuplicateProduct(product.id);
   return (
     <div className="flex items-center justify-end gap-1">
       <Link
@@ -162,28 +173,38 @@ function RowActions({ product }: { product: AdminProductListRow }) {
       >
         Edit
       </Link>
-      <OverflowMenu label={`More actions for ${product.title}`}>
-        <DuplicateProductButton
-          className={cn(
-            overflowMenuItemClass,
-            "hover:bg-muted focus-visible:bg-muted dark:hover:bg-muted h-auto justify-start border-0 bg-transparent shadow-none dark:bg-transparent",
-          )}
-          productId={product.id}
-          role="menuitem"
-        />
-        {product.status === "PUBLISHED" && (
-          <Link
-            className={overflowMenuItemClass}
-            href={`/products/${product.slug}`}
-            rel="noopener noreferrer"
-            role="menuitem"
-            target="_blank"
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger
+          aria-label={`More actions for ${product.title}`}
+          className="text-muted-foreground hover-fine:hover:bg-muted hover-fine:hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground flex size-11 cursor-pointer items-center justify-center rounded-[8px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] motion-reduce:transition-none sm:size-9"
+        >
+          <MoreHorizontal aria-hidden="true" className="size-4" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          className="shadow-card! w-52 rounded-[12px] motion-reduce:data-closed:animate-none motion-reduce:data-open:animate-none"
+        >
+          <DropdownMenuItem
+            className={rowMenuItemClass}
+            disabled={isPending}
+            onClick={duplicate}
           >
-            <ExternalLink aria-hidden="true" />
-            View on store
-          </Link>
-        )}
-      </OverflowMenu>
+            {isPending ? "Copying…" : "Duplicate"}
+          </DropdownMenuItem>
+          {product.status === "PUBLISHED" && (
+            <DropdownMenuLinkItem
+              className={rowMenuItemClass}
+              closeOnClick
+              href={`/products/${product.slug}`}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <ExternalLink aria-hidden="true" />
+              View on store
+            </DropdownMenuLinkItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }
@@ -225,9 +246,9 @@ export function AdminProductsTable({
   ) {
     const target = event.target as HTMLElement;
     if (
-      target.closest(
-        "a, button, input, select, summary, details, label, [role='menuitem']",
-      )
+      // React passes clicks in the portalled row menu up to this row too.
+      !event.currentTarget.contains(target) ||
+      target.closest("a, button, input, select, summary, details, label")
     ) {
       return;
     }
