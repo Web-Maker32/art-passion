@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import robots from "@/app/robots";
 import {
   buildBreadcrumbJsonLd,
   buildFaqJsonLd,
   buildProductJsonLd,
   buildStoreJsonLd,
+  buildWebSiteJsonLd,
   getProductAvailability,
   trimDescription,
 } from "@/lib/seo/json-ld";
@@ -119,10 +123,10 @@ describe("store JSON-LD", () => {
   it("describes the shop with absolute URLs and no invented reviews", () => {
     const jsonLd = buildStoreJsonLd();
 
-    expect(jsonLd["@type"]).toBe("Store");
+    expect(jsonLd["@type"]).toEqual(["Organization", "Store"]);
     expect(jsonLd.name).toBe("Art Passion");
     expect(jsonLd.url).toBe("http://localhost:3000");
-    expect(jsonLd.logo).toBe("http://localhost:3000/logo-badge.png");
+    expect(jsonLd.logo).toBe("http://localhost:3000/icon.png");
     expect(jsonLd.areaServed).toEqual({ "@type": "Country", name: "Pakistan" });
     expect(jsonLd).not.toHaveProperty("aggregateRating");
   });
@@ -135,6 +139,50 @@ describe("store JSON-LD", () => {
     expect(contactPoint.telephone).toBe("+923001234567");
     expect(contactPoint).not.toHaveProperty("email");
     expect(jsonLd).not.toHaveProperty("sameAs");
+  });
+});
+
+describe("site name JSON-LD", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("gives Google the shop name, its other names and the home page", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://art-passion.vercel.app/");
+    vi.resetModules();
+    const live = await import("@/lib/seo/json-ld");
+
+    expect(live.buildWebSiteJsonLd()).toEqual({
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Art Passion",
+      alternateName: ["ArtPassion", "art-passion.vercel.app"],
+      url: "https://art-passion.vercel.app",
+      publisher: { "@id": "https://art-passion.vercel.app/#organization" },
+    });
+  });
+
+  it("uses the same name and url as the Organization entry", () => {
+    const site = buildWebSiteJsonLd();
+    const store = buildStoreJsonLd();
+
+    expect(site.name).toBe(store.name);
+    expect(site.url).toBe(store.url);
+    expect(site.publisher).toEqual({ "@id": store["@id"] });
+  });
+
+  it("points at a square logo that robots.txt does not block", () => {
+    const logo = new URL(buildStoreJsonLd().logo as string);
+    const png = readFileSync(path.join(process.cwd(), "app", logo.pathname));
+    expect(png.readUInt32BE(16)).toBe(png.readUInt32BE(20));
+
+    const rules = [robots().rules].flat();
+    const blocked = rules.flatMap((rule) => [rule.disallow ?? []].flat());
+    expect(blocked.some((prefix) => logo.pathname.startsWith(prefix))).toBe(
+      false,
+    );
+    expect(blocked).not.toContain("/");
   });
 });
 

@@ -20,7 +20,7 @@ import { ScrollReveal } from "@/components/storefront/scroll-reveal";
 import { SectionHeading } from "@/components/storefront/section-heading";
 import { getAllCategories } from "@/lib/queries/categories";
 import { getPublishedProducts } from "@/lib/queries/products";
-import { buildStoreJsonLd } from "@/lib/seo/json-ld";
+import { buildStoreJsonLd, buildWebSiteJsonLd } from "@/lib/seo/json-ld";
 import {
   SITE_DEFAULT_DESCRIPTION,
   SITE_DEFAULT_TITLE,
@@ -87,6 +87,7 @@ export default async function Home() {
   return (
     <>
       <div>
+        <JsonLd data={buildWebSiteJsonLd()} />
         <JsonLd data={buildStoreJsonLd()} />
 
         {/* Hero */}

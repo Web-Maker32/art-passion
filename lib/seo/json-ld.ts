@@ -1,6 +1,6 @@
 import type { FaqItem } from "@/lib/content/faq";
 import { isOwnerTodo, siteConfig } from "@/lib/site-config";
-import { absoluteUrl } from "@/lib/seo/site-url";
+import { absoluteUrl, getSiteUrl } from "@/lib/seo/site-url";
 
 /**
  * schema.org builders. Everything here is derived from data the shop already
@@ -49,6 +49,29 @@ export function trimDescription(value: string, maxLength = 300): string {
 
 export type JsonLdObject = Record<string, unknown>;
 
+/** Links the home page's WebSite and Organization entries to each other. */
+function organizationId(): string {
+  return `${absoluteUrl("/")}/#organization`;
+}
+
+/**
+ * The site name Google shows in search results. Google reads it from the home
+ * page only, so no other page may render it.
+ */
+export function buildWebSiteJsonLd(): JsonLdObject {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: siteConfig.storeName,
+    alternateName: [
+      siteConfig.storeName.replaceAll(" ", ""),
+      new URL(getSiteUrl()).host,
+    ],
+    url: absoluteUrl("/"),
+    publisher: { "@id": organizationId() },
+  };
+}
+
 /** Organization + Store for the home page. sameAs only lists real profiles. */
 export function buildStoreJsonLd(): JsonLdObject {
   const siteUrl = absoluteUrl("/");
@@ -60,10 +83,12 @@ export function buildStoreJsonLd(): JsonLdObject {
 
   return {
     "@context": "https://schema.org",
-    "@type": "Store",
+    "@type": ["Organization", "Store"],
+    "@id": organizationId(),
     name: siteConfig.storeName,
     url: siteUrl,
-    logo: absoluteUrl("/logo-badge.png"),
+    // The square 512px logo. logo-badge.png is not square.
+    logo: absoluteUrl("/icon.png"),
     image: absoluteUrl("/logo-badge.png"),
     description:
       "Handmade felt play sets, coloring kits, painting kits and gift sets, made by hand in Pakistan.",
