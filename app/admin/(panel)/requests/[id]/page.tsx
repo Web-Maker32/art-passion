@@ -4,11 +4,8 @@ import { Mail, MessageCircle, Phone } from "lucide-react";
 import { requireAdmin } from "@/lib/admin-auth";
 import { formatAdminDateTime } from "@/lib/admin-format";
 import { getAdminCustomRequest } from "@/lib/custom-requests";
-import {
-  customRequestReplyMessage,
-  formatNeededBy,
-} from "@/lib/custom-request-display";
-import { formatPrice } from "@/lib/format";
+import { customRequestLines } from "@/lib/custom-request-details";
+import { customRequestReplyMessage } from "@/lib/custom-request-display";
 import { formatPakistaniMobile } from "@/lib/phone";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
@@ -104,23 +101,9 @@ export default async function AdminRequestDetailPage({
         <div className="min-w-0 space-y-6">
           <SectionCard title="Request">
             <dl className="divide-y text-sm">
-              <DetailRow label="Item idea" value={request.itemIdea} />
-              <DetailRow label="Quantity" value={request.quantity} />
-              <DetailRow
-                label="Colours / size"
-                value={request.coloursSize ?? "—"}
-              />
-              <DetailRow
-                label="Needed by"
-                value={formatNeededBy(request.neededBy)}
-              />
-              <DetailRow
-                label="Budget"
-                value={
-                  request.budget === null ? "—" : formatPrice(request.budget)
-                }
-              />
-              <DetailRow label="Notes" value={request.notes ?? "—"} />
+              {customRequestLines(request).map(({ label, value }) => (
+                <DetailRow key={label} label={label} value={value ?? "—"} />
+              ))}
             </dl>
             <p className="text-muted-foreground mt-3 text-xs">
               A request is not an order. No price has been agreed.

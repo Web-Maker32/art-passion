@@ -31,7 +31,7 @@ const KNOWN_SEGMENTS = new Set([
   ...["cart", "categories", "checkout", "order", "products", "search"],
   ...["track-order", "admin", "orders", "print", "new", "login", "api"],
   ...["images", "upload", "health", "webhooks", "payments"],
-  ...["custom-order", "requests"],
+  ...["custom-order", "custom-options", "requests"],
   ...["account", "signup", "google", "callback"],
 ]);
 

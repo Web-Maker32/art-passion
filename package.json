@@ -21,7 +21,8 @@
     "db:backup": "tsx scripts/backup-database.ts",
     "db:list-orders": "tsx scripts/list-test-orders.ts",
     "email:test-owner": "tsx scripts/send-test-owner-email.ts",
-    "uploads:reconcile": "tsx scripts/reconcile-uploads.ts"
+    "uploads:reconcile": "tsx scripts/reconcile-uploads.ts",
+    "uploads:lock-old": "tsx scripts/lock-request-photos.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

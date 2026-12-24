@@ -17,6 +17,8 @@ export type CustomRequestCardRow = {
   status: CustomRequestStatus;
   customerName: string;
   customerPhone: string;
+  /** Null on requests from the older form. */
+  productType?: string | null;
   itemIdea: string;
   quantity: number;
   neededBy: Date | null;
@@ -35,6 +37,14 @@ export function requestReplyHref(row: {
     number: row.customerPhone,
     message: customRequestReplyMessage(row.customerName, row.reference),
   });
+}
+
+/** What the customer wants, in one line: "Felt book: an ABC book". */
+export function requestSummary(row: {
+  productType?: string | null;
+  itemIdea: string;
+}): string {
+  return row.productType ? `${row.productType}: ${row.itemIdea}` : row.itemIdea;
 }
 
 export function photoCountLabel(count: number): string {
@@ -77,7 +87,7 @@ export function CustomRequestCard({ row }: { row: CustomRequestCardRow }) {
 
       <p className="mt-3 font-semibold">{row.customerName}</p>
       <p className="text-muted-foreground mt-0.5 line-clamp-2 text-sm leading-6 break-words">
-        {row.itemIdea}
+        {requestSummary(row)}
       </p>
 
       <dl className="text-muted-foreground mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">

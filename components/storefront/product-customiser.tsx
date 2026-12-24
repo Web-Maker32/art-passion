@@ -10,13 +10,12 @@ import {
   type CustomisationChoices,
   type CustomisationSetup,
 } from "@/lib/customisation";
+import {
+  choiceClass,
+  choiceInputClass,
+  optionFieldClass,
+} from "@/components/storefront/choice-styles";
 import { formatPrice, pluralize } from "@/lib/format";
-
-const choiceClass =
-  "duration-interaction ease-interaction active:bg-muted/70 hover-fine:hover:border-brand dark:hover-fine:hover:border-gold-light flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border-2 px-3 py-2 text-sm transition-colors [overflow-wrap:anywhere] has-checked:border-brand has-checked:bg-brand/5 dark:has-checked:border-gold-light border-silver";
-
-const fieldClass =
-  "border-input bg-background focus-visible:outline-ring min-h-11 w-full min-w-0 rounded-lg border px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2";
 
 /**
  * "Customise (optional)" on the product page. Closed until opened, and every
@@ -82,7 +81,7 @@ export function ProductCustomiser({
                 <label className={choiceClass} key={colour ?? ""}>
                   <input
                     checked={choices.colour === colour}
-                    className="accent-brand dark:accent-gold-light size-4 shrink-0"
+                    className={choiceInputClass}
                     name={`${id}-colour`}
                     onChange={() => onChange({ ...choices, colour })}
                     type="radio"
@@ -111,7 +110,7 @@ export function ProductCustomiser({
                       {item.name}
                     </label>
                     <select
-                      className={fieldClass}
+                      className={optionFieldClass}
                       id={`${id}-item-${index}`}
                       onChange={(event) =>
                         changeItem(item.name, event.target.value)
@@ -149,7 +148,7 @@ export function ProductCustomiser({
                 <label className={choiceClass} key={extra.name}>
                   <input
                     checked={choices.extras.includes(extra.name)}
-                    className="accent-brand dark:accent-gold-light size-4 shrink-0"
+                    className={choiceInputClass}
                     onChange={(event) =>
                       onChange({
                         ...choices,
@@ -183,7 +182,7 @@ export function ProductCustomiser({
             <input
               aria-describedby={`${id}-note-help`}
               autoComplete="off"
-              className={fieldClass}
+              className={optionFieldClass}
               id={`${id}-note`}
               maxLength={CUSTOMISATION_LIMITS.note}
               onChange={(event) =>

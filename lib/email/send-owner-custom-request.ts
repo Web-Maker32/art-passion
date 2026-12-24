@@ -1,6 +1,10 @@
 import "server-only";
 
 import { after } from "next/server";
+import {
+  customRequestDetailSelect,
+  readItemsInside,
+} from "@/lib/custom-request-details";
 import { prisma } from "@/lib/db";
 import { getOwnerEmailConfig } from "@/lib/email/config";
 import { buildOwnerCustomRequestEmail } from "@/lib/email/custom-request-template";
@@ -32,14 +36,7 @@ export async function sendOwnerCustomRequestEmail(
         customerName: true,
         customerPhone: true,
         customerEmail: true,
-        itemIdea: true,
-        quantity: true,
-        coloursSize: true,
-        neededBy: true,
-        budget: true,
-        notes: true,
-        giftWrap: true,
-        giftNote: true,
+        ...customRequestDetailSelect,
       },
     });
     if (!request) {
@@ -48,10 +45,13 @@ export async function sendOwnerCustomRequestEmail(
     }
 
     const siteUrl = env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
-    const message = buildOwnerCustomRequestEmail(request, {
-      adminRequestUrl: `${siteUrl}/admin/requests/${encodeURIComponent(id)}`,
-      photosChosen,
-    });
+    const message = buildOwnerCustomRequestEmail(
+      { ...request, itemsInside: readItemsInside(request.itemsInside) },
+      {
+        adminRequestUrl: `${siteUrl}/admin/requests/${encodeURIComponent(id)}`,
+        photosChosen,
+      },
+    );
     const sent = await sendOwnerEmail(config, message, `custom-request/${id}`);
     if (!sent) {
       logger.warn("notification_failed");

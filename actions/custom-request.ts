@@ -70,36 +70,19 @@ export async function submitCustomRequest(
     }
 
     // Only the request details are stored; the key and honeypot are not.
-    const {
-      idempotencyKey,
-      customerName,
-      customerPhone,
-      customerEmail,
-      itemIdea,
-      quantity,
-      coloursSize,
-      neededBy,
-      budget,
-      notes,
-      giftWrap,
-      giftNote,
-    } = parsed.data;
-    const result = await createCustomRequest(
-      {
-        customerName,
-        customerPhone,
-        customerEmail,
-        itemIdea,
-        quantity,
-        coloursSize,
-        neededBy,
-        budget,
-        notes,
-        giftWrap,
-        giftNote,
-      },
-      idempotencyKey,
-    );
+    const { idempotencyKey, honeypot, ...details } = parsed.data;
+    void honeypot;
+    const result = await createCustomRequest(details, idempotencyKey);
+    if (result.status === "product_unavailable") {
+      return {
+        success: false,
+        message: "Check the highlighted fields and try again.",
+        fieldErrors: {
+          baseProductSlug:
+            "That product is no longer in the shop. Choose another, or start from scratch.",
+        },
+      };
+    }
     if (result.status === "created") {
       revalidatePath("/admin");
       revalidatePath("/admin/requests");

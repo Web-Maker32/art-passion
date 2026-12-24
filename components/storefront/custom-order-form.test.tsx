@@ -5,6 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { submitMock, uploadMock, prepareMock } = vi.hoisted(() => ({
@@ -24,10 +25,37 @@ import { CustomOrderForm } from "@/components/storefront/custom-order-form";
 
 const KEY = "4b0f1a4e-2a71-4a4e-9a35-8f0f6f7f1c11";
 
-function renderForm(whatsappNumber = "03001234567") {
+const options = {
+  productTypes: ["Felt book", "Name banner"],
+  themes: ["Birthday"],
+  colours: ["Pink", "Green"],
+  sizes: ["Small"],
+};
+const products = [{ slug: "felt-book", title: "Felt Quiet Book" }];
+
+function renderForm(props: Partial<ComponentProps<typeof CustomOrderForm>> = {}) {
   return render(
-    <CustomOrderForm giftWrapFee={100} idempotencyKey={KEY} whatsappNumber={whatsappNumber} />,
+    <CustomOrderForm
+      giftWrapFee={100}
+      idempotencyKey={KEY}
+      options={options}
+      products={products}
+      whatsappNumber="03001234567"
+      {...props}
+    />,
   );
+}
+
+async function nextStep(title: string) {
+  fireEvent.click(screen.getByRole("button", { name: `Next: ${title}` }));
+  await screen.findByRole("heading", { name: new RegExp(`${title}$`) });
+}
+
+/** Moves from step 1 to the summary, with step 1 already filled in. */
+async function goToSummary() {
+  await nextStep("Details");
+  await nextStep("Extras");
+  await nextStep("Contact and summary");
 }
 
 // Sets each value in one change event, like pasting, instead of typing it
@@ -40,11 +68,18 @@ function fill(values: Record<string, string>) {
   }
 }
 
-const required = {
-  "Name": "Ayesha Khan",
+const contact = {
+  "Your name": "Ayesha Khan",
   "Mobile number": "0300 1234567",
-  "Item idea": "Felt name banner",
 };
+
+/** Fills in everything that is required and stops at the summary. */
+async function fillRequired() {
+  fireEvent.click(screen.getByRole("radio", { name: "Name banner" }));
+  fill({ "Describe your idea": "Felt name banner" });
+  fill(contact);
+  await goToSummary();
+}
 
 function photo(name: string, size = 1000, type = "image/jpeg"): File {
   const file = new File(["x"], name, { type });
@@ -80,7 +115,8 @@ describe("CustomOrderForm", () => {
   it("saves through the server action and shows the reference", async () => {
     submitMock.mockResolvedValue({ success: true, reference: "CR-2026-ABCDEF" });
     renderForm();
-    fill({ ...required, "Email address": "ayesha@example.test" });
+    fill({ "Email address": "ayesha@example.test" });
+    await fillRequired();
 
     fireEvent.click(screen.getByRole("button", { name: "Send request" }));
 
@@ -105,7 +141,7 @@ describe("CustomOrderForm", () => {
       fieldErrors: { itemIdea: "Tell us what you would like made." },
     });
     renderForm();
-    fill(required);
+    await fillRequired();
 
     fireEvent.click(screen.getByRole("button", { name: "Send request" }));
 
@@ -117,17 +153,132 @@ describe("CustomOrderForm", () => {
     ).toBeInTheDocument();
   });
 
-  it("does not submit when required fields are empty", async () => {
+  it("stops at step 1 until the product type and idea are given", async () => {
     renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Next: Details" }));
+    expect(
+      await screen.findByText("Choose what you would like made."),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Tell us what you would like made."),
+    ).toBeVisible();
+    expect(screen.getByRole("heading", { name: /Step 1 of 4/ })).toBeVisible();
+  });
+
+  it("asks for the name and mobile number before sending", async () => {
+    renderForm();
+    fireEvent.click(screen.getByRole("radio", { name: "Name banner" }));
+    fill({ "Describe your idea": "Felt name banner" });
+    await goToSummary();
     fireEvent.click(screen.getByRole("button", { name: "Send request" }));
-    expect(await screen.findByText("Enter your name.")).toBeInTheDocument();
+    expect(await screen.findByText("Enter your name.")).toBeVisible();
     expect(submitMock).not.toHaveBeenCalled();
+  });
+
+  it("goes to the next step on Enter instead of sending", async () => {
+    const { container } = renderForm();
+    fireEvent.click(screen.getByRole("radio", { name: "Name banner" }));
+    fill({ "Describe your idea": "Felt name banner" });
+    fireEvent.submit(container.querySelector("form")!);
+    expect(
+      await screen.findByRole("heading", { name: /Step 2 of 4/ }),
+    ).toBeVisible();
+    expect(submitMock).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the step with a problem found by the server", async () => {
+    submitMock.mockResolvedValue({
+      success: false,
+      message: "Check the highlighted fields and try again.",
+      fieldErrors: { baseProductSlug: "That product is no longer in the shop." },
+    });
+    renderForm();
+    await fillRequired();
+    fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+    expect(
+      await screen.findByText("That product is no longer in the shop."),
+    ).toBeVisible();
+    expect(screen.getByRole("heading", { name: /Step 1 of 4/ })).toBeVisible();
+  });
+
+  it("sends every choice and shows it in the summary first", async () => {
+    submitMock.mockResolvedValue({ success: true, reference: "CR-2026-ABCDEF" });
+    renderForm();
+    fireEvent.click(screen.getByRole("radio", { name: "Something else" }));
+    fill({
+      "What would you like made?: Something else": "Puppet theatre",
+      "Start from": "felt-book",
+      "Describe your idea": "With curtains",
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "Birthday" }));
+    await nextStep("Details");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Pink" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Small" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add an item" }));
+    fireEvent.change(screen.getByLabelText("Item 1"), {
+      target: { value: "Puppets" },
+    });
+    fill({
+      "Other colours": "mint",
+      "How many": "3",
+      "Name or message to add": "Zara",
+      "Child's age range": "3 to 5 years",
+    });
+    await nextStep("Extras");
+    fill({ "Budget (Rs)": "3000" });
+    await nextStep("Contact and summary");
+
+    const summary = screen.getByText("Check your request").parentElement!;
+    for (const text of [
+      "Puppet theatre",
+      "Felt Quiet Book",
+      "Birthday",
+      "With curtains",
+      "Pink, mint",
+      "Small",
+      "3 × Puppets",
+      "Zara",
+      "3 to 5 years",
+      "Rs 3,000",
+    ]) {
+      expect(summary.textContent?.replaceAll("\u00A0", " ")).toContain(text);
+    }
+
+    fill(contact);
+    fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+    await screen.findByText("CR-2026-ABCDEF");
+    expect(submitMock.mock.calls[0][0]).toMatchObject({
+      productType: "Puppet theatre",
+      baseProductSlug: "felt-book",
+      theme: "Birthday",
+      itemIdea: "With curtains",
+      colours: ["Pink"],
+      otherColours: "mint",
+      size: "Small",
+      itemsInside: [{ name: "Puppets", quantity: "3" }],
+      personalisation: "Zara",
+      ageRange: "3 to 5 years",
+      budget: "3000",
+    });
+  });
+
+  it("asks for the customer's own words when the lists are empty", () => {
+    renderForm({
+      options: { productTypes: [], themes: [], colours: [], sizes: [] },
+      products: [],
+    });
+    expect(screen.getByLabelText(/What would you like made\?/)).toHaveAttribute(
+      "maxlength",
+      "60",
+    );
+    expect(screen.queryByLabelText(/Start from/)).toBeNull();
   });
 
   it("opens WhatsApp without calling the server or including phone and email", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     renderForm();
-    fill({ ...required, "Email address": "ayesha@example.test" });
+    fill({ "Email address": "ayesha@example.test" });
+    await fillRequired();
 
     fireEvent.click(screen.getByRole("button", { name: "Send on WhatsApp" }));
 
@@ -150,16 +301,16 @@ describe("CustomOrderForm", () => {
     open.mockRestore();
   });
 
-  it("does not need a phone number for WhatsApp, but still checks the rest", async () => {
+  it("does not need a phone number for WhatsApp, but still checks the name", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     renderForm();
-    fill({ Name: "Ayesha Khan" });
+    fireEvent.click(screen.getByRole("radio", { name: "Name banner" }));
+    fill({ "Describe your idea": "Felt name banner" });
+    await goToSummary();
 
     fireEvent.click(screen.getByRole("button", { name: "Send on WhatsApp" }));
 
-    expect(
-      await screen.findByText("Tell us what you would like made."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Enter your name.")).toBeVisible();
     expect(screen.queryByText(/Pakistani mobile/)).toBeNull();
     expect(open).not.toHaveBeenCalled();
     open.mockRestore();
@@ -168,7 +319,7 @@ describe("CustomOrderForm", () => {
   it("tells WhatsApp users to attach their photo there", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     renderForm();
-    fill(required);
+    await fillRequired();
     fireEvent.click(screen.getByRole("button", { name: "Send on WhatsApp" }));
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
     const message = decodeURIComponent(
@@ -185,15 +336,15 @@ describe("CustomOrderForm", () => {
     ).toBeInTheDocument();
     choosePhotos([photo("a.jpg"), photo("b.png", 2000, "image/png")]);
 
-    expect(screen.getByRole("img", { name: "Photo 1 of 2" })).toHaveAttribute(
+    expect(screen.getByRole("img", { hidden: true, name: "Photo 1 of 2" })).toHaveAttribute(
       "src",
       "blob:preview-1",
     );
-    expect(screen.getByRole("img", { name: "Photo 2 of 2" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { hidden: true, name: "Photo 2 of 2" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
+    fireEvent.click(screen.getByRole("button", { hidden: true, name: "Remove photo 1" }));
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview-1");
-    expect(screen.getByRole("img", { name: "Photo 1 of 1" })).toHaveAttribute(
+    expect(screen.getByRole("img", { hidden: true, name: "Photo 1 of 1" })).toHaveAttribute(
       "src",
       "blob:preview-2",
     );
@@ -202,17 +353,17 @@ describe("CustomOrderForm", () => {
   it("explains a wrong type or a photo over 5 MB, and stops at 3", () => {
     renderForm();
     choosePhotos([photo("big.jpg", 5_000_001)]);
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(screen.getByRole("alert", { hidden: true })).toHaveTextContent(
       "big.jpg: Each photo must be 5 MB or smaller.",
     );
     choosePhotos([photo("anim.gif", 10, "image/gif")]);
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(screen.getByRole("alert", { hidden: true })).toHaveTextContent(
       "Choose a JPEG, PNG or WebP photo.",
     );
 
     choosePhotos([photo("1.jpg"), photo("2.jpg"), photo("3.jpg"), photo("4.jpg")]);
-    expect(screen.getAllByRole("img")).toHaveLength(3);
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(screen.getAllByRole("img", { hidden: true })).toHaveLength(3);
+    expect(screen.getByRole("alert", { hidden: true })).toHaveTextContent(
       "You can add up to 3 photos.",
     );
     // The picker goes away once 3 photos are chosen.
@@ -227,7 +378,7 @@ describe("CustomOrderForm", () => {
     });
     uploadMock.mockResolvedValue({ success: true, position: 0 });
     renderForm();
-    fill(required);
+    await fillRequired();
     choosePhotos([photo("a.jpg"), photo("b.jpg", 4_500_000)]);
 
     fireEvent.click(screen.getByRole("button", { name: "Send request" }));
@@ -256,7 +407,7 @@ describe("CustomOrderForm", () => {
         message: "The photo could not be uploaded.",
       });
     renderForm();
-    fill(required);
+    await fillRequired();
     choosePhotos([photo("a.jpg"), photo("b.jpg")]);
 
     fireEvent.click(screen.getByRole("button", { name: "Send request" }));
@@ -267,8 +418,9 @@ describe("CustomOrderForm", () => {
     );
   });
 
-  it("hides the WhatsApp option when no shop number is configured", () => {
-    render(<CustomOrderForm giftWrapFee={100} idempotencyKey={KEY} />);
+  it("hides the WhatsApp option when no shop number is configured", async () => {
+    renderForm({ whatsappNumber: undefined });
+    await fillRequired();
     expect(
       screen.queryByRole("button", { name: "Send on WhatsApp" }),
     ).toBeNull();
@@ -278,7 +430,7 @@ describe("CustomOrderForm", () => {
 describe("gift wrapping on the custom order form", () => {
   it("offers gift wrapping with the fee and says nothing is charged now", () => {
     renderForm();
-    const box = screen.getByRole("checkbox", { name: /Gift wrapping \(Rs\s100\)/ });
+    const box = screen.getByRole("checkbox", { hidden: true, name: /Gift wrapping \(Rs\s100\)/ });
     expect(box).not.toBeChecked();
     expect(box).toHaveAccessibleDescription(
       "Added to the price we agree with you. Nothing is charged now.",
@@ -289,8 +441,8 @@ describe("gift wrapping on the custom order form", () => {
   it("sends the gift choice and message with the request", async () => {
     submitMock.mockResolvedValue({ success: true, reference: "CR-2026-ABCDEF" });
     renderForm();
-    fill(required);
-    fireEvent.click(screen.getByRole("checkbox", { name: /Gift wrapping/ }));
+    await fillRequired();
+    fireEvent.click(screen.getByRole("checkbox", { hidden: true, name: /Gift wrapping/ }));
     fill({ "Gift message": "Love from Ammi" });
     fireEvent.click(screen.getByRole("button", { name: "Send request" }));
 
@@ -304,7 +456,7 @@ describe("gift wrapping on the custom order form", () => {
   it("sends no gift wrapping when the box is left unticked", async () => {
     submitMock.mockResolvedValue({ success: true, reference: "CR-2026-ABCDEF" });
     renderForm();
-    fill(required);
+    await fillRequired();
     fireEvent.click(screen.getByRole("button", { name: "Send request" }));
     await screen.findByText("CR-2026-ABCDEF");
     expect(submitMock.mock.calls[0][0]).toMatchObject({ giftWrap: false, giftNote: "" });
@@ -313,8 +465,8 @@ describe("gift wrapping on the custom order form", () => {
   it("includes gift wrapping in the WhatsApp message", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     renderForm();
-    fill(required);
-    fireEvent.click(screen.getByRole("checkbox", { name: /Gift wrapping/ }));
+    await fillRequired();
+    fireEvent.click(screen.getByRole("checkbox", { hidden: true, name: /Gift wrapping/ }));
     fireEvent.click(screen.getByRole("button", { name: "Send on WhatsApp" }));
     await waitFor(() => expect(open).toHaveBeenCalled());
     const message = decodeURIComponent(

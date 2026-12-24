@@ -90,7 +90,7 @@ export function CustomOrderPhotos({
               />
               <button
                 aria-label={`Remove photo ${index + 1}`}
-                className="bg-background/90 text-foreground press focus-visible:outline-ring hover-fine:hover:bg-background absolute top-1.5 right-1.5 inline-flex size-9 items-center justify-center rounded-full border shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
+                className="bg-background/90 text-foreground press focus-visible:outline-ring hover-fine:hover:bg-background absolute top-1.5 right-1.5 inline-flex size-11 items-center justify-center rounded-full border shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
                 disabled={disabled}
                 onClick={() => onRemove(photo.key)}
                 type="button"

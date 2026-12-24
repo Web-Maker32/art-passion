@@ -35,9 +35,9 @@ const input = {
   customerName: "Ayesha Khan",
   customerPhone: "03001234567",
   customerEmail: "",
+  productType: "Name banner",
   itemIdea: "Felt name banner",
   quantity: "2",
-  coloursSize: "",
   neededBy: "",
   budget: "",
   notes: "",
@@ -139,6 +139,17 @@ describe("submitCustomRequest", () => {
       },
     });
     expect(mocks.createCustomRequest).not.toHaveBeenCalled();
+  });
+
+  it("points at the product when it is no longer in the shop", async () => {
+    mocks.createCustomRequest.mockResolvedValue({
+      status: "product_unavailable",
+    });
+    await expect(submitCustomRequest(input)).resolves.toMatchObject({
+      success: false,
+      fieldErrors: { baseProductSlug: expect.stringContaining("no longer") },
+    });
+    expect(mocks.notify).not.toHaveBeenCalled();
   });
 
   it("logs a fixed message and never echoes details when saving fails", async () => {

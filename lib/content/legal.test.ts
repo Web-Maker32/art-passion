@@ -65,11 +65,11 @@ const allPolicyText = [
   contactDetails.responseTime,
 ].join("\n");
 
-describe("owner's final policy document (re-approved 23 December 2026)", () => {
-  it("is approved by the owner and dated 23 December 2026", () => {
+describe("owner's final policy document (re-approved 24 December 2026)", () => {
+  it("is approved by the owner and dated 24 December 2026", () => {
     expect(ownerApprovedPolicyText).toBe(true);
-    expect(legalLastUpdated).toBe("23 December 2026");
-    expect(legalLastUpdatedIso).toBe("2026-12-23");
+    expect(legalLastUpdated).toBe("24 December 2026");
+    expect(legalLastUpdatedIso).toBe("2026-12-24");
   });
 
   it("tells shoppers about the visitor statistics", () => {
@@ -201,6 +201,12 @@ describe("policy wording", () => {
   it("says that Customise choices are saved from the cart onwards", () => {
     expect(sectionText(privacyPolicySections())).toContain(
       "If you add a customised item to your cart, we save your choices, including any name or note, before you order.",
+    );
+  });
+
+  it("says what a custom order request collects, in the approved words", () => {
+    expect(sectionText(privacyPolicySections())).toContain(
+      "When you send a custom order request, we also collect what you tell us about it: product type, theme, idea, quantity, colours, size, items inside, any name or message, date, budget, notes and up to 3 photos. You can choose a child's age range so we can make the item suitable. We do not ask for a date of birth. Hidden details in photos, such as location, are removed when they are saved.",
     );
   });
 

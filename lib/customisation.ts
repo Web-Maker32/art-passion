@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { formatPrice } from "@/lib/format";
+import { cleanLine, isPlainLine } from "@/lib/plain-text";
 
 /**
  * "Customise (optional)" on a product: the setup the admin saves, the choices a
@@ -30,29 +31,11 @@ export const CUSTOMISATION_LIMITS = {
 export const CUSTOMISED_EXCHANGE_NOTICE =
   "Customised items cannot be exchanged, unless we sent the wrong item or it does not match your choices.";
 
-// Control characters (line breaks and tabs included) and invisible direction
-// overrides, which could make a name read differently from what was typed.
-// Unpaired surrogates are refused too: the database cannot store them.
-const UNSAFE_TEXT =
-  /[\u0000-\u001F\u007F-\u009F\u2028-\u202E\u2066-\u2069\uD800-\uDFFF]/u;
-
-// Characters nobody can see (zero-width spaces, direction marks, tags). Dropped,
-// so text that looks the same is the same. The joiners U+200C and U+200D stay
-// inside words because Urdu and some emoji need them.
-const INVISIBLE_TEXT =
-  /[\u061C\u200B\u200E\u200F\u2060-\u2064\uFEFF\u{E0000}-\u{E007F}]|^[\s\u200C\u200D]+|[\s\u200C\u200D]+$/gu;
-
-const singleLine = (value: string) =>
-  value
-    .normalize("NFC")
-    .replace(INVISIBLE_TEXT, "")
-    .replace(/[ \u00A0]+/g, " ")
-    .trim();
-
-const optionName = z
+/** The name of an option in any list the admin edits. */
+export const optionName = z
   .string()
   .max(CUSTOMISATION_LIMITS.optionName * 2)
-  .transform(singleLine)
+  .transform(cleanLine)
   .pipe(
     z
       .string()
@@ -61,7 +44,7 @@ const optionName = z
         CUSTOMISATION_LIMITS.optionName,
         `Use at most ${CUSTOMISATION_LIMITS.optionName} characters for each name.`,
       )
-      .refine((value) => !UNSAFE_TEXT.test(value), "Use plain text only."),
+      .refine((value) => isPlainLine(value), "Use plain text only."),
   );
 
 const sameName = (value: string) => value.toLocaleLowerCase("en");
@@ -170,7 +153,7 @@ export const customisationSetupSchema = z.object({
   noteLabel: z
     .string()
     .max(CUSTOMISATION_LIMITS.noteLabel * 2)
-    .transform(singleLine)
+    .transform(cleanLine)
     .pipe(
       z
         .string()
@@ -178,7 +161,7 @@ export const customisationSetupSchema = z.object({
           CUSTOMISATION_LIMITS.noteLabel,
           `Use at most ${CUSTOMISATION_LIMITS.noteLabel} characters for the note label.`,
         )
-        .refine((value) => !UNSAFE_TEXT.test(value), "Use plain text only."),
+        .refine((value) => isPlainLine(value), "Use plain text only."),
     ),
 });
 
@@ -235,7 +218,7 @@ export const customisationChoicesSchema = z
     note: z
       .string()
       .max(CUSTOMISATION_LIMITS.note * 2)
-      .transform(singleLine)
+      .transform(cleanLine)
       .pipe(
         z
           .string()
@@ -244,7 +227,7 @@ export const customisationChoicesSchema = z
             `Keep the note to ${CUSTOMISATION_LIMITS.note} characters.`,
           )
           .refine(
-            (value) => !UNSAFE_TEXT.test(value),
+            (value) => isPlainLine(value),
             "Use plain text on one line in the note.",
           ),
       ),

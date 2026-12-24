@@ -103,3 +103,38 @@ describe("cloudinaryProvider.uploadImage", () => {
     await expect(cloudinaryProvider.uploadImage(jpeg, "image/jpeg")).rejects.toThrow("Image upload failed.");
   });
 });
+
+describe("private photos", () => {
+  it("uploads as authenticated and never keeps the signed link", async () => {
+    let sent: Record<string, unknown> = {};
+    cloud.build = (options) => {
+      sent = options;
+      return {
+        public_id: `${options.folder}/${options.public_id}`,
+        secure_url: `https://res.cloudinary.com/test-cloud/image/authenticated/s--AbC_12-3--/v1/${options.folder}/${options.public_id}.jpg`,
+        resource_type: "image",
+        format: "jpg",
+        bytes: jpeg.byteLength,
+      };
+    };
+    const asset = await cloudinaryProvider.uploadImage(jpeg, "image/jpeg", {
+      folder: "art-passion/custom-requests",
+      stripMetadata: false,
+      access: "authenticated",
+    });
+    expect(sent.type).toBe("authenticated");
+    expect(asset.url).toBe(
+      `https://res.cloudinary.com/test-cloud/image/authenticated/v1/${asset.publicId}.jpg`,
+    );
+  });
+
+  it("refuses a public address for a photo that should be private", async () => {
+    await expect(
+      cloudinaryProvider.uploadImage(jpeg, "image/jpeg", {
+        folder: "art-passion/custom-requests",
+        stripMetadata: false,
+        access: "authenticated",
+      }),
+    ).rejects.toThrow(/verified/);
+  });
+});

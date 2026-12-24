@@ -31,7 +31,8 @@ For point-in-time recovery, open **Neon Console → project → Branches → sel
 - Copy that backup to encrypted off-device storage and check the previous copy still opens.
 - Review the admin orders page for orders that have been pending payment for too long.
 - Confirm the storefront, admin sign-in and image upload work.
-- Run `pnpm uploads:reconcile` (a dry run) to list custom request photos in Cloudinary that no request points at. If the list looks right, run `pnpm uploads:reconcile --apply` to delete them. It only reads `art-passion/custom-requests` and only touches photos older than 24 hours.
+- Run `pnpm uploads:reconcile` (a dry run) to list custom request photos in Cloudinary that no request points at. If the list looks right, run `pnpm uploads:reconcile --apply` to delete them. It only reads `art-passion/custom-requests` and only touches photos older than 24 hours. Never use `--apply` with a test database if the live shop uses the same Cloudinary account: live photos would look unused and be deleted.
+- New custom request photos are private: only the signed-in admin can open them. Photos sent before that change can still be opened by anyone who has their address. `pnpm uploads:lock-old` counts them and changes nothing; `pnpm uploads:lock-old --apply` makes them private. Deploy the new code first, run it with the live database, and only with the owner's OK. If it stops part way, run it again. Afterwards check that the photos still open in admin.
 - Check the hosting dashboard for failed deployments, server errors and the health route.
 - Rotate any credential that might have been exposed, then redeploy.
 
@@ -45,6 +46,7 @@ Deploys go through Vercel from the `master` branch. Migrations are a separate, m
    - `20261208000000_add_customer_accounts`: only adds the `Customer` and `CustomerPasswordReset` tables, their indexes and keys, and an optional `Order.customerId`. Deleting a customer unlinks their orders, never deletes them.
    - `20261209000000_add_customer_google_login`: only adds the optional `googleSub` (unique) and `emailVerifiedAt` columns to `Customer`, and makes `passwordHash` optional (`DROP NOT NULL` loosens a rule; no data changes).
    - `20261222165842_add_product_customisation`: only adds the `CustomisedCartItem` table, `Product.customisable` (default false) and `Product.customisation`, and an optional `OrderItem.customisation`. Apply it before the new code goes live: the cart, checkout and product pages read these.
+   - `20261223120000_add_custom_request_details`: only adds optional columns to `CustomRequest` and the `CustomRequestOption` table with its starter lists. Apply it before the new code goes live: sending and opening custom requests read these.
 
    With the live database's direct (non-pooled) URL in `$env:DIRECT_URL` (same secure prompt as above):
    ```powershell

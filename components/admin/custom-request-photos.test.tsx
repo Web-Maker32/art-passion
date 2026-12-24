@@ -11,7 +11,6 @@ import { CustomRequestPhotos } from "@/components/admin/custom-request-photos";
 const photos = [0, 1, 2].map((position) => ({
   id: `img-${position}`,
   position,
-  url: `https://res.cloudinary.com/test-cloud/image/upload/art-passion/custom-requests/p${position}.jpg`,
 }));
 
 afterEach(() => {
@@ -34,7 +33,7 @@ describe("CustomRequestPhotos", () => {
     expect(dialog).toHaveTextContent("Photo 2 of 3");
     expect(
       screen.getByRole("img", { name: "Customer photo 2 for CR-2026-ABCDEF" }),
-    ).toHaveAttribute("src", photos[1].url);
+    ).toHaveAttribute("src", "/admin/api/requests/images/img-1?size=large");
 
     fireEvent.click(screen.getByRole("button", { name: /Next/ }));
     expect(screen.getByRole("dialog")).toHaveTextContent("Photo 3 of 3");

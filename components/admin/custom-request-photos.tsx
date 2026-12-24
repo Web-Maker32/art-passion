@@ -15,8 +15,11 @@ import {
 export type CustomRequestPhoto = {
   id: string;
   position: number;
-  url: string;
 };
+
+/** Opens only for the signed-in admin; see the route for how. */
+const photoSrc = (id: string, size?: "large") =>
+  `/admin/api/requests/images/${encodeURIComponent(id)}${size ? "?size=large" : ""}`;
 
 /**
  * Thumbnails of the photos a customer sent with a request. Each opens a
@@ -57,7 +60,8 @@ export function CustomRequestPhotos({
                 className="object-cover"
                 fill
                 sizes="(min-width: 1024px) 12rem, 30vw"
-                src={photo.url}
+                src={photoSrc(photo.id)}
+                unoptimized
               />
             </button>
           </li>
@@ -84,7 +88,8 @@ export function CustomRequestPhotos({
                 className="object-contain"
                 fill
                 sizes="(min-width: 768px) 48rem, 100vw"
-                src={current.url}
+                src={photoSrc(current.id, "large")}
+                unoptimized
               />
             </div>
           )}

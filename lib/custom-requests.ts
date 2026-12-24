@@ -4,6 +4,12 @@ import { randomInt } from "node:crypto";
 import { Prisma, type CustomRequestStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { logger } from "@/lib/logger";
+import {
+  customRequestDetailSelect,
+  readItemsInside,
+  toCustomRequestDetails,
+  type CustomRequestDetails,
+} from "@/lib/custom-request-details";
 import type { CustomRequestData } from "@/lib/custom-request-schema";
 import { MAX_CUSTOM_REQUEST_IMAGES } from "@/lib/custom-request-images";
 import { getOrderYear } from "@/lib/orders";
@@ -41,58 +47,51 @@ export type CustomRequestCreation = {
 const comparableFields = {
   customerName: true,
   customerEmail: true,
-  itemIdea: true,
-  quantity: true,
-  coloursSize: true,
-  neededBy: true,
-  budget: true,
-  notes: true,
-  giftWrap: true,
-  giftNote: true,
+  baseProductSlug: true,
+  ...customRequestDetailSelect,
 } as const;
 
-type StoredDetails = {
+type StoredDetails = CustomRequestDetails & {
   customerName: string;
   customerEmail: string | null;
-  itemIdea: string;
-  quantity: number;
-  coloursSize: string | null;
-  neededBy: Date | null;
-  budget: number | null;
-  notes: string | null;
-  giftWrap: boolean;
-  giftNote: string | null;
+  baseProductSlug: string | null;
 };
 
-function toRow(data: CustomRequestData): StoredDetails {
+function toRow(
+  data: CustomRequestData,
+  baseProductTitle: string | null,
+): StoredDetails {
   return {
     customerName: data.customerName,
     customerEmail: data.customerEmail || null,
-    itemIdea: data.itemIdea,
-    quantity: data.quantity,
-    coloursSize: data.coloursSize || null,
-    neededBy: data.neededBy ? new Date(`${data.neededBy}T00:00:00Z`) : null,
-    budget: data.budget,
-    notes: data.notes || null,
-    giftWrap: data.giftWrap,
-    giftNote: data.giftNote || null,
+    baseProductSlug: data.baseProductSlug || null,
+    ...toCustomRequestDetails(data, baseProductTitle),
   };
 }
 
 export function sameDetails(a: StoredDetails, b: StoredDetails): boolean {
-  return (
-    a.customerName === b.customerName &&
-    (a.customerEmail ?? "").toLowerCase() ===
-      (b.customerEmail ?? "").toLowerCase() &&
-    a.itemIdea === b.itemIdea &&
-    a.quantity === b.quantity &&
-    a.coloursSize === b.coloursSize &&
-    (a.neededBy?.getTime() ?? null) === (b.neededBy?.getTime() ?? null) &&
-    a.budget === b.budget &&
-    a.notes === b.notes &&
-    a.giftWrap === b.giftWrap &&
-    a.giftNote === b.giftNote
-  );
+  const key = (row: StoredDetails) =>
+    JSON.stringify([
+      row.customerName,
+      (row.customerEmail ?? "").toLowerCase(),
+      row.baseProductSlug,
+      row.productType,
+      row.theme,
+      row.itemIdea,
+      row.colours,
+      row.coloursSize,
+      row.size,
+      row.itemsInside.map(({ name, quantity }) => [name, quantity]),
+      row.personalisation,
+      row.ageRange,
+      row.quantity,
+      row.neededBy?.getTime() ?? null,
+      row.budget,
+      row.notes,
+      row.giftWrap,
+      row.giftNote,
+    ]);
+  return key(a) === key(b);
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -104,10 +103,11 @@ function isUniqueViolation(error: unknown): boolean {
 
 async function createOnce(
   data: CustomRequestData,
+  baseProductTitle: string | null,
   idempotencyKey: string,
   now: Date,
 ): Promise<CustomRequestCreation> {
-  const row = toRow(data);
+  const row = toRow(data, baseProductTitle);
   return prisma.$transaction(async (tx) => {
     // One request per phone at a time, so two identical submissions sent at
     // the same moment cannot both pass the duplicate check below.
@@ -128,7 +128,12 @@ async function createOnce(
       take: 20,
       select: { id: true, reference: true, ...comparableFields },
     });
-    const repeat = recent.find((existing) => sameDetails(existing, row));
+    const repeat = recent.find((existing) =>
+      sameDetails(
+        { ...existing, itemsInside: readItemsInside(existing.itemsInside) },
+        row,
+      ),
+    );
     if (repeat) {
       return { status: "duplicate", id: repeat.id, reference: repeat.reference };
     }
@@ -162,14 +167,24 @@ export async function createCustomRequest(
   data: CustomRequestData,
   idempotencyKey: string,
   now: Date = new Date(),
-): Promise<CustomRequestCreation> {
+): Promise<CustomRequestCreation | { status: "product_unavailable" }> {
+  let baseProductTitle: string | null = null;
+  if (data.baseProductSlug) {
+    // The title comes from the shop, never from the browser.
+    const product = await prisma.product.findFirst({
+      where: { slug: data.baseProductSlug, status: "PUBLISHED" },
+      select: { title: true },
+    });
+    if (!product) return { status: "product_unavailable" };
+    baseProductTitle = product.title;
+  }
   try {
-    return await createOnce(data, idempotencyKey, now);
+    return await createOnce(data, baseProductTitle, idempotencyKey, now);
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
     // A racing insert won: either the same submission (found by its key on
     // the second pass) or a reference clash (a fresh reference is drawn).
-    return createOnce(data, idempotencyKey, now);
+    return createOnce(data, baseProductTitle, idempotencyKey, now);
   }
 }
 
@@ -201,6 +216,7 @@ const adminListSelect = {
   reference: true,
   status: true,
   customerName: true,
+  productType: true,
   itemIdea: true,
   quantity: true,
   neededBy: true,
@@ -310,7 +326,7 @@ export async function countNewCustomRequestsForAdmin(): Promise<number | null> {
 }
 
 export async function getAdminCustomRequest(id: string) {
-  return prisma.customRequest.findUnique({
+  const request = await prisma.customRequest.findUnique({
     where: { id },
     select: {
       id: true,
@@ -321,21 +337,19 @@ export async function getAdminCustomRequest(id: string) {
       customerName: true,
       customerPhone: true,
       customerEmail: true,
-      itemIdea: true,
-      quantity: true,
-      coloursSize: true,
-      neededBy: true,
-      budget: true,
-      notes: true,
-      giftWrap: true,
-      giftNote: true,
+      baseProductSlug: true,
+      ...customRequestDetailSelect,
       ownerNotifiedAt: true,
+      // No photo address: the admin page opens photos through its own route.
       images: {
         orderBy: { position: "asc" },
-        select: { id: true, position: true, url: true, bytes: true, format: true },
+        select: { id: true, position: true },
       },
     },
   });
+  return request
+    ? { ...request, itemsInside: readItemsInside(request.itemsInside) }
+    : null;
 }
 
 export type AdminCustomRequest = NonNullable<
@@ -372,10 +386,14 @@ export async function deleteCustomRequest(
   });
   if (!request) return "not_found";
   for (const image of request.images) {
-    const destroyed = await store.destroyImage(image.publicId);
-    if (!destroyed.ok) {
-      logger.warn("custom_request_image_delete_failed");
-      return "storage_failed";
+    // Both kinds: locking an older photo can stop before its new address is
+    // saved, and a photo that is not there counts as deleted.
+    for (const access of ["authenticated", "upload"] as const) {
+      const destroyed = await store.destroyImage(image.publicId, access);
+      if (!destroyed.ok) {
+        logger.warn("custom_request_image_delete_failed");
+        return "storage_failed";
+      }
     }
   }
   // The image rows go with the request (ON DELETE CASCADE).
@@ -453,4 +471,14 @@ export async function isCustomRequestImageSaved(publicId: string): Promise<boole
     select: { id: true },
   });
   return row !== null;
+}
+
+/** Where one photo is stored, for the admin photo route. */
+export async function getCustomRequestImage(
+  id: string,
+): Promise<{ publicId: string; url: string } | null> {
+  return prisma.customRequestImage.findUnique({
+    where: { id },
+    select: { publicId: true, url: true },
+  });
 }

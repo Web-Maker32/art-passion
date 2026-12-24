@@ -3,6 +3,7 @@ import { PrismaNeon } from "@prisma/adapter-neon";
 import { v2 as cloudinary } from "cloudinary";
 import { PrismaClient } from "../generated/prisma/client";
 import { CUSTOM_REQUEST_IMAGE_FOLDER } from "../lib/custom-request-images";
+import type { PhotoAccess } from "../lib/photo-access";
 import { planUploadReconcile, type StoredAsset } from "../lib/upload-reconcile";
 
 dotenv.config({ path: [".env.local", ".env"] });
@@ -22,12 +23,12 @@ const apply = process.argv.includes("--apply");
  *   pnpm uploads:reconcile           list orphaned photos, change nothing
  *   pnpm uploads:reconcile --apply   delete them from Cloudinary
  */
-async function listAssets(): Promise<StoredAsset[]> {
+async function listAssets(access: PhotoAccess): Promise<StoredAsset[]> {
   const assets: StoredAsset[] = [];
   let cursor: string | undefined;
   do {
     const page = await cloudinary.api.resources({
-      type: "upload",
+      type: access,
       resource_type: "image",
       prefix: `${CUSTOM_REQUEST_IMAGE_FOLDER}/`,
       max_results: 500,
@@ -68,7 +69,16 @@ async function main() {
   });
 
   try {
-    const assets = await listAssets();
+    // Newer photos are private, older ones may still be public.
+    const accessTypes = ["upload", "authenticated"] as const;
+    const assets: StoredAsset[] = [];
+    const accessOf = new Map<string, PhotoAccess>();
+    for (const access of accessTypes) {
+      for (const asset of await listAssets(access)) {
+        assets.push(asset);
+        accessOf.set(asset.publicId, access);
+      }
+    }
     const known = new Set<string>();
     const ids = assets.map((asset) => asset.publicId);
     for (let i = 0; i < ids.length; i += 500) {
@@ -96,7 +106,10 @@ async function main() {
     }
     let deleted = 0;
     for (const publicId of plan.orphans) {
-      const result = await cloudinary.uploader.destroy(publicId);
+      const result = await cloudinary.uploader.destroy(publicId, {
+        type: accessOf.get(publicId),
+        invalidate: true,
+      });
       if (result?.result === "ok" || result?.result === "not found") {
         deleted += 1;
       } else {

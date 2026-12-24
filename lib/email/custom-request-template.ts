@@ -1,21 +1,16 @@
-import { formatPrice } from "@/lib/format";
+import {
+  customRequestLines,
+  type CustomRequestDetails,
+} from "@/lib/custom-request-details";
 import { formatPakistaniMobile } from "@/lib/phone";
 import { escapeHtml, type OwnerEmailMessage } from "@/lib/email/template";
 
-export type OwnerEmailCustomRequest = {
+export type OwnerEmailCustomRequest = CustomRequestDetails & {
   reference: string;
   createdAt: Date;
   customerName: string;
   customerPhone: string;
   customerEmail: string | null;
-  itemIdea: string;
-  quantity: number;
-  coloursSize: string | null;
-  neededBy: Date | null;
-  budget: number | null;
-  notes: string | null;
-  giftWrap?: boolean;
-  giftNote?: string | null;
 };
 
 const dateFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -24,19 +19,6 @@ const dateFormatter = new Intl.DateTimeFormat("en-GB", {
   month: "short",
   year: "numeric",
 });
-
-// neededBy is a calendar date stored at midnight UTC.
-const neededByFormatter = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "UTC",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
-
-/** Rupees with a plain space, like the order email. */
-function rupees(value: number): string {
-  return formatPrice(value).replace(/ /g, " ");
-}
 
 export function buildOwnerCustomRequestEmail(
   request: OwnerEmailCustomRequest,
@@ -47,15 +29,11 @@ export function buildOwnerCustomRequestEmail(
     ["Name", request.customerName],
     ["Phone", formatPakistaniMobile(request.customerPhone)],
     ["Email", request.customerEmail || "Not provided"],
-    ["Item idea", request.itemIdea],
-    ["Quantity", String(request.quantity)],
-    ["Colours / size", request.coloursSize || "Not given"],
-    [
-      "Needed by",
-      request.neededBy ? neededByFormatter.format(request.neededBy) : "Not given",
-    ],
-    ["Budget", request.budget === null ? "Not given" : rupees(request.budget)],
-    ["Notes", request.notes || "None"],
+    ...customRequestLines(request).map(({ label, value }): [string, string] => [
+      label,
+      // Prices use a plain space, like the order email.
+      value?.replaceAll("\u00A0", " ") ?? "Not given",
+    ]),
     ["Gift wrapping", request.giftWrap ? "Yes, add it to the quote" : "No"],
     ["Gift message", request.giftNote || "None"],
     // A number only: the photos themselves never travel in an email.

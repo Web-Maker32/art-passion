@@ -9,7 +9,17 @@ const request = {
   customerEmail: null,
   itemIdea: "Felt name banner",
   quantity: 1,
-  coloursSize: null,
+  productType: null,
+  baseProductTitle: null,
+  theme: null,
+  colours: [],
+  coloursSize: "Pink, 60 cm",
+  size: null,
+  itemsInside: [],
+  personalisation: null,
+  ageRange: null,
+  giftWrap: false,
+  giftNote: null,
   neededBy: null,
   budget: null,
   notes: null,
@@ -52,5 +62,46 @@ describe("gift wrapping in the owner email", () => {
     });
     expect(message.text).toContain("Gift wrapping: No");
     expect(message.text).toContain("Gift message: None");
+  });
+});
+
+describe("the customer's choices in the owner email", () => {
+  const options = { adminRequestUrl: "https://shop.test/admin/requests/r1" };
+
+  it("shows every choice, escaped", () => {
+    const message = buildOwnerCustomRequestEmail(
+      {
+        ...request,
+        productType: "Felt book",
+        baseProductTitle: "Quiet Book",
+        theme: "<b>Eid</b>",
+        colours: ["Pink", "mint"],
+        coloursSize: null,
+        size: "Small",
+        itemsInside: [{ name: "Letters", quantity: 4 }],
+        personalisation: "Zara",
+        ageRange: "3 to 5 years",
+      },
+      options,
+    );
+    for (const line of [
+      "Product type: Felt book",
+      "Starting from: Quiet Book",
+      "Colours: Pink, mint",
+      "Size: Small",
+      "Items inside: 4 × Letters",
+      "Name or message: Zara",
+      "Child’s age range: 3 to 5 years",
+    ]) {
+      expect(message.text).toContain(line);
+    }
+    expect(message.html).toContain("&lt;b&gt;Eid&lt;/b&gt;");
+    expect(message.html).not.toContain("<b>Eid");
+  });
+
+  it("keeps the old wording for older requests", () => {
+    const message = buildOwnerCustomRequestEmail(request, options);
+    expect(message.text).toContain("Colours / size: Pink, 60 cm");
+    expect(message.text).not.toContain("Product type");
   });
 });

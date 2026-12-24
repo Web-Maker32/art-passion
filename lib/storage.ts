@@ -5,6 +5,7 @@ import { z } from "zod";
 import { logger } from "@/lib/logger";
 import { v2 as cloudinary } from "cloudinary";
 import { env } from "@/lib/env";
+import { photoAccess, type PhotoAccess } from "@/lib/photo-access";
 import {
   MIME_TO_FORMAT,
   MAX_FILE_BYTES,
@@ -45,18 +46,25 @@ export type DestroyResult =
  * Where an upload goes. Product images keep their bytes exactly. Customer
  * photos are re-encoded with Cloudinary's force_strip flag, which removes
  * EXIF, GPS and other metadata on Cloudinary's side, so the stored size can
- * differ from the uploaded size.
+ * differ from the uploaded size. They are also private to the admin.
  */
 export type UploadOptions = {
   folder: string;
   stripMetadata: boolean;
+  /** "authenticated" photos open only through a link signed by this server. */
+  access?: PhotoAccess;
 };
 
 const productUpload: UploadOptions = { folder: UPLOAD_FOLDER, stripMetadata: false };
 
 export interface StorageProvider {
   uploadImage(bytes: Uint8Array, mimeType: AllowedMimeType, options?: UploadOptions): Promise<VerifiedImageAsset>;
-  destroyImage(publicId: string): Promise<DestroyResult>;
+  destroyImage(publicId: string, access?: PhotoAccess): Promise<DestroyResult>;
+  /** Reads a stored photo as a JPEG for the server to pass on, or null. */
+  readImage(
+    image: { publicId: string; url: string },
+    maxWidth: number,
+  ): Promise<ReadableStream<Uint8Array> | null>;
 }
 
 let configured = false;
@@ -78,11 +86,11 @@ export const cloudinaryProvider: StorageProvider = {
     }
     ensureConfigured();
     const id = randomUUID();
-    const { folder, stripMetadata } = options;
+    const { folder, stripMetadata, access = "upload" } = options;
     const publicId = `${folder}/${id}`;
     const uploaded: unknown = await new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream({
-        folder, public_id: id, resource_type: "image",
+        folder, public_id: id, resource_type: "image", type: access,
         allowed_formats: ["jpg", "png", "webp"], overwrite: false,
         use_filename: false, unique_filename: false, timeout: 30_000,
         // An incoming transformation: cap the size and strip all metadata.
@@ -95,24 +103,33 @@ export const cloudinaryProvider: StorageProvider = {
     if (parsed.success) {
       const asset = parsed.data;
       const url = new URL(asset.secure_url);
-      const path = `/${env.CLOUDINARY_CLOUD_NAME}/image/upload/`;
+      const path = `/${env.CLOUDINARY_CLOUD_NAME}/image/${access}/`;
+      // A private photo comes back with a working signed link. Drop the
+      // signature, so the address saved in the database opens nothing.
+      if (access === "authenticated") {
+        url.pathname = url.pathname.replace(/\/s--[\w-]+--\//, "/");
+      }
       const deliveryPath = decodeURIComponent(url.pathname.slice(path.length)).replace(/^v\d+\//, "");
       if (asset.public_id === publicId && (stripMetadata || asset.bytes === bytes.length) && asset.format === MIME_TO_FORMAT[mimeType] &&
         url.protocol === "https:" && url.hostname === "res.cloudinary.com" && !url.port && !url.username && !url.password &&
         !url.search && !url.hash && url.pathname.startsWith(path) && deliveryPath === `${publicId}.${asset.format}`) {
-        return { publicId, url: asset.secure_url, bytes: asset.bytes, format: asset.format, [verifiedAsset]: true };
+        return { publicId, url: url.toString(), bytes: asset.bytes, format: asset.format, [verifiedAsset]: true };
       }
     }
     // Only the server-generated ID is eligible for cleanup; never trust a returned ID.
-    const cleaned = await cloudinaryProvider.destroyImage(publicId);
+    const cleaned = await cloudinaryProvider.destroyImage(publicId, access);
     if (!cleaned.ok) logger.warn("upload_cleanup_failed");
     throw new Error("Image upload could not be verified.");
   },
 
-  async destroyImage(publicId) {
+  async destroyImage(publicId, access = "upload") {
     try {
       ensureConfigured();
-      const result = await cloudinary.uploader.destroy(publicId);
+      const result = await cloudinary.uploader.destroy(publicId, {
+        type: access,
+        // Clears copies kept by the delivery network too.
+        invalidate: true,
+      });
       // Cloudinary returns { result: "ok" | "not found" }.
       if (result?.result === "ok" || result?.result === "not found") {
         return { ok: true };
@@ -128,6 +145,24 @@ export const cloudinaryProvider: StorageProvider = {
         error: "Cloudinary could not confirm deletion. The image was kept.",
       };
     }
+  },
+
+  async readImage({ publicId, url }, maxWidth) {
+    ensureConfigured();
+    const signedUrl = cloudinary.url(publicId, {
+      resource_type: "image",
+      type: photoAccess(url),
+      sign_url: true,
+      secure: true,
+      format: "jpg",
+      transformation: [{ width: maxWidth, crop: "limit", quality: "auto" }],
+    });
+    const response = await fetch(signedUrl, {
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(15_000),
+    });
+    return response.ok ? response.body : null;
   },
 };
 

@@ -22,7 +22,8 @@ import {
  * Attaches one photo to a custom request the browser has just saved. The
  * signed upload token names that one request and expires after 30 minutes;
  * positions 0-2 and a unique index keep it to 3 photos. Photos go to
- * Cloudinary with their metadata stripped. Nothing about the file or the
+ * Cloudinary as private files with their metadata stripped; only the admin
+ * photo route can open them. Nothing about the file or the
  * customer is logged.
  */
 
@@ -39,7 +40,7 @@ function failure(status: number, code: string, message: string) {
 
 async function cleanup(asset: VerifiedImageAsset) {
   try {
-    if (!(await storage.destroyImage(asset.publicId)).ok) {
+    if (!(await storage.destroyImage(asset.publicId, "authenticated")).ok) {
       logger.warn("upload_cleanup_failed");
     }
   } catch {
@@ -103,6 +104,7 @@ export async function POST(request: Request) {
       asset = await storage.uploadImage(input.bytes, input.mimeType, {
         folder: CUSTOM_REQUEST_IMAGE_FOLDER,
         stripMetadata: true,
+        access: "authenticated",
       });
     } catch {
       logger.warn("upload_failed");

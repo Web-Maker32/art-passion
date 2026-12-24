@@ -207,26 +207,26 @@ model Order {
 // A shopper's optional account. Kept apart from User (the admin) so a
 // customer login can never reach the admin. Saved details prefill checkout.
 model Customer {
-  id             String                  @id @default(cuid())
-  createdAt      DateTime                @default(now())
-  updatedAt      DateTime                @default(now()) @updatedAt
-  email          String                  @unique // stored lowercased
+  id              String                  @id @default(cuid())
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @default(now()) @updatedAt
+  email           String                  @unique // stored lowercased
   // Null for customers who signed up with Google and have not set a password.
-  passwordHash   String?
+  passwordHash    String?
   // Google's stable account id ("sub"), once the customer uses Continue with Google.
-  googleSub      String?                 @unique
+  googleSub       String?                 @unique
   // When we last had proof the customer owns this email (Google or a reset link).
   emailVerifiedAt DateTime?
-  name           String
-  phone          String?
-  addressLine1   String?
-  city           String?
-  province       String?
-  postalCode     String?
+  name            String
+  phone           String?
+  addressLine1    String?
+  city            String?
+  province        String?
+  postalCode      String?
   // Bumped on log out and password reset so older cookies stop working.
-  sessionVersion Int                     @default(0)
-  orders         Order[]
-  passwordResets CustomerPasswordReset[]
+  sessionVersion  Int                     @default(0)
+  orders          Order[]
+  passwordResets  CustomerPasswordReset[]
 }
 
 // A single-use password reset link. Only the SHA-256 hash of the token is
@@ -244,19 +244,19 @@ model CustomerPasswordReset {
 }
 
 model OrderItem {
-  id           String  @id @default(cuid())
-  orderId      String
-  variantId    String?
-  madeToOrder  Boolean @default(false)
-  productTitle String
-  variantLabel String
-  unitPrice    Int
-  quantity     Int
-  leadTimeDays Int?
+  id            String  @id @default(cuid())
+  orderId       String
+  variantId     String?
+  madeToOrder   Boolean @default(false)
+  productTitle  String
+  variantLabel  String
+  unitPrice     Int
+  quantity      Int
+  leadTimeDays  Int?
   // The chosen names and prices, copied when the order is placed. unitPrice
   // already includes the extras. Null for standard items and older orders.
   customisation Json?
-  order        Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  order         Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
 }
 
 model OrderEvent {
@@ -294,31 +294,70 @@ enum CustomRequestStatus {
 
 // A request sent from /custom-order. Not an order: no price is agreed and
 // nothing is reserved. Budget is optional and in whole rupees.
+//
+// Choices are saved as the words the customer saw, so renaming or hiding a
+// CustomRequestOption never changes an old request. Requests sent before the
+// four-step form have no productType and may have the older coloursSize text.
 model CustomRequest {
-  id              String               @id @default(cuid())
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @default(now()) @updatedAt
-  reference       String               @unique
-  idempotencyKey  String               @unique
-  status          CustomRequestStatus  @default(NEW)
-  customerName    String
-  customerPhone   String
-  customerEmail   String?
-  itemIdea        String
-  quantity        Int
-  coloursSize     String?
-  neededBy        DateTime?            @db.Date
-  budget          Int?
-  notes           String?
+  id               String               @id @default(cuid())
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @default(now()) @updatedAt
+  reference        String               @unique
+  idempotencyKey   String               @unique
+  status           CustomRequestStatus  @default(NEW)
+  customerName     String
+  customerPhone    String
+  customerEmail    String?
+  itemIdea         String
+  quantity         Int
+  coloursSize      String?
+  productType      String?
+  // The shop product the idea starts from, copied when the request is sent.
+  baseProductTitle String?
+  baseProductSlug  String?
+  theme            String?
+  colours          String[]             @default([])
+  size             String?
+  // [{ name, quantity }], read with readItemsInside in lib/custom-request-details.
+  itemsInside      Json?
+  // A name or message to put on the item.
+  personalisation  String?
+  // One of CHILD_AGE_RANGES. Never a date of birth.
+  ageRange         String?
+  neededBy         DateTime?            @db.Date
+  budget           Int?
+  notes            String?
   // Gift wrapping asked for on the custom order form. The fee is added to
   // the quote agreed with the customer, so no amount is stored here.
-  giftWrap        Boolean              @default(false)
-  giftNote        String?
-  ownerNotifiedAt DateTime?
-  images          CustomRequestImage[]
+  giftWrap         Boolean              @default(false)
+  giftNote         String?
+  ownerNotifiedAt  DateTime?
+  images           CustomRequestImage[]
 
   @@index([status, createdAt])
   @@index([customerPhone, createdAt])
+}
+
+enum CustomRequestOptionKind {
+  PRODUCT_TYPE
+  THEME
+  COLOUR
+  SIZE
+}
+
+// The lists the admin edits for the custom order form. Hidden options are kept
+// but not offered.
+model CustomRequestOption {
+  id        String                  @id @default(cuid())
+  createdAt DateTime                @default(now())
+  updatedAt DateTime                @default(now()) @updatedAt
+  kind      CustomRequestOptionKind
+  name      String
+  position  Int
+  hidden    Boolean                 @default(false)
+
+  @@unique([kind, name])
+  @@index([kind, position])
 }
 
 // A photo the customer attached to a custom request, stored in Cloudinary

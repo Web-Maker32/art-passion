@@ -90,6 +90,7 @@ const pages: Array<[string, () => Promise<PageModule>, object]> = [
     { params: params({ id: "product-1" }), searchParams: noSearch },
   ],
   ["/admin/categories", () => import("@/app/admin/(panel)/categories/page"), { searchParams: noSearch }],
+  ["/admin/custom-options", () => import("@/app/admin/(panel)/custom-options/page"), {}],
   ["/admin/requests", () => import("@/app/admin/(panel)/requests/page"), { searchParams: noSearch }],
   [
     "/admin/requests/[id]",
@@ -126,6 +127,10 @@ const actions: Array<[string, string, () => Promise<Record<string, unknown>>, un
   ["admin-categories", "createAdminCategory", () => import("@/actions/admin-categories"), [{ name: "Cards" }]],
   ["admin-categories", "renameAdminCategory", () => import("@/actions/admin-categories"), [{ id: "c1", name: "Cards" }]],
   ["admin-categories", "deleteAdminCategory", () => import("@/actions/admin-categories"), [{ id: "c1" }]],
+  ["admin-custom-options", "createAdminCustomOption", () => import("@/actions/admin-custom-options"), [{ kind: "THEME", name: "Eid" }]],
+  ["admin-custom-options", "renameAdminCustomOption", () => import("@/actions/admin-custom-options"), [{ id: "o1", name: "Eid" }]],
+  ["admin-custom-options", "hideAdminCustomOption", () => import("@/actions/admin-custom-options"), [{ id: "o1", hidden: true }]],
+  ["admin-custom-options", "moveAdminCustomOption", () => import("@/actions/admin-custom-options"), [{ id: "o1", direction: "up" }]],
   ["admin-custom-requests", "updateCustomRequestStatus", () => import("@/actions/admin-custom-requests"), [{ id: "r1", status: "CONTACTED" }]],
   ["admin-custom-requests", "deleteAdminCustomRequest", () => import("@/actions/admin-custom-requests"), [{ id: "r1" }]],
   ["admin-images", "setPrimaryProductImage", () => import("@/actions/admin-images"), [{ productId: "p1", imageId: "i1" }]],

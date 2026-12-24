@@ -13,6 +13,10 @@ type Row = {
   itemIdea: string;
   quantity: number;
   coloursSize: string | null;
+  baseProductSlug: string | null;
+  baseProductTitle: string | null;
+  colours: string[];
+  itemsInside: unknown;
   neededBy: Date | null;
   budget: number | null;
   notes: string | null;
@@ -25,9 +29,11 @@ const { db } = vi.hoisted(() => ({
     failNextCreateWithP2002: false,
     deleteCalls: [] as unknown[],
     images: [] as Array<{ publicId: string; position: number }>,
+    product: null as null | { title: string },
     requestFound: true,
     imageCreateError: null as null | "P2002" | "P2003",
     destroyed: [] as string[],
+    destroyedAccess: [] as Array<string | undefined>,
     destroyOk: true,
   },
 }));
@@ -35,8 +41,9 @@ const { db } = vi.hoisted(() => ({
 vi.mock("@/lib/storage", () => ({
   storage: {
     uploadImage: vi.fn(),
-    destroyImage: vi.fn(async (publicId: string) => {
+    destroyImage: vi.fn(async (publicId: string, access?: string) => {
       db.destroyed.push(publicId);
+      db.destroyedAccess.push(access);
       return db.destroyOk ? { ok: true } : { ok: false, error: "kept" };
     }),
   },
@@ -109,6 +116,7 @@ vi.mock("@/lib/db", async () => {
   };
   return {
     prisma: {
+      product: { findFirst: vi.fn(async () => db.product) },
       customRequest,
       customRequestImage,
       $transaction: vi.fn(async (work: (client: typeof tx) => unknown) =>
@@ -131,6 +139,7 @@ import {
 const details = customRequestFieldsSchema.parse({
   customerName: "Ayesha Khan",
   customerPhone: "03001234567",
+  productType: "Name banner",
   itemIdea: "Felt name banner",
   quantity: "2",
   budget: "2500",
@@ -157,6 +166,7 @@ describe("createCustomRequest", () => {
   it("saves a new request under a per-phone lock", async () => {
     const result = await createCustomRequest(details, "key-1");
     expect(result.status).toBe("created");
+    if (result.status !== "created") return;
     expect(result.reference).toMatch(/^CR-\d{4}-[A-Z0-9]{6}$/);
     expect(db.rows).toHaveLength(1);
     expect(db.rows[0]).toMatchObject({
@@ -247,11 +257,18 @@ describe("deleteCustomRequest", () => {
     await expect(deleteCustomRequest("id-1", "CR-2026-ABCDEF")).resolves.toBe(
       "deleted",
     );
-    expect(db.destroyed).toEqual([
+    expect([...new Set(db.destroyed)]).toEqual([
       "art-passion/custom-requests/a",
       "art-passion/custom-requests/b",
     ]);
     expect(db.deleteCalls).toHaveLength(1);
+  });
+
+  it("deletes the private and the public copy of a photo", async () => {
+    db.destroyedAccess = [];
+    db.images = [{ publicId: "a", position: 0 }];
+    await deleteCustomRequest("id-1", "CR-2026-ABCDEF");
+    expect(db.destroyedAccess).toEqual(["authenticated", "upload"]);
   });
 
   it("keeps the request when storage does not confirm a photo deletion", async () => {
@@ -340,5 +357,50 @@ describe("gift wrapping is saved with a custom request", () => {
     const wrapped = await createCustomRequest({ ...details, giftWrap: true }, "key-2");
     expect(wrapped.status).toBe("created");
     expect(db.rows).toHaveLength(2);
+  });
+});
+
+describe("starting from a shop product", () => {
+  it("saves the shop's own title, not one from the browser", async () => {
+    db.product = { title: "Felt Quiet Book" };
+    await createCustomRequest(
+      { ...details, baseProductSlug: "felt-book" },
+      "key-product",
+    );
+    expect(db.rows[0]).toMatchObject({
+      baseProductSlug: "felt-book",
+      baseProductTitle: "Felt Quiet Book",
+    });
+  });
+
+  it("saves nothing when the product is no longer published", async () => {
+    db.product = null;
+    await expect(
+      createCustomRequest({ ...details, baseProductSlug: "gone" }, "key-gone"),
+    ).resolves.toEqual({ status: "product_unavailable" });
+    expect(db.rows).toHaveLength(0);
+  });
+});
+
+describe("the new choices are saved", () => {
+  it("joins listed and own colours, and treats changed items as a new request", async () => {
+    const withItems = {
+      ...details,
+      colours: ["Pink"],
+      otherColours: "mint",
+      itemsInside: [{ name: "Letters", quantity: 4 }],
+    };
+    await createCustomRequest(withItems, "key-1");
+    expect(db.rows[0]).toMatchObject({
+      colours: ["Pink", "mint"],
+      itemsInside: [{ name: "Letters", quantity: 4 }],
+    });
+    const same = await createCustomRequest(withItems, "key-2");
+    expect(same.status).toBe("duplicate");
+    const changed = await createCustomRequest(
+      { ...withItems, itemsInside: [{ name: "Letters", quantity: 5 }] },
+      "key-3",
+    );
+    expect(changed.status).toBe("created");
   });
 });

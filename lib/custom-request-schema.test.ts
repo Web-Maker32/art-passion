@@ -1,23 +1,37 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  buildCustomRequestWhatsAppMessage,
   customRequestSchema,
   todayInPakistan,
 } from "@/lib/custom-request-schema";
+import { cleanLine, cleanParagraphs } from "@/lib/plain-text";
+import {
+  buildCustomRequestWhatsAppMessage,
+  toCustomRequestDetails,
+} from "@/lib/custom-request-details";
 
 const valid = {
   customerName: "Ayesha Khan",
   customerPhone: "0300 1234567",
   customerEmail: "",
+  productType: "Name banner",
   itemIdea: "Felt name banner for a nursery",
   quantity: "2",
-  coloursSize: "",
   neededBy: "",
   budget: "",
   notes: "",
   idempotencyKey: "4b0f1a4e-2a71-4a4e-9a35-8f0f6f7f1c11",
   honeypot: "",
 };
+
+/** The WhatsApp text for a form, as the form builds it. */
+function messageFor(input: Record<string, unknown> = {}) {
+  const data = customRequestSchema.parse({ ...valid, ...input });
+  return buildCustomRequestWhatsAppMessage(
+    data.customerName,
+    toCustomRequestDetails(data, null),
+    100,
+  );
+}
 
 function errorsFor(input: Record<string, unknown>) {
   const result = customRequestSchema.safeParse({ ...valid, ...input });
@@ -113,20 +127,23 @@ describe("customRequestSchema", () => {
 
 describe("buildCustomRequestWhatsAppMessage", () => {
   it("includes the request but never the phone number or email", () => {
-    const parsed = customRequestSchema.parse({
-      ...valid,
+    const message = messageFor({
       customerEmail: "ayesha@example.test",
-      coloursSize: "Pink, 60 cm",
+      colours: ["Pink"],
+      otherColours: "mint",
+      size: "60 cm",
+      itemsInside: [{ name: "Letters", quantity: "4" }],
       neededBy: "2099-01-15",
       budget: "3000",
       notes: "Name: Zara",
     });
-    const message = buildCustomRequestWhatsAppMessage(parsed);
     expect(message).toContain("Ayesha Khan");
     expect(message).toContain("Felt name banner for a nursery");
     expect(message).toContain("Quantity: 2");
-    expect(message).toContain("Pink, 60 cm");
-    expect(message).toContain("2099-01-15");
+    expect(message).toContain("Colours: Pink, mint");
+    expect(message).toContain("Size: 60 cm");
+    expect(message).toContain("Items inside: 4 × Letters");
+    expect(message).toContain("Needed by: 15 Jan 2099");
     expect(message).toMatch(/Budget: Rs\s?3,000/);
     expect(message).toContain("Name: Zara");
     expect(message).not.toContain("ayesha@example.test");
@@ -134,16 +151,12 @@ describe("buildCustomRequestWhatsAppMessage", () => {
   });
 
   it("leaves out optional lines that were not filled in", () => {
-    const message = buildCustomRequestWhatsAppMessage(
-      customRequestSchema.parse(valid),
-    );
+    const message = messageFor();
     expect(message).not.toMatch(/Colours|Needed by|Budget|Notes/);
   });
 
   it("ends with the note to attach a photo in WhatsApp", () => {
-    const message = buildCustomRequestWhatsAppMessage(
-      customRequestSchema.parse(valid),
-    );
+    const message = messageFor();
     expect(message.endsWith("\n\nAttach your photo in WhatsApp before sending.")).toBe(true);
   });
 });
@@ -170,20 +183,60 @@ describe("gift wrapping on a custom request", () => {
   });
 
   it("puts gift wrapping and the message in the WhatsApp text", () => {
-    const data = customRequestSchema.parse({
-      ...valid,
-      giftWrap: true,
-      giftNote: "Love from Ammi",
-    });
-    const message = buildCustomRequestWhatsAppMessage(data, { giftWrapFee: 100 });
+    const message = messageFor({ giftWrap: true, giftNote: "Love from Ammi" });
     expect(message).toMatch(/Gift wrapping: Yes, please \(Rs\s100\)/);
     expect(message).toContain("Gift message: Love from Ammi");
   });
 
   it("leaves the gift lines out when not chosen", () => {
-    const message = buildCustomRequestWhatsAppMessage(customRequestSchema.parse(valid), {
-      giftWrapFee: 100,
-    });
+    const message = messageFor();
     expect(message).not.toMatch(/Gift/);
   });
+});
+
+describe("custom order details", () => {
+  it("needs a product type and accepts words that are not in the list", () => {
+    expect(errorsFor({ productType: "  " })).toHaveProperty("productType");
+    expect(errorsFor({ productType: "Puppet theatre" })).toEqual({});
+  });
+
+  it("limits each choice and refuses control characters", () => {
+    expect(errorsFor({ theme: "x".repeat(61) })).toHaveProperty("theme");
+    expect(errorsFor({ size: "a\nb" })).toHaveProperty("size");
+    expect(errorsFor({ itemIdea: "bad \u0000 byte" })).toHaveProperty("itemIdea");
+    expect(errorsFor({ itemIdea: "line one\r\nline two" })).toEqual({});
+    expect(errorsFor({ colours: Array(11).fill("Pink") })).toHaveProperty("colours");
+    expect(errorsFor({ ageRange: "born 2022-01-01" })).toHaveProperty("ageRange");
+  });
+
+  it("drops blank item rows and checks the others", () => {
+    const parsed = customRequestSchema.parse({
+      ...valid,
+      itemsInside: [
+        { name: " Letters ", quantity: "4" },
+        { name: " ", quantity: "1" },
+      ],
+    });
+    expect(parsed.itemsInside).toEqual([{ name: "Letters", quantity: 4 }]);
+    // A quantity without a name is a mistake to point out, not a blank row.
+    expect(
+      errorsFor({ itemsInside: [{ name: "", quantity: "6" }] }),
+    ).toEqual({ itemsInside: "Enter the item name." });
+    expect(
+      errorsFor({ itemsInside: [{ name: "Letters", quantity: "0" }] }),
+    ).toHaveProperty("itemsInside");
+    expect(
+      errorsFor({ itemsInside: Array(16).fill({ name: "a", quantity: 1 }) }),
+    ).toHaveProperty("itemsInside");
+  });
+});
+
+it("turns down a huge run of spaces quickly instead of tying up the server", () => {
+  const huge = `a${" ".repeat(500_000)}b`;
+  const started = performance.now();
+  expect(errorsFor({ notes: huge })).toHaveProperty("notes");
+  expect(errorsFor({ theme: huge })).toHaveProperty("theme");
+  expect(cleanLine(huge)).toBe("a b");
+  expect(cleanParagraphs(huge)).toBe(huge);
+  expect(performance.now() - started).toBeLessThan(2_000);
 });

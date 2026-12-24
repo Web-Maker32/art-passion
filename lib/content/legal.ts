@@ -7,8 +7,8 @@ import { formatWhatsAppDisplay } from "@/lib/whatsapp";
  * and privacy pages. Update the date when the policy text changes. A fixed
  * string keeps static prerendering deterministic.
  */
-export const legalLastUpdated = "23 December 2026";
-export const legalLastUpdatedIso = "2026-12-23";
+export const legalLastUpdated = "24 December 2026";
+export const legalLastUpdatedIso = "2026-12-24";
 
 /**
  * Launch blocker on the admin checklist. Set to true only after the owner has
@@ -16,8 +16,8 @@ export const legalLastUpdatedIso = "2026-12-23";
  */
 // Re-approved by the owner on 23 December 2026, including the customer
 // account wording (account data, login cookie, Google login), account deletion
-// from My account, visitor statistics and Customise choices. Set back to false
-// if the policy text changes.
+// from My account, visitor statistics, Customise choices and custom order
+// details. Set back to false if the policy text changes.
 export const ownerApprovedPolicyText = true;
 
 /**
@@ -182,7 +182,7 @@ export function privacyPolicySections(): PolicySection[] {
           "If you add a customised item to your cart, we save your choices, including any name or note, before you order.",
         ),
         p(
-          "When you send a custom order request, we also collect your idea, quantity, colours, size, date, budget, notes and up to 3 photos. Hidden details in photos, such as location, are removed when they are saved.",
+          "When you send a custom order request, we also collect what you tell us about it: product type, theme, idea, quantity, colours, size, items inside, any name or message, date, budget, notes and up to 3 photos. You can choose a child's age range so we can make the item suitable. We do not ask for a date of birth. Hidden details in photos, such as location, are removed when they are saved.",
         ),
         p(
           "When you message us on WhatsApp or by email, we keep the messages and anything you attach.",

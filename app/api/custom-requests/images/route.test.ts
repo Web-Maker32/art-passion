@@ -109,6 +109,7 @@ describe("POST /api/custom-requests/images", () => {
     expect(mocks.uploadImage).toHaveBeenCalledWith(jpeg, "image/jpeg", {
       folder: "art-passion/custom-requests",
       stripMetadata: true,
+      access: "authenticated",
     });
     expect(mocks.commit).toHaveBeenCalledWith({
       requestId: "req1",
@@ -177,13 +178,19 @@ describe("POST /api/custom-requests/images", () => {
     mocks.commit.mockResolvedValue({ status: "taken" });
     const response = await POST(request());
     expect(response.status).toBe(409);
-    expect(mocks.destroyImage).toHaveBeenCalledWith(asset.publicId);
+    expect(mocks.destroyImage).toHaveBeenCalledWith(
+      asset.publicId,
+      "authenticated",
+    );
   });
 
   it("deletes the stored photo when saving fails, unless it was saved", async () => {
     mocks.commit.mockRejectedValue(new Error("db down"));
     expect((await POST(request())).status).toBe(503);
-    expect(mocks.destroyImage).toHaveBeenCalledWith(asset.publicId);
+    expect(mocks.destroyImage).toHaveBeenCalledWith(
+      asset.publicId,
+      "authenticated",
+    );
 
     mocks.destroyImage.mockClear();
     mocks.isSaved.mockResolvedValue(true);

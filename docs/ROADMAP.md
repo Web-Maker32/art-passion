@@ -112,7 +112,12 @@ Plan (agreed with the owner):
   - Choices show in the cart, checkout, order pages, owner email, tracking (the note's words are hidden) and admin orders and print. The same choices raise the quantity; different choices are separate lines.
   - Prices are worked out on the server; choices and prices are copied onto the order. Approved exchange and privacy wording added; policy dated 23 December 2026. Lint (1 old warning), typecheck, all tests and build pass.
 - Migration 20261222165842_add_product_customisation only adds to the database. Applied to the Neon branch "local" only; it must be applied to live before this code is pushed.
-- Part B (richer Custom order page): plan approved, in progress.
+- Part B (richer Custom order page): built, reviewed, tested by the owner and committed on 2026-12-24. Not pushed.
+  - The form has four steps (idea, details, extras, contact and summary). Only the product type, idea, name and mobile are required. Every choice shows in admin, the owner email and the WhatsApp text. No automatic price.
+  - Admin has a "Custom order lists" page for product types, themes, colours and sizes.
+  - New photos are private and open only in admin.
+  - Checks: typecheck, lint (1 old warning) and all 1,453 tests pass.
+- Migration 20261223120000_add_custom_request_details only adds to the database. Applied to the Neon branch "local" only; it must be applied to live before this code is pushed.
 - Still to do:
-  - Owner: approve the Part B diff, then back up live, apply the migrations to live, and push.
-  - Do not lock older custom-order photos by script until the owner says OK.
+  - When the owner says to start: back up live, apply both migrations to live, then push.
+  - Do not run the script that locks older custom-order photos until the owner says OK (0 photos to lock on 2026-12-24).

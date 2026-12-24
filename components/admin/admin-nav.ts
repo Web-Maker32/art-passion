@@ -1,5 +1,6 @@
 import {
   LayoutDashboard,
+  ListChecks,
   MessageSquareText,
   Package,
   ShoppingBag,
@@ -53,6 +54,11 @@ export const adminNavGroups: AdminNavGroup[] = [
         detailLabel: "Product details",
       },
       { href: "/admin/categories", label: "Categories", icon: Tags },
+      {
+        href: "/admin/custom-options",
+        label: "Custom order lists",
+        icon: ListChecks,
+      },
     ],
   },
 ];

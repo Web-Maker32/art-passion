@@ -16,6 +16,8 @@ const events = {
   custom_request_failed: "Saving a custom order request failed.",
   admin_request_failed: "An admin custom request update failed.",
   custom_request_image_delete_failed: "A custom request photo could not be deleted from storage; the request was kept.",
+  custom_request_image_read_failed: "A custom request photo could not be opened for the admin.",
+  custom_order_options_unavailable: "The custom order lists could not be loaded; the form asks for the customer's own words instead.",
   custom_request_count_unavailable: "The new custom request count is unavailable; the custom request table may be missing.",
   script_failed: "The maintenance command failed. Check its configuration.",
   script_complete: "The maintenance command completed.",

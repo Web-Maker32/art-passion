@@ -1,7 +1,11 @@
 import { z } from "zod";
-import { CUSTOM_REQUEST_WHATSAPP_PHOTO_NOTE } from "@/lib/custom-request-images";
-import { formatPrice } from "@/lib/format";
 import { normalizePakistaniPhone } from "@/lib/phone";
+import {
+  cleanLine,
+  cleanParagraphs,
+  isPlainLine,
+  isPlainText,
+} from "@/lib/plain-text";
 
 /**
  * Isomorphic validation for the /custom-order form. The client uses it for
@@ -11,13 +15,64 @@ import { normalizePakistaniPhone } from "@/lib/phone";
 export const CUSTOM_REQUEST_MAX_QUANTITY = 500;
 export const CUSTOM_REQUEST_MAX_BUDGET = 10_000_000;
 
-const optionalText = (max: number, label: string) =>
+/** Shown to the customer and saved as these words. No date of birth is asked. */
+export const CHILD_AGE_RANGES = [
+  "Under 3 years",
+  "3 to 5 years",
+  "6 to 8 years",
+  "9 to 12 years",
+  "13 years or older",
+] as const;
+
+export const CUSTOM_REQUEST_LIMITS = {
+  choice: 60,
+  colours: 10,
+  otherColours: 100,
+  items: 15,
+  personalisation: 200,
+  itemIdea: 1000,
+  notes: 1000,
+  giftNote: 200,
+} as const;
+
+const line = (max: number, label: string) =>
   z
     .string()
-    .trim()
-    .max(max, `${label} must be at most ${max} characters.`)
-    .optional()
-    .default("");
+    // Refuses very long text before any work is done on it.
+    .max(max * 2, `${label} must be at most ${max} characters.`)
+    .transform(cleanLine)
+    .pipe(
+      z
+        .string()
+        .max(max, `${label} must be at most ${max} characters.`)
+        .refine(isPlainLine, "Use plain text on one line."),
+    );
+
+const paragraphs = (max: number, label: string, min = 0, minMessage = "") =>
+  z
+    .string()
+    // Refuses very long text before any work is done on it.
+    .max(max * 2, `${label} must be at most ${max} characters.`)
+    .transform(cleanParagraphs)
+    .pipe(
+      z
+        .string()
+        .min(min, minMessage)
+        .max(max, `${label} must be at most ${max} characters.`)
+        .refine(isPlainText, "Use plain text only."),
+    );
+
+const optionalLine = (max: number, label: string) =>
+  line(max, label).optional().default("");
+
+const optionalParagraphs = (max: number, label: string) =>
+  paragraphs(max, label).optional().default("");
+
+const quantity = z.coerce
+  .number({ error: "Enter a quantity from 1 to 500." })
+  .int("Enter a whole number.")
+  .min(1, "Enter a quantity from 1 to 500.")
+  .max(CUSTOM_REQUEST_MAX_QUANTITY, "Enter a quantity from 1 to 500.");
 
 /** Today's date in Pakistan as YYYY-MM-DD, the format of <input type="date">. */
 export function todayInPakistan(now: Date = new Date()): string {
@@ -37,11 +92,10 @@ function isRealDate(value: string): boolean {
 }
 
 export const customRequestFieldsSchema = z.object({
-  customerName: z
-    .string()
-    .trim()
-    .min(2, "Enter your name.")
-    .max(100, "Name must be at most 100 characters."),
+  customerName: line(100, "Name").refine(
+    (value) => value.length >= 2,
+    "Enter your name.",
+  ),
   customerPhone: z
     .string()
     .trim()
@@ -68,17 +122,65 @@ export const customRequestFieldsSchema = z.object({
     )
     .optional()
     .default(""),
-  itemIdea: z
-    .string()
-    .trim()
-    .min(3, "Tell us what you would like made.")
-    .max(1000, "Item idea must be at most 1000 characters."),
-  quantity: z.coerce
-    .number({ error: "Enter a quantity from 1 to 500." })
-    .int("Enter a whole number.")
-    .min(1, "Enter a quantity from 1 to 500.")
-    .max(CUSTOM_REQUEST_MAX_QUANTITY, "Enter a quantity from 1 to 500."),
-  coloursSize: optionalText(200, "Colours and size"),
+  // A name from the admin's list or the customer's own words. Both are only
+  // text for the owner to read, so any plain text is accepted.
+  productType: line(CUSTOM_REQUEST_LIMITS.choice, "Product type").refine(
+    (value) => value !== "",
+    "Choose what you would like made.",
+  ),
+  /** A published product to start from. Empty means from scratch. */
+  baseProductSlug: optionalLine(200, "Product"),
+  theme: optionalLine(CUSTOM_REQUEST_LIMITS.choice, "Theme"),
+  itemIdea: paragraphs(
+    CUSTOM_REQUEST_LIMITS.itemIdea,
+    "Your idea",
+    3,
+    "Tell us what you would like made.",
+  ),
+  colours: z
+    .array(line(CUSTOM_REQUEST_LIMITS.choice, "Colour"))
+    .max(
+      CUSTOM_REQUEST_LIMITS.colours,
+      `Choose at most ${CUSTOM_REQUEST_LIMITS.colours} colours.`,
+    )
+    .transform((names) => names.filter(Boolean))
+    .optional()
+    .default([]),
+  otherColours: optionalLine(
+    CUSTOM_REQUEST_LIMITS.otherColours,
+    "Other colours",
+  ),
+  size: optionalLine(CUSTOM_REQUEST_LIMITS.choice, "Size"),
+  itemsInside: z
+    .array(
+      z
+        .object({
+          name: line(CUSTOM_REQUEST_LIMITS.choice, "Item"),
+          quantity,
+        })
+        .strict()
+        .refine((item) => item.name !== "" || item.quantity === 1, {
+          path: ["name"],
+          message: "Enter the item name.",
+        }),
+    )
+    .max(
+      CUSTOM_REQUEST_LIMITS.items,
+      `Add at most ${CUSTOM_REQUEST_LIMITS.items} items.`,
+    )
+    // An untouched row is not an item.
+    .transform((items) => items.filter(({ name }) => name !== ""))
+    .optional()
+    .default([]),
+  personalisation: optionalParagraphs(
+    CUSTOM_REQUEST_LIMITS.personalisation,
+    "Name or message",
+  ),
+  ageRange: z
+    .enum(["", ...CHILD_AGE_RANGES], { error: "Choose an age range." })
+    .optional()
+    .default(""),
+  quantity,
   neededBy: z
     .string()
     .trim()
@@ -119,12 +221,21 @@ export const customRequestFieldsSchema = z.object({
       }
       return rupees;
     }),
-  notes: optionalText(1000, "Notes"),
+  notes: optionalParagraphs(CUSTOM_REQUEST_LIMITS.notes, "Notes"),
   // Gift wrapping: a yes/no and an optional message for the card. The fee
   // is added to the quote, so nothing here is a price.
   giftWrap: z.boolean().optional().default(false),
-  giftNote: optionalText(200, "Gift message"),
+  giftNote: optionalParagraphs(CUSTOM_REQUEST_LIMITS.giftNote, "Gift message"),
 });
+
+/** Everything except who is asking: steps 1 to 3 of the form. */
+export const customRequestIdeaSchema = customRequestFieldsSchema.omit({
+  customerName: true,
+  customerPhone: true,
+  customerEmail: true,
+});
+
+export type CustomRequestIdea = z.output<typeof customRequestIdeaSchema>;
 
 /** What the server action accepts: the fields plus anti-spam inputs. */
 export const customRequestSchema = customRequestFieldsSchema
@@ -137,46 +248,3 @@ export const customRequestSchema = customRequestFieldsSchema
 export type CustomRequestFormInput = z.input<typeof customRequestSchema>;
 export type CustomRequestFormOutput = z.output<typeof customRequestSchema>;
 export type CustomRequestData = z.output<typeof customRequestFieldsSchema>;
-
-/**
- * The WhatsApp message for "Send on WhatsApp". It leaves out the phone number
- * and email: WhatsApp already shows the sender's number to the shop, and an
- * email address does not need to travel through a link.
- */
-export function buildCustomRequestWhatsAppMessage(
-  data: Pick<
-    CustomRequestData,
-    | "customerName"
-    | "itemIdea"
-    | "quantity"
-    | "coloursSize"
-    | "neededBy"
-    | "budget"
-    | "notes"
-    | "giftWrap"
-    | "giftNote"
-  >,
-  options: { giftWrapFee?: number } = {},
-): string {
-  const lines = [
-    "Hello Art Passion! I would like to ask about a custom order.",
-    `Name: ${data.customerName}`,
-    `Item idea: ${data.itemIdea}`,
-    `Quantity: ${data.quantity}`,
-  ];
-  if (data.coloursSize) lines.push(`Colours / size: ${data.coloursSize}`);
-  if (data.neededBy) lines.push(`Needed by: ${data.neededBy}`);
-  if (data.budget !== null) lines.push(`Budget: ${formatPrice(data.budget)}`);
-  if (data.notes) lines.push(`Notes: ${data.notes}`);
-  if (data.giftWrap) {
-    lines.push(
-      options.giftWrapFee
-        ? `Gift wrapping: Yes, please (${formatPrice(options.giftWrapFee)})`
-        : "Gift wrapping: Yes, please",
-    );
-  }
-  if (data.giftNote) lines.push(`Gift message: ${data.giftNote}`);
-  // The message is text only: photos are attached in WhatsApp itself.
-  lines.push("", CUSTOM_REQUEST_WHATSAPP_PHOTO_NOTE);
-  return lines.join("\n");
-}

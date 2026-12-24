@@ -24,6 +24,7 @@ import { RequestStatusBadge } from "@/components/admin/request-status-badge";
 import {
   CustomRequestCard,
   requestReplyHref,
+  requestSummary,
 } from "@/components/admin/custom-request-card";
 import { StatusTabs } from "@/components/admin/status-tabs";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -233,7 +234,7 @@ export default async function AdminRequestsPage({
                   </TableCell>
                   <TableCell>{row.customerName}</TableCell>
                   <TableCell className="max-w-64 truncate">
-                    {row.itemIdea}
+                    {requestSummary(row)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {row.quantity}
